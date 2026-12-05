@@ -1,0 +1,29 @@
+name: Update Korea TOP 100 Chart
+
+on:
+  schedule:
+    # 매일 한국 시간 오전 9시 (UTC 00:00) 자동 갱신
+    - cron: '0 0 * * *'
+  workflow_dispatch: # 수동 실행 버튼 활성화
+
+permissions:
+  contents: write
+
+jobs:
+  update-chart:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Fetch Apple Music Korea TOP 100
+        run: |
+          curl -fsSL "https://rss.applemarketingtools.com/api/v2/kr/music/most-played/100/songs.json" -o kr-chart.json
+          python3 -m json.tool kr-chart.json > /dev/null
+
+      - name: Commit and push if updated
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add kr-chart.json
+          git diff --staged --quiet || (git commit -m "Auto-update Korea TOP 100 chart" && git push)
