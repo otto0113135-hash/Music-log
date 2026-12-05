@@ -1386,8 +1386,29 @@
                     }
                 }
 
-                // 2) 한국(KR): Apple Music 공식 한국 차트(프록시 3.5초 제한) 시도 후,
-                //    차단/지연 시 프록시 없이 100% 동작하는 Apple 공식 K-Pop TOP 100(genre=51)으로 즉시 폴백
+                // 2) 한국(KR): GitHub Actions가 매일 자동 저장하는 ./kr-chart.json (진짜 대한민국 Apple Music TOP 100) 최우선 로드
+                if (country === 'kr' && parsed.length === 0) {
+                    try {
+                        const localRes = await fetchWithTimeout(`./kr-chart.json?t=${Date.now()}`, 5000);
+                        if (localRes.ok) {
+                            const json = await localRes.json();
+                            const results = (json.feed && json.feed.results) || [];
+                            if (results.length > 0) {
+                                parsed = results.map((item, idx) => ({
+                                    rank: idx + 1,
+                                    track: item.name || '제목 없음',
+                                    artist: item.artistName || '알 수 없음',
+                                    album: item.collectionName || '',
+                                    genre: (item.genres && item.genres[0]) ? item.genres[0].name : '',
+                                    artworkUrl: item.artworkUrl100 ? item.artworkUrl100.replace('100x100bb', '250x250bb') : null,
+                                }));
+                            }
+                        }
+                    } catch {
+                        // kr-chart.json 생성 전이면 아래 폴백 진행
+                    }
+                }
+
                 if (country === 'kr' && parsed.length === 0) {
                     const appleMusicFeedUrl = `https://rss.applemarketingtools.com/api/v2/kr/music/most-played/100/songs.json`;
                     const proxyUrls = [
