@@ -290,6 +290,25 @@
                 </div>
             </div>
 
+            <!-- 1-2.5. 신규: 누적 청취 마일스톤 진행 바 -->
+            <div class="bg-lb-card border border-lb-border rounded-3xl p-4 sm:p-5 space-y-2.5">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <div class="flex items-center gap-2">
+                        <span class="text-sm">🏁</span>
+                        <span class="text-xs sm:text-sm font-extrabold text-white">다음 청취 마일스톤</span>
+                        <span id="milestone-target-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-lb-purple/20 text-lb-lavender">목표 100곡</span>
+                    </div>
+                    <span id="milestone-remain-text" class="text-xs font-bold text-lb-orange">100곡 남음</span>
+                </div>
+                <div class="w-full h-2.5 bg-lb-bg rounded-full overflow-hidden border border-lb-border/60">
+                    <div id="milestone-bar" class="h-full rounded-full bg-gradient-to-r from-lb-purple via-lb-lavender to-lb-orange transition-all duration-700" style="width: 0%"></div>
+                </div>
+                <div class="flex items-center justify-between text-[10px] text-slate-400 font-semibold">
+                    <span id="milestone-current-text">현재 누적 0곡</span>
+                    <span id="milestone-pct-text">0%</span>
+                </div>
+            </div>
+
             <!-- 1-3. Spotify 스타일: 요즘 꽂힌 곡 (On Repeat) & 잊고 있던 최애곡 -->
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <!-- 요즘 꽂힌 곡 (최근 7일 집중 반복) -->
@@ -303,19 +322,19 @@
                     <div id="on-repeat-list" class="flex gap-3 overflow-x-auto no-scrollbar pb-1"></div>
                 </div>
 
-                <!-- 잊고 있던 최애곡 (Time Capsule) -->
+                <!-- 잊고 있던 최애곡 (Time Capsule - 15회 이상) -->
                 <div class="bg-lb-card border border-lb-border rounded-3xl p-5 space-y-3.5">
                     <div class="flex items-center justify-between">
                         <div>
-                            <h3 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-1.5">💎 잊고 있던 최애곡 <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-lb-purple/15 text-lb-lavender">다시 듣기</span></h3>
-                            <p class="text-[11px] text-slate-400 mt-0.5">예전엔 자주 들었지만 최근 2주간 안 들은 곡</p>
+                            <h3 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-1.5">💎 잊고 있던 최애곡 <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-lb-purple/15 text-lb-lavender">15회+</span></h3>
+                            <p class="text-[11px] text-slate-400 mt-0.5">15회 이상 들었지만 최근 2주간 안 들은 진짜 최애곡</p>
                         </div>
                     </div>
                     <div id="rediscover-list" class="flex gap-3 overflow-x-auto no-scrollbar pb-1"></div>
                 </div>
             </div>
 
-            <!-- 1-4. 핵심 요약 KPI 벤토 그리드 -->
+            <!-- 1-4. 핵심 요약 KPI 벤토 그리드 (지난주 대비 증감 배지 포함) -->
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                 <div class="bg-lb-card border border-lb-border rounded-3xl p-4 sm:p-5 space-y-2 hover:border-lb-purple/40 transition">
                     <div class="flex items-center justify-between">
@@ -323,7 +342,10 @@
                         <span class="w-8 h-8 rounded-xl bg-lb-purple/15 text-lb-lavender flex items-center justify-center text-sm">🎵</span>
                     </div>
                     <div>
-                        <div id="kpi-total-listens" class="text-2xl sm:text-3xl font-black text-white tracking-tight">0곡</div>
+                        <div class="flex items-baseline gap-1.5 flex-wrap">
+                            <span id="kpi-total-listens" class="text-2xl sm:text-3xl font-black text-white tracking-tight">0곡</span>
+                            <span id="kpi-wow-badge" class="hidden text-[10px] font-extrabold px-1.5 py-0.5 rounded-md"></span>
+                        </div>
                         <p id="kpi-total-sub" class="text-[11px] text-slate-400 mt-0.5 truncate">전체 누적 0곡</p>
                     </div>
                 </div>
@@ -409,7 +431,7 @@
         </section>
 
         <!-- =====================================================
-             TAB 2: 발견 (맞춤 추천 · 한국 TOP 100 · 미국 TOP 100)
+             TAB 2: 발견 (맞춤 추천 · 신곡 레이더 · 한·미·일 TOP 100 · 찜 목록)
              ===================================================== -->
         <section id="tab-discover" class="tab-panel hidden space-y-4">
 
@@ -417,9 +439,11 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                     <button data-sub="recs" class="discover-sub-btn px-4 py-2 rounded-2xl text-xs font-bold transition shrink-0 bg-white text-lb-bg shadow">✨ 맞춤 추천</button>
+                    <button data-sub="radar" class="discover-sub-btn px-4 py-2 rounded-2xl text-xs font-bold transition shrink-0 bg-lb-card border border-lb-border text-slate-300 hover:bg-lb-elevated">📡 신곡 레이더</button>
                     <button data-sub="kr" class="discover-sub-btn px-4 py-2 rounded-2xl text-xs font-bold transition shrink-0 bg-lb-card border border-lb-border text-slate-300 hover:bg-lb-elevated">🇰🇷 한국 TOP 100</button>
                     <button data-sub="us" class="discover-sub-btn px-4 py-2 rounded-2xl text-xs font-bold transition shrink-0 bg-lb-card border border-lb-border text-slate-300 hover:bg-lb-elevated">🇺🇸 미국 TOP 100</button>
                     <button data-sub="jp" class="discover-sub-btn px-4 py-2 rounded-2xl text-xs font-bold transition shrink-0 bg-lb-card border border-lb-border text-slate-300 hover:bg-lb-elevated">🇯🇵 일본 TOP 100</button>
+                    <button data-sub="bookmarks" class="discover-sub-btn px-4 py-2 rounded-2xl text-xs font-bold transition shrink-0 bg-lb-card border border-lb-border text-slate-300 hover:bg-lb-elevated">⭐ 찜 목록 <span id="bookmark-count-pill" class="ml-1 text-[10px] opacity-80">0</span></button>
                 </div>
 
                 <button id="btn-refresh-discover" class="self-start sm:self-auto px-3.5 py-2 rounded-xl bg-lb-card hover:bg-lb-elevated border border-lb-border text-xs font-bold text-slate-200 transition active:scale-95">
@@ -443,6 +467,16 @@
                 <div id="recs-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
             </div>
 
+            <!-- 2-1.5. 신규: 최애 아티스트 신곡 레이더 패널 -->
+            <div id="discover-panel-radar" class="hidden bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
+                <div>
+                    <h3 class="text-base sm:text-lg font-extrabold text-white">📡 내 최애 아티스트 신곡 레이더</h3>
+                    <p id="radar-desc" class="text-xs text-slate-400 mt-0.5">자주 듣는 아티스트들의 최신 발매곡을 발매일 순으로 모아 보여줍니다.</p>
+                </div>
+                <div id="radar-seed-chips" class="flex items-center gap-1.5 flex-wrap"></div>
+                <div id="radar-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+            </div>
+
             <!-- 2-2. 한국 TOP 100 패널 -->
             <div id="discover-panel-kr" class="hidden bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -450,8 +484,14 @@
                         <h3 class="text-base sm:text-lg font-extrabold text-white">🇰🇷 대한민국 인기 차트 TOP 100</h3>
                         <p class="text-xs text-slate-400 mt-0.5">Apple Music / iTunes 공식 실시간 한국 차트 · 탭하면 모르페(YT Music)에서 바로 열립니다</p>
                     </div>
-                    <input id="chart-search-kr" type="text" placeholder="차트 내 곡/가수 검색..."
-                        class="w-full sm:w-56 bg-lb-bg border border-lb-border focus:border-lb-purple rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 outline-none">
+                    <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+                        <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-lb-bg border border-lb-border text-[11px] font-bold text-slate-300 cursor-pointer shrink-0 select-none">
+                            <input id="chart-unheard-kr" type="checkbox" class="w-3.5 h-3.5 accent-lb-purple rounded">
+                            <span>안 들어본 곡만</span>
+                        </label>
+                        <input id="chart-search-kr" type="text" placeholder="차트 내 곡/가수 검색..."
+                            class="w-full sm:w-48 bg-lb-bg border border-lb-border focus:border-lb-purple rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 outline-none">
+                    </div>
                 </div>
                 <div id="chart-list-kr" class="divide-y divide-lb-border/60"></div>
             </div>
@@ -463,8 +503,14 @@
                         <h3 class="text-base sm:text-lg font-extrabold text-white">🇺🇸 미국 인기 차트 TOP 100</h3>
                         <p class="text-xs text-slate-400 mt-0.5">Apple Music / iTunes 공식 실시간 미국 차트 · 탭하면 모르페(YT Music)에서 바로 열립니다</p>
                     </div>
-                    <input id="chart-search-us" type="text" placeholder="차트 내 곡/가수 검색..."
-                        class="w-full sm:w-56 bg-lb-bg border border-lb-border focus:border-lb-purple rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 outline-none">
+                    <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+                        <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-lb-bg border border-lb-border text-[11px] font-bold text-slate-300 cursor-pointer shrink-0 select-none">
+                            <input id="chart-unheard-us" type="checkbox" class="w-3.5 h-3.5 accent-lb-purple rounded">
+                            <span>안 들어본 곡만</span>
+                        </label>
+                        <input id="chart-search-us" type="text" placeholder="차트 내 곡/가수 검색..."
+                            class="w-full sm:w-48 bg-lb-bg border border-lb-border focus:border-lb-purple rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 outline-none">
+                    </div>
                 </div>
                 <div id="chart-list-us" class="divide-y divide-lb-border/60"></div>
             </div>
@@ -476,16 +522,36 @@
                         <h3 class="text-base sm:text-lg font-extrabold text-white">🇯🇵 일본 인기 차트 TOP 100</h3>
                         <p class="text-xs text-slate-400 mt-0.5">Apple Music / iTunes 공식 실시간 일본 차트 · 탭하면 모르페(YT Music)에서 바로 열립니다</p>
                     </div>
-                    <input id="chart-search-jp" type="text" placeholder="차트 내 곡/가수 검색..."
-                        class="w-full sm:w-56 bg-lb-bg border border-lb-border focus:border-lb-purple rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 outline-none">
+                    <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+                        <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-lb-bg border border-lb-border text-[11px] font-bold text-slate-300 cursor-pointer shrink-0 select-none">
+                            <input id="chart-unheard-jp" type="checkbox" class="w-3.5 h-3.5 accent-lb-purple rounded">
+                            <span>안 들어본 곡만</span>
+                        </label>
+                        <input id="chart-search-jp" type="text" placeholder="차트 내 곡/가수 검색..."
+                            class="w-full sm:w-48 bg-lb-bg border border-lb-border focus:border-lb-purple rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 outline-none">
+                    </div>
                 </div>
                 <div id="chart-list-jp" class="divide-y divide-lb-border/60"></div>
+            </div>
+
+            <!-- 2-5. 신규: 나중에 들을 곡 찜 목록 패널 -->
+            <div id="discover-panel-bookmarks" class="hidden bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-base sm:text-lg font-extrabold text-white">⭐ 나중에 들을 곡 (찜 목록)</h3>
+                        <p class="text-xs text-slate-400 mt-0.5">발견 탭에서 별표(⭐)로 저장해 둔 곡들입니다. 이 기기에 자동 보관됩니다.</p>
+                    </div>
+                    <button id="btn-clear-bookmarks" class="px-3 py-1.5 rounded-xl bg-lb-elevated hover:bg-rose-950/60 border border-lb-border text-[11px] font-bold text-slate-300 hover:text-rose-300 transition">
+                        전체 비우기
+                    </button>
+                </div>
+                <div id="bookmarks-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
             </div>
 
         </section>
 
         <!-- =====================================================
-             TAB 3: 랭킹 (아티스트 / 곡 / 앨범)
+             TAB 3: 랭킹 (아티스트 / 곡 / 장르 비율 / 앨범 / 친구 취향 궁합)
              ===================================================== -->
         <section id="tab-rankings" class="tab-panel hidden space-y-5">
             <div id="ranking-source-note" class="rounded-2xl bg-lb-card border border-lb-border px-4 py-3 text-xs text-slate-300 flex items-center gap-2.5">
@@ -511,6 +577,18 @@
                 </div>
             </div>
 
+            <!-- 신규: 내 청취 장르 비율 차트 -->
+            <div class="bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-base sm:text-lg font-extrabold text-white">🎼 내 청취 장르 비율</h3>
+                        <p class="text-xs text-slate-400 mt-0.5">앨범 커버 검색 시 수집된 iTunes 장르 메타데이터를 기반으로 자동 집계합니다</p>
+                    </div>
+                    <span id="genre-sample-count" class="text-xs font-semibold text-slate-400">분석 중</span>
+                </div>
+                <div id="genre-chart-list" class="space-y-3"></div>
+            </div>
+
             <div class="bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
                 <div class="flex items-center justify-between">
                     <div>
@@ -520,6 +598,23 @@
                     <span class="text-xs font-semibold text-slate-400">TOP 9</span>
                 </div>
                 <div id="top-albums-grid" class="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-5 gap-3"></div>
+            </div>
+
+            <!-- 신규: 친구와 음악 취향 궁합 비교 -->
+            <div class="bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
+                <div>
+                    <h3 class="text-base sm:text-lg font-extrabold text-white">🤝 친구와 음악 취향 궁합 비교</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">친구의 ListenBrainz 아이디를 입력하면 최근 100곡 기준으로 취향 일치율과 겹치는 아티스트·곡을 비교합니다</p>
+                </div>
+                <form id="compat-form" class="flex flex-col sm:flex-row gap-2">
+                    <input id="compat-friend-input" type="text" required placeholder="친구 ListenBrainz 아이디 (대소문자 구분)"
+                        class="flex-1 bg-lb-bg border border-lb-border focus:border-lb-purple rounded-2xl px-4 py-2.5 text-xs sm:text-sm text-white placeholder-slate-500 outline-none transition">
+                    <button id="btn-run-compat" type="submit"
+                        class="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-lb-purple to-lb-orange text-white text-xs font-extrabold shadow-lg active:scale-95 transition shrink-0">
+                        궁합 분석하기
+                    </button>
+                </form>
+                <div id="compat-result" class="hidden rounded-2xl bg-lb-bg border border-lb-border p-4 space-y-3"></div>
             </div>
         </section>
 
@@ -736,8 +831,8 @@
 
                     <label class="flex items-center justify-between p-3.5 rounded-2xl bg-lb-bg border border-lb-border cursor-pointer">
                         <div>
-                            <p class="text-xs font-bold text-white">앨범 커버 자동 검색</p>
-                            <p class="text-[11px] text-slate-400">Cover Art Archive · iTunes에서 자켓 이미지를 찾습니다</p>
+                            <p class="text-xs font-bold text-white">앨범 커버 및 장르 자동 검색</p>
+                            <p class="text-[11px] text-slate-400">Cover Art Archive · iTunes에서 자켓과 장르를 찾습니다</p>
                         </div>
                         <input id="setting-fetch-artwork" type="checkbox" class="w-5 h-5 accent-lb-purple rounded">
                     </label>
@@ -788,7 +883,7 @@
     <script>
         /**
          * ====================================================================
-         * ListenBrainz KR v2 — 공유용 멀티유저 & 발견(추천/TOP100) 통합 웹앱
+         * ListenBrainz KR v3 — 멀티유저 · 발견(추천/레이더/TOP100/찜) · 장르/궁합 통합 웹앱
          * ====================================================================
          */
 
@@ -807,7 +902,6 @@
             }
         };
 
-        // 기본 아이디 제거 (공유용 멀티유저 지원)
         const DEFAULT_SETTINGS = {
             username: '',
             dailyGoal: 15,
@@ -818,15 +912,16 @@
 
         const settings = Object.assign({}, DEFAULT_SETTINGS, safeStorage.get('lbkr_settings_v2', {}));
         let artworkCache = safeStorage.get('lbkr_art_cache_v1', {});
+        let genreCache = safeStorage.get('lbkr_genre_cache_v1', {});
+        let bookmarks = safeStorage.get('lbkr_bookmarks_v1', []);
 
-        // URL 파라미터(?user=...) 체크
         const urlParams = new URLSearchParams(window.location.search);
         const sharedUserParam = (urlParams.get('user') || '').trim();
 
         const state = {
-            sharedUser: sharedUserParam,   // ?user= 로 접속한 경우 임시 조회 대상
-            activeTab: 'home',             // 'home' | 'discover' | 'rankings' | 'timeline' | 'studio'
-            discoverSub: 'recs',           // 'recs' | 'kr' | 'us'
+            sharedUser: sharedUserParam,
+            activeTab: 'home',
+            discoverSub: 'recs',
             period: 'this_week',
             chartType: 'hourly',
             searchQuery: '',
@@ -847,10 +942,15 @@
                 recSource: '',
                 recsLoadedFor: null,
                 recsLoading: false,
+                radar: [],
+                radarSeeds: [],
+                radarLoadedFor: null,
+                radarLoading: false,
                 charts: { kr: [], us: [], jp: [] },
                 chartsLoaded: { kr: false, us: false, jp: false },
                 chartsLoading: { kr: false, us: false, jp: false },
                 chartSearch: { kr: '', us: '', jp: '' },
+                chartUnheardOnly: { kr: false, us: false, jp: false },
             },
             computed: null,
         };
@@ -866,6 +966,7 @@
             all_time: '전체 누적'
         };
         const DAY_NAMES = ['월', '화', '수', '목', '금', '토', '일'];
+        const MILESTONES = [50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000];
 
         /**
          * ====================================================================
@@ -973,6 +1074,14 @@
             return `${y}-${m}-${d}`;
         }
 
+        function normalizeMatchText(str) {
+            return String(str || '')
+                .toLowerCase()
+                .replace(/\(.*?\)|\[.*?\]/g, '')
+                .replace(/[^a-z0-9가-힣ぁ-ゔァ-ヴー一-龥]/g, '')
+                .trim();
+        }
+
         function getGradientBySeed(seed) {
             const palettes = [
                 ['#7c5cff', '#eb743b'],
@@ -990,7 +1099,6 @@
             return palettes[Math.abs(hash) % palettes.length];
         }
 
-        // 모르페 / YT Music 바로 연결 URL 생성 (선택적 Android Intent 패키지 지원)
         function getYouTubeMusicSearchURL(artist, track) {
             const q = track ? `${artist || ''} ${track}`.trim() : String(artist || '').trim();
             const encoded = encodeURIComponent(q);
@@ -1005,7 +1113,68 @@
 
         /**
          * ====================================================================
-         * 앨범 커버 스마트 리졸버
+         * 찜 목록 (북마크) 관리
+         * ====================================================================
+         */
+        function makeBookmarkKey(artist, track) {
+            return `${String(artist || '').toLowerCase().trim()}|||${String(track || '').toLowerCase().trim()}`;
+        }
+
+        function isBookmarked(artist, track) {
+            const k = makeBookmarkKey(artist, track);
+            return bookmarks.some(b => makeBookmarkKey(b.artist, b.track) === k);
+        }
+
+        function toggleBookmark(item) {
+            const k = makeBookmarkKey(item.artist, item.track);
+            const idx = bookmarks.findIndex(b => makeBookmarkKey(b.artist, b.track) === k);
+            if (idx >= 0) {
+                bookmarks.splice(idx, 1);
+                showToast('찜 목록에서 제거했습니다.', 'info');
+            } else {
+                bookmarks.unshift({
+                    track: item.track,
+                    artist: item.artist,
+                    genre: item.genre || '',
+                    artworkUrl: item.artworkUrl || null,
+                    savedAt: Date.now(),
+                });
+                showToast(`⭐ '${item.track}'을(를) 찜 목록에 저장했습니다!`, 'success');
+            }
+            safeStorage.set('lbkr_bookmarks_v1', bookmarks);
+            updateBookmarkPill();
+            if (state.activeTab === 'discover') {
+                if (state.discoverSub === 'recs') renderDiscoverRecs();
+                else if (state.discoverSub === 'radar') renderRadar();
+                else if (state.discoverSub === 'bookmarks') renderBookmarks();
+                else renderTopChart(state.discoverSub);
+            }
+        }
+
+        function updateBookmarkPill() {
+            const pill = document.getElementById('bookmark-count-pill');
+            if (pill) pill.textContent = bookmarks.length;
+        }
+
+        function buildBookmarkBtnHTML(item) {
+            const saved = isBookmarked(item.artist, item.track);
+            const payload = escapeHTML(JSON.stringify({
+                track: item.track,
+                artist: item.artist,
+                genre: item.genre || '',
+                artworkUrl: item.artworkUrl || null
+            }));
+            return `
+                <button type="button" data-bm='${payload}' title="${saved ? '찜 해제' : '나중에 들을 곡 저장'}"
+                    class="bm-toggle-btn w-8 h-8 rounded-xl border flex items-center justify-center text-sm shrink-0 transition active:scale-90 ${saved ? 'bg-amber-500/20 border-amber-400/50 text-amber-300' : 'bg-white/5 border-white/10 text-slate-400 hover:text-amber-300 hover:border-amber-400/40'}">
+                    ${saved ? '⭐' : '☆'}
+                </button>
+            `;
+        }
+
+        /**
+         * ====================================================================
+         * 앨범 커버 & 장르 스마트 리졸버
          * ====================================================================
          */
         const artLookupQueue = new Map();
@@ -1027,37 +1196,51 @@
         }
 
         async function resolveArtworkAsync(artist, track, caaReleaseMbid, caaId) {
-            if (caaReleaseMbid && caaId) {
+            const key = makeArtKey(artist, track);
+            const hasCaa = Boolean(caaReleaseMbid && caaId);
+            const hasGenre = Boolean(genreCache[key]);
+
+            if (hasCaa && hasGenre) {
                 return `https://coverartarchive.org/release/${caaReleaseMbid}/${caaId}-250.jpg`;
             }
-            if (!settings.fetchArtwork) return null;
-
-            const key = makeArtKey(artist, track);
-            if (key in artworkCache) {
+            if (!settings.fetchArtwork) {
+                return hasCaa ? `https://coverartarchive.org/release/${caaReleaseMbid}/${caaId}-250.jpg` : null;
+            }
+            if ((key in artworkCache) && hasGenre) {
                 return artworkCache[key] === 'NONE' ? null : artworkCache[key];
             }
             if (artLookupQueue.has(key)) return artLookupQueue.get(key);
 
             const promise = (async () => {
                 try {
+                    const cleanArtist = String(artist || '').replace(/\(.*?\)|\[.*?\]/g, '').trim();
                     const cleanTrack = String(track || '').replace(/\(.*?\)|\[.*?\]/g, '').trim();
-                    const term = `${artist || ''} ${cleanTrack || track || ''}`.trim();
+                    const term = `${cleanArtist || artist || ''} ${cleanTrack || track || ''}`.trim();
                     if (!term) return null;
 
-                    const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=music&entity=song&limit=1`);
+                    const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=music&entity=song&country=US&limit=1`);
                     if (!res.ok) return null;
                     const json = await res.json();
-                    if (json.results && json.results.length > 0 && json.results[0].artworkUrl100) {
-                        const hdUrl = json.results[0].artworkUrl100.replace('100x100bb', '300x300bb');
-                        artworkCache[key] = hdUrl;
-                        safeStorage.set('lbkr_art_cache_v1', artworkCache);
-                        return hdUrl;
+                    if (json.results && json.results.length > 0) {
+                        const first = json.results[0];
+                        if (first.primaryGenreName) {
+                            genreCache[key] = first.primaryGenreName;
+                            safeStorage.set('lbkr_genre_cache_v1', genreCache);
+                        }
+                        if (first.artworkUrl100) {
+                            const hdUrl = first.artworkUrl100.replace('100x100bb', '300x300bb');
+                            artworkCache[key] = hdUrl;
+                            safeStorage.set('lbkr_art_cache_v1', artworkCache);
+                            return hasCaa ? `https://coverartarchive.org/release/${caaReleaseMbid}/${caaId}-250.jpg` : hdUrl;
+                        }
                     }
-                    artworkCache[key] = 'NONE';
-                    safeStorage.set('lbkr_art_cache_v1', artworkCache);
-                    return null;
+                    if (!(key in artworkCache)) {
+                        artworkCache[key] = 'NONE';
+                        safeStorage.set('lbkr_art_cache_v1', artworkCache);
+                    }
+                    return hasCaa ? `https://coverartarchive.org/release/${caaReleaseMbid}/${caaId}-250.jpg` : null;
                 } catch {
-                    return null;
+                    return hasCaa ? `https://coverartarchive.org/release/${caaReleaseMbid}/${caaId}-250.jpg` : null;
                 } finally {
                     artLookupQueue.delete(key);
                 }
@@ -1074,7 +1257,9 @@
             const seen = new Set();
             for (const it of items) {
                 const k = makeArtKey(it.artist, it.track);
-                if (!seen.has(k) && !(k in artworkCache) && !(it.caaReleaseMbid && it.caaId) && !it.artworkUrl) {
+                const needsArt = !(k in artworkCache) && !(it.caaReleaseMbid && it.caaId) && !it.artworkUrl;
+                const needsGenre = !(k in genreCache);
+                if (!seen.has(k) && (needsArt || needsGenre)) {
                     seen.add(k);
                     unique.push(it);
                 }
@@ -1096,8 +1281,12 @@
                 await new Promise(r => setTimeout(r, 140));
             }
 
-            if (updatedAny && state.activeTab === 'studio' && state.computed) {
-                renderCollageCanvas(state.computed);
+            if (updatedAny && state.computed) {
+                if (state.activeTab === 'studio') renderCollageCanvas(state.computed);
+                if (state.activeTab === 'rankings') {
+                    state.computed = buildLiveAnalytics(state.period);
+                    renderGenreChart(state.computed);
+                }
             }
         }
 
@@ -1232,7 +1421,7 @@
 
         /**
          * ====================================================================
-         * 발견(Discover) 엔진: 맞춤 추천 + Apple Music/iTunes 한국·미국 TOP 100
+         * 발견(Discover) 엔진: 맞춤 추천 + 신곡 레이더 + 한·미·일 TOP 100 + 찜 목록
          * ====================================================================
          */
         async function loadRecommendations(force = false) {
@@ -1249,10 +1438,8 @@
             renderDiscoverRecs();
 
             try {
-                // 이미 들은 곡 세트 (중복 추천 최소화)
-                const playedSet = new Set(data.recentListens.map(l => `${l.artist.toLowerCase()}|||${l.track.toLowerCase()}`));
+                const playedSet = new Set(data.recentListens.map(l => `${normalizeMatchText(l.artist)}|||${normalizeMatchText(l.track)}`));
 
-                // 1) 시드 아티스트 추출 (최애 아티스트 상위 4명, 없으면 기본 인기 아티스트)
                 let seedArtists = data.topArtists.slice(0, 4).map(a => a.name);
                 let isFallbackSeed = false;
                 if (seedArtists.length === 0) {
@@ -1261,14 +1448,14 @@
                 }
                 state.discoverData.recSeeds = seedArtists;
 
-                // 2) 시드 아티스트의 대표곡 + 장르 기반 연관 트랙을 iTunes Search API로 병렬 조회
                 const genreSet = new Set();
                 const collected = [];
                 const seenKeys = new Set();
 
                 const fetchByTerm = async (term, limit = 8, tag = '') => {
                     try {
-                        const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=music&entity=song&country=KR&limit=${limit}`);
+                        const cleanTerm = String(term || '').replace(/\(.*?\)|\[.*?\]/g, '').trim() || term;
+                        const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(cleanTerm)}&media=music&entity=song&country=US&limit=${limit}`);
                         if (!res.ok) return [];
                         const json = await res.json();
                         return (json.results || []).map(r => ({
@@ -1282,7 +1469,6 @@
                     } catch { return []; }
                 };
 
-                // 시드 아티스트별 트랙 조회
                 const artistResults = await Promise.all(
                     seedArtists.map(artist => fetchByTerm(artist, 8, `${artist} 팬 추천`))
                 );
@@ -1291,7 +1477,7 @@
                     let addedForArtist = 0;
                     for (const item of list) {
                         if (item.genre) genreSet.add(item.genre);
-                        const k = `${item.artist.toLowerCase()}|||${item.track.toLowerCase()}`;
+                        const k = `${normalizeMatchText(item.artist)}|||${normalizeMatchText(item.track)}`;
                         if (seenKeys.has(k) || playedSet.has(k)) continue;
                         if (addedForArtist >= 3) break;
                         seenKeys.add(k);
@@ -1300,7 +1486,6 @@
                     }
                 });
 
-                // 추출된 주요 장르 2개로 비슷한 장르 신곡/인기곡 확장 추천
                 const topGenres = Array.from(genreSet).slice(0, 2);
                 if (topGenres.length > 0) {
                     const genreResults = await Promise.all(
@@ -1309,7 +1494,7 @@
                     genreResults.forEach(list => {
                         let added = 0;
                         for (const item of list) {
-                            const k = `${item.artist.toLowerCase()}|||${item.track.toLowerCase()}`;
+                            const k = `${normalizeMatchText(item.artist)}|||${normalizeMatchText(item.track)}`;
                             if (seenKeys.has(k) || playedSet.has(k)) continue;
                             if (added >= 4) break;
                             seenKeys.add(k);
@@ -1319,7 +1504,6 @@
                     });
                 }
 
-                // 가볍게 섞어서 다양한 아티스트·장르가 골고루 보이게 배치
                 for (let i = collected.length - 1; i > 0; i--) {
                     const j = Math.floor(Math.random() * (i + 1));
                     [collected[i], collected[j]] = [collected[j], collected[i]];
@@ -1336,6 +1520,70 @@
             } finally {
                 state.discoverData.recsLoading = false;
                 renderDiscoverRecs();
+            }
+        }
+
+        async function loadRadar(force = false) {
+            const data = state.computed;
+            if (!data) return;
+
+            const seeds = data.topArtists.slice(0, 6).map(a => a.name);
+            const effectiveSeeds = seeds.length > 0 ? seeds : ['IU', 'NewJeans', 'aespa', 'Billie Eilish'];
+            const cacheKey = `${data.username}_${effectiveSeeds.join(',')}`;
+
+            if (!force && state.discoverData.radarLoadedFor === cacheKey && state.discoverData.radar.length > 0) {
+                renderRadar();
+                return;
+            }
+
+            state.discoverData.radarLoading = true;
+            state.discoverData.radarSeeds = effectiveSeeds;
+            renderRadar();
+
+            try {
+                const fetchArtistSongs = async (artistName) => {
+                    try {
+                        const clean = String(artistName || '').replace(/\(.*?\)|\[.*?\]/g, '').trim() || artistName;
+                        const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(clean)}&media=music&entity=song&country=US&limit=15`);
+                        if (!res.ok) return [];
+                        const json = await res.json();
+                        const normSeed = normalizeMatchText(clean);
+                        return (json.results || [])
+                            .filter(r => r.releaseDate && normalizeMatchText(r.artistName).includes(normSeed.slice(0, 3)))
+                            .map(r => ({
+                                track: r.trackName,
+                                artist: r.artistName,
+                                album: r.collectionName || '',
+                                genre: r.primaryGenreName || '',
+                                releaseDate: r.releaseDate,
+                                releaseTs: new Date(r.releaseDate).getTime() || 0,
+                                artworkUrl: r.artworkUrl100 ? r.artworkUrl100.replace('100x100bb', '300x300bb') : null,
+                            }))
+                            .sort((a, b) => b.releaseTs - a.releaseTs)
+                            .slice(0, 3);
+                    } catch { return []; }
+                };
+
+                const results = await Promise.all(effectiveSeeds.map(fetchArtistSongs));
+                const seen = new Set();
+                const merged = [];
+                results.flat().forEach(item => {
+                    const k = `${normalizeMatchText(item.artist)}|||${normalizeMatchText(item.track)}`;
+                    if (!seen.has(k)) {
+                        seen.add(k);
+                        merged.push(item);
+                    }
+                });
+
+                merged.sort((a, b) => b.releaseTs - a.releaseTs);
+                state.discoverData.radar = merged.slice(0, 16);
+                state.discoverData.radarLoadedFor = cacheKey;
+            } catch (err) {
+                console.error('신곡 레이더 오류:', err);
+                showToast('신곡 레이더를 불러오지 못했습니다.', 'error');
+            } finally {
+                state.discoverData.radarLoading = false;
+                renderRadar();
             }
         }
 
@@ -1377,7 +1625,6 @@
             try {
                 let parsed = [];
 
-                // 1) 미국/일본: 공식 iTunes RSS 직접 호출 (CORS 지원)
                 if (country !== 'kr') {
                     const res = await fetchWithTimeout(`https://itunes.apple.com/${country}/rss/topsongs/limit=100/json`, 6000);
                     if (res.ok) {
@@ -1386,7 +1633,6 @@
                     }
                 }
 
-                // 2) 한국(KR): GitHub Actions가 매일 자동 저장하는 ./kr-chart.json (진짜 대한민국 Apple Music TOP 100) 최우선 로드
                 if (country === 'kr' && parsed.length === 0) {
                     try {
                         const localRes = await fetchWithTimeout(`./kr-chart.json?t=${Date.now()}`, 5000);
@@ -1404,9 +1650,7 @@
                                 }));
                             }
                         }
-                    } catch {
-                        // kr-chart.json 생성 전이면 아래 폴백 진행
-                    }
+                    } catch {}
                 }
 
                 if (country === 'kr' && parsed.length === 0) {
@@ -1433,12 +1677,9 @@
                                 }));
                                 break;
                             }
-                        } catch {
-                            // 프록시 차단/타임아웃 시 다음 단계로 즉시 이동
-                        }
+                        } catch {}
                     }
 
-                    // 프록시 없이 직접 호출되는 공식 iTunes K-Pop TOP 100 (미국·일본과 동일한 서버)
                     if (parsed.length === 0) {
                         const res = await fetchWithTimeout('https://itunes.apple.com/us/rss/topsongs/limit=100/genre=51/json', 6000);
                         if (res.ok) {
@@ -1448,7 +1689,6 @@
                     }
                 }
 
-                // 3) 최종 백업: iTunes US 스토어 기준 장르 검색 (country=KR은 음원 스토어가 없어 0건 반환되므로 US 사용)
                 if (parsed.length === 0) {
                     const fallbackTerm = country === 'jp' ? 'J-Pop' : country === 'us' ? 'Pop' : 'K-Pop';
                     const res = await fetchWithTimeout(`https://itunes.apple.com/search?term=${encodeURIComponent(fallbackTerm)}&media=music&entity=song&country=US&limit=100`, 6000);
@@ -1507,7 +1747,7 @@
                 const ytmUrl = getYouTubeMusicSearchURL(item.artist, item.track);
                 return `
                     <a href="${escapeHTML(ytmUrl)}" target="_blank" rel="noopener noreferrer"
-                       class="group flex items-center justify-between gap-3 p-3 rounded-2xl bg-lb-bg/80 hover:bg-lb-elevated border border-lb-border hover:border-lb-purple/50 transition active:scale-[0.99]">
+                       class="group flex items-center justify-between gap-2.5 p-3 rounded-2xl bg-lb-bg/80 hover:bg-lb-elevated border border-lb-border hover:border-lb-purple/50 transition active:scale-[0.99]">
                         <div class="flex items-center gap-3 min-w-0">
                             ${buildArtworkThumbHTML(item.artist, item.track, null, null, 'w-12 h-12 rounded-xl', item.artworkUrl)}
                             <div class="min-w-0">
@@ -1516,12 +1756,108 @@
                                 <span class="inline-block mt-0.5 text-[10px] font-semibold text-lb-lavender">${escapeHTML(item.reason || item.genre)}</span>
                             </div>
                         </div>
-                        <span class="w-9 h-9 rounded-xl bg-rose-600/20 group-hover:bg-rose-600 text-rose-400 group-hover:text-white flex items-center justify-center shrink-0 transition" title="모르페 / YT Music에서 열기">
-                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-                        </span>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            ${buildBookmarkBtnHTML(item)}
+                            <span class="w-8 h-8 rounded-xl bg-rose-600/20 group-hover:bg-rose-600 text-rose-400 group-hover:text-white flex items-center justify-center transition" title="모르페 / YT Music에서 열기">
+                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                            </span>
+                        </div>
                     </a>
                 `;
             }).join('');
+        }
+
+        function renderRadar() {
+            const listEl = document.getElementById('radar-list');
+            const seedsEl = document.getElementById('radar-seed-chips');
+
+            seedsEl.innerHTML = (state.discoverData.radarSeeds || []).map(s => `
+                <span class="px-2.5 py-1 rounded-full bg-lb-orange/15 border border-lb-orange/30 text-[11px] font-bold text-lb-orange"># ${escapeHTML(s)}</span>
+            `).join('');
+
+            if (state.discoverData.radarLoading) {
+                listEl.innerHTML = `<div class="col-span-full py-12 text-center text-xs text-slate-400">📡 최애 아티스트들의 최신 발매곡을 스캔 중입니다...</div>`;
+                return;
+            }
+
+            const items = state.discoverData.radar;
+            if (!items || items.length === 0) {
+                listEl.innerHTML = `<div class="col-span-full py-12 text-center text-xs text-slate-500">최신 발매곡을 찾지 못했습니다. 상단 '새로 불러오기'를 눌러 주세요.</div>`;
+                return;
+            }
+
+            const sixtyDaysAgo = Date.now() - 60 * 86400 * 1000;
+            listEl.innerHTML = items.map(item => {
+                const ytmUrl = getYouTubeMusicSearchURL(item.artist, item.track);
+                const d = item.releaseTs ? new Date(item.releaseTs) : null;
+                const dateLabel = d ? `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}` : '';
+                const isNew = item.releaseTs >= sixtyDaysAgo;
+                return `
+                    <a href="${escapeHTML(ytmUrl)}" target="_blank" rel="noopener noreferrer"
+                       class="group flex items-center justify-between gap-2.5 p-3 rounded-2xl bg-lb-bg/80 hover:bg-lb-elevated border border-lb-border hover:border-lb-orange/50 transition active:scale-[0.99]">
+                        <div class="flex items-center gap-3 min-w-0">
+                            ${buildArtworkThumbHTML(item.artist, item.track, null, null, 'w-12 h-12 rounded-xl', item.artworkUrl)}
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5">
+                                    ${isNew ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-black shrink-0">NEW</span>` : ''}
+                                    <p class="text-sm font-bold text-white truncate group-hover:text-lb-orange transition">${escapeHTML(item.track)}</p>
+                                </div>
+                                <p class="text-xs text-slate-400 truncate">${escapeHTML(item.artist)}</p>
+                                <span class="inline-block mt-0.5 text-[10px] font-semibold text-slate-500">발매일 ${escapeHTML(dateLabel)}</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            ${buildBookmarkBtnHTML(item)}
+                            <span class="w-8 h-8 rounded-xl bg-rose-600/20 group-hover:bg-rose-600 text-rose-400 group-hover:text-white flex items-center justify-center transition">
+                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                            </span>
+                        </div>
+                    </a>
+                `;
+            }).join('');
+        }
+
+        function renderBookmarks() {
+            const listEl = document.getElementById('bookmarks-list');
+            updateBookmarkPill();
+
+            if (!bookmarks || bookmarks.length === 0) {
+                listEl.innerHTML = `<div class="col-span-full py-12 text-center text-xs text-slate-500">찜한 곡이 없습니다. 추천이나 TOP 100 차트에서 ☆ 버튼을 눌러 저장해 보세요!</div>`;
+                return;
+            }
+
+            listEl.innerHTML = bookmarks.map(item => {
+                const ytmUrl = getYouTubeMusicSearchURL(item.artist, item.track);
+                return `
+                    <a href="${escapeHTML(ytmUrl)}" target="_blank" rel="noopener noreferrer"
+                       class="group flex items-center justify-between gap-2.5 p-3 rounded-2xl bg-lb-bg/80 hover:bg-lb-elevated border border-lb-border hover:border-amber-400/50 transition">
+                        <div class="flex items-center gap-3 min-w-0">
+                            ${buildArtworkThumbHTML(item.artist, item.track, null, null, 'w-12 h-12 rounded-xl', item.artworkUrl)}
+                            <div class="min-w-0">
+                                <p class="text-sm font-bold text-white truncate group-hover:text-lb-orange transition">${escapeHTML(item.track)}</p>
+                                <p class="text-xs text-slate-400 truncate">${escapeHTML(item.artist)}</p>
+                                ${item.genre ? `<span class="inline-block mt-0.5 text-[10px] font-semibold text-slate-500">${escapeHTML(item.genre)}</span>` : ''}
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            ${buildBookmarkBtnHTML(item)}
+                            <span class="w-8 h-8 rounded-xl bg-rose-600/20 group-hover:bg-rose-600 text-rose-400 group-hover:text-white flex items-center justify-center transition">
+                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                            </span>
+                        </div>
+                    </a>
+                `;
+            }).join('');
+        }
+
+        function getPlayedCountMap() {
+            const map = new Map();
+            const listens = (state.computed && state.computed.recentListens) || [];
+            listens.forEach(l => {
+                const k = `${normalizeMatchText(l.artist)}|||${normalizeMatchText(l.track)}`;
+                map.set(k, (map.get(k) || 0) + 1);
+            });
+            return map;
         }
 
         function renderTopChart(country) {
@@ -1532,8 +1868,14 @@
                 return;
             }
 
+            const playedMap = getPlayedCountMap();
             const q = (state.discoverData.chartSearch[country] || '').trim().toLowerCase();
+            const unheardOnly = Boolean(state.discoverData.chartUnheardOnly[country]);
+
             const items = (state.discoverData.charts[country] || []).filter(item => {
+                const k = `${normalizeMatchText(item.artist)}|||${normalizeMatchText(item.track)}`;
+                const playCount = playedMap.get(k) || 0;
+                if (unheardOnly && playCount > 0) return false;
                 if (!q) return true;
                 return item.track.toLowerCase().includes(q)
                     || item.artist.toLowerCase().includes(q)
@@ -1541,29 +1883,37 @@
             });
 
             if (items.length === 0) {
-                listEl.innerHTML = `<div class="py-12 text-center text-xs text-slate-500">${q ? '검색 결과가 없습니다.' : '차트 데이터가 없습니다. 새로 불러오기를 눌러 주세요.'}</div>`;
+                listEl.innerHTML = `<div class="py-12 text-center text-xs text-slate-500">${(q || unheardOnly) ? '조건에 맞는 곡이 없습니다.' : '차트 데이터가 없습니다. 새로 불러오기를 눌러 주세요.'}</div>`;
                 return;
             }
 
             listEl.innerHTML = items.map(item => {
                 const ytmUrl = getYouTubeMusicSearchURL(item.artist, item.track);
+                const k = `${normalizeMatchText(item.artist)}|||${normalizeMatchText(item.track)}`;
+                const playCount = playedMap.get(k) || 0;
                 const rankCls = item.rank <= 3
                     ? 'text-lb-orange font-black'
                     : item.rank <= 10 ? 'text-lb-lavender font-extrabold' : 'text-slate-500 font-bold';
                 return `
                     <a href="${escapeHTML(ytmUrl)}" target="_blank" rel="noopener noreferrer"
-                       class="group flex items-center justify-between gap-3 py-2.5 px-2 -mx-2 rounded-2xl hover:bg-white/[0.04] transition">
+                       class="group flex items-center justify-between gap-2.5 py-2.5 px-2 -mx-2 rounded-2xl hover:bg-white/[0.04] transition">
                         <div class="flex items-center gap-3 min-w-0">
                             <span class="w-7 text-center text-sm shrink-0 ${rankCls}">${item.rank}</span>
                             ${buildArtworkThumbHTML(item.artist, item.track, null, null, 'w-11 h-11 rounded-xl', item.artworkUrl)}
                             <div class="min-w-0">
-                                <p class="text-sm font-bold text-white truncate group-hover:text-lb-orange transition">${escapeHTML(item.track)}</p>
+                                <div class="flex items-center gap-1.5">
+                                    <p class="text-sm font-bold text-white truncate group-hover:text-lb-orange transition">${escapeHTML(item.track)}</p>
+                                    ${playCount > 0 ? `<span class="px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-extrabold text-emerald-300 shrink-0">🎧 ${playCount}회</span>` : ''}
+                                </div>
                                 <p class="text-xs text-slate-400 truncate">${escapeHTML(item.artist)}${item.genre ? ` · <span class="text-slate-500">${escapeHTML(item.genre)}</span>` : ''}</p>
                             </div>
                         </div>
-                        <span class="px-2.5 py-1.5 rounded-xl bg-white/5 group-hover:bg-rose-600 text-slate-300 group-hover:text-white text-[11px] font-bold shrink-0 transition">
-                            ▶ 재생
-                        </span>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            ${buildBookmarkBtnHTML(item)}
+                            <span class="px-2.5 py-1.5 rounded-xl bg-white/5 group-hover:bg-rose-600 text-slate-300 group-hover:text-white text-[11px] font-bold shrink-0 transition">
+                                ▶ 재생
+                            </span>
+                        </div>
                     </a>
                 `;
             }).join('');
@@ -1571,7 +1921,7 @@
 
         function switchDiscoverSub(sub) {
             state.discoverSub = sub;
-            ['recs', 'kr', 'us', 'jp'].forEach(s => {
+            ['recs', 'radar', 'kr', 'us', 'jp', 'bookmarks'].forEach(s => {
                 document.getElementById(`discover-panel-${s}`).classList.toggle('hidden', s !== sub);
             });
             document.querySelectorAll('.discover-sub-btn').forEach(btn => {
@@ -1582,7 +1932,97 @@
             });
 
             if (sub === 'recs') loadRecommendations(false);
+            else if (sub === 'radar') loadRadar(false);
+            else if (sub === 'bookmarks') renderBookmarks();
             else loadTopChart(sub, false);
+        }
+
+        /**
+         * ====================================================================
+         * 친구와 음악 취향 궁합 비교
+         * ====================================================================
+         */
+        async function runFriendCompatibility(friendName) {
+            const resultEl = document.getElementById('compat-result');
+            const myListens = (state.computed && state.computed.recentListens) || [];
+            if (myListens.length === 0) {
+                showToast('먼저 내 계정의 재생 기록이 필요합니다.', 'error');
+                return;
+            }
+
+            resultEl.classList.remove('hidden');
+            resultEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">🔍 @${escapeHTML(friendName)} 님의 취향을 분석하는 중...</p>`;
+
+            try {
+                const res = await fetch(`https://api.listenbrainz.org/1/user/${encodeURIComponent(friendName)}/listens?count=100`);
+                if (res.status === 404) throw new Error(`'${friendName}' 계정을 찾을 수 없습니다.`);
+                if (!res.ok) throw new Error(`서버 응답 오류 (${res.status})`);
+                const json = await res.json();
+                const friendRaw = (json.payload && json.payload.listens) || [];
+                if (friendRaw.length === 0) throw new Error(`@${friendName} 님의 최근 재생 기록이 없습니다.`);
+
+                const myArtists = new Map();
+                const myTracks = new Map();
+                myListens.forEach(l => {
+                    const ak = normalizeMatchText(l.artist);
+                    const tk = `${ak}|||${normalizeMatchText(l.track)}`;
+                    if (ak) myArtists.set(ak, l.artist);
+                    if (tk) myTracks.set(tk, `${l.track} — ${l.artist}`);
+                });
+
+                const friendArtists = new Map();
+                const friendTracks = new Map();
+                friendRaw.forEach(item => {
+                    const m = item.track_metadata || {};
+                    const artist = m.artist_name || '';
+                    const track = m.track_name || '';
+                    const ak = normalizeMatchText(artist);
+                    const tk = `${ak}|||${normalizeMatchText(track)}`;
+                    if (ak) friendArtists.set(ak, artist);
+                    if (tk) friendTracks.set(tk, `${track} — ${artist}`);
+                });
+
+                const commonArtists = [];
+                myArtists.forEach((label, k) => { if (friendArtists.has(k)) commonArtists.push(label); });
+
+                const commonTracks = [];
+                myTracks.forEach((label, k) => { if (friendTracks.has(k)) commonTracks.push(label); });
+
+                const minArtists = Math.max(1, Math.min(myArtists.size, friendArtists.size));
+                const minTracks = Math.max(1, Math.min(myTracks.size, friendTracks.size));
+                const artistRatio = commonArtists.length / minArtists;
+                const trackRatio = commonTracks.length / minTracks;
+                const score = Math.min(100, Math.round((artistRatio * 0.65 + trackRatio * 0.35) * 100));
+
+                const verdict = score >= 70 ? '🔥 소울메이트급 음악 취향!'
+                    : score >= 40 ? '✨ 꽤 잘 통하는 플레이리스트 메이트!'
+                    : score >= 15 ? '🎧 공통분모가 있는 흥미로운 조합'
+                    : '🧭 서로 다른 매력의 음악 세계';
+
+                resultEl.innerHTML = `
+                    <div class="flex items-center justify-between gap-3 flex-wrap">
+                        <div>
+                            <p class="text-xs font-bold text-slate-400">@${escapeHTML(getActiveUsername())} × @${escapeHTML(friendName)}</p>
+                            <p class="text-sm font-extrabold text-white mt-0.5">${verdict}</p>
+                        </div>
+                        <div class="px-3.5 py-2 rounded-2xl bg-gradient-to-r from-lb-purple to-lb-orange text-white text-lg font-black">
+                            ${score}%
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <div class="bg-lb-card rounded-xl p-3 border border-lb-border space-y-1.5">
+                            <p class="text-[11px] font-bold text-lb-lavender">🎤 겹치는 아티스트 (${commonArtists.length}명)</p>
+                            <p class="text-xs text-slate-300 leading-relaxed">${commonArtists.length > 0 ? escapeHTML(commonArtists.slice(0, 8).join(', ')) : '겹치는 아티스트가 없습니다.'}</p>
+                        </div>
+                        <div class="bg-lb-card rounded-xl p-3 border border-lb-border space-y-1.5">
+                            <p class="text-[11px] font-bold text-lb-orange">🎵 겹치는 곡 (${commonTracks.length}곡)</p>
+                            <p class="text-xs text-slate-300 leading-relaxed">${commonTracks.length > 0 ? escapeHTML(commonTracks.slice(0, 5).join(' / ')) : '겹치는 곡이 없습니다.'}</p>
+                        </div>
+                    </div>
+                `;
+            } catch (err) {
+                resultEl.innerHTML = `<p class="text-xs text-rose-400 text-center py-3">${escapeHTML(err.message || '궁합 분석에 실패했습니다.')}</p>`;
+            }
         }
 
         /**
@@ -1612,18 +2052,21 @@
 
             const periodListens = rawListens.filter(item => (item.listened_at || 0) >= cutoffSec);
 
-            // 오늘 청취, 28일 히트맵, 스트릭, On Repeat(최근 7일), 잊고 있던 최애곡(14일 이전)
             const dateCounts = new Map();
             const sevenDaysAgo = nowSec - 7 * 86400;
             const fourteenDaysAgo = nowSec - 14 * 86400;
             const onRepeatMap = new Map();
             const allTrackStats = new Map();
+            let last7Count = 0;
+            let prev7Count = 0;
 
             rawListens.forEach(item => {
                 const ts = item.listened_at || 0;
                 if (ts) {
                     const key = getLocalDateKey(new Date(ts * 1000));
                     dateCounts.set(key, (dateCounts.get(key) || 0) + 1);
+                    if (ts >= sevenDaysAgo) last7Count += 1;
+                    else if (ts >= fourteenDaysAgo) prev7Count += 1;
                 }
 
                 const meta = item.track_metadata || {};
@@ -1657,10 +2100,17 @@
                 .sort((a, b) => b.count - a.count)
                 .slice(0, 8);
 
+            // 잊고 있던 최애곡: 15회 이상 재생 + 최근 2주 미재생
             const rediscover = Array.from(allTrackStats.values())
-                .filter(t => t.count >= 2 && t.lastPlayed < fourteenDaysAgo)
+                .filter(t => t.count >= 15 && t.lastPlayed < fourteenDaysAgo)
                 .sort((a, b) => b.count - a.count)
                 .slice(0, 8);
+
+            // 지난주 대비 증감률
+            let wowPct = null;
+            if (prev7Count > 0) {
+                wowPct = Math.round(((last7Count - prev7Count) / prev7Count) * 100);
+            }
 
             const todayKey = getLocalDateKey(now);
             const todayCount = dateCounts.get(todayKey) || 0;
@@ -1691,6 +2141,8 @@
             const artistMap = new Map();
             const trackMap = new Map();
             const albumMap = new Map();
+            const genreMap = new Map();
+            let genreSampled = 0;
             let totalDurationMs = 0;
 
             periodListens.forEach(item => {
@@ -1705,6 +2157,12 @@
                 const caaId = mapping.caa_id || null;
 
                 artistMap.set(artist, (artistMap.get(artist) || 0) + 1);
+
+                const gKey = makeArtKey(artist, track);
+                if (genreCache[gKey]) {
+                    genreMap.set(genreCache[gKey], (genreMap.get(genreCache[gKey]) || 0) + 1);
+                    genreSampled += 1;
+                }
 
                 const tKey = `${artist}|||${track}`;
                 const prevT = trackMap.get(tKey) || { track, artist, album, count: 0, caaReleaseMbid, caaId };
@@ -1726,6 +2184,15 @@
                     daily[(d.getDay() + 6) % 7] += 1;
                 }
             });
+
+            const genreBreakdown = Array.from(genreMap.entries())
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 6)
+                .map(([name, count]) => ({
+                    name,
+                    count,
+                    pct: genreSampled > 0 ? Math.round((count / genreSampled) * 100) : 0
+                }));
 
             const usingOfficialStats = Boolean(official && official.hasOfficial);
 
@@ -1841,6 +2308,7 @@
                 dnaTitle,
                 dnaSub,
                 totalListens,
+                wowPct,
                 allTimeCount: state.liveData.allTimeCount,
                 loadedLogCount: rawListens.length,
                 estimatedMinutes,
@@ -1850,6 +2318,8 @@
                 heatmap,
                 topArtists,
                 topTracks,
+                genreBreakdown,
+                genreSampled,
                 onRepeat,
                 rediscover,
                 topAlbums,
@@ -1864,10 +2334,8 @@
          */
         function renderAll() {
             const data = buildLiveAnalytics(state.period);
-
             state.computed = data;
 
-            // 공유 프로필 배너 제어
             const sharedBanner = document.getElementById('shared-profile-banner');
             if (state.sharedUser) {
                 sharedBanner.classList.remove('hidden');
@@ -1879,12 +2347,15 @@
             renderHeaderStatus(data);
             renderNowPlaying(data);
             renderGoalAndStreak(data);
+            renderMilestone(data);
             renderSpotifyShelves(data);
             renderKPIs(data);
             renderHeatmap(data);
             renderChart(data);
             renderRankings(data);
+            renderGenreChart(data);
             renderTimeline(data);
+            updateBookmarkPill();
 
             if (state.activeTab === 'studio') {
                 renderRecapCanvas(data);
@@ -1990,6 +2461,21 @@
             document.getElementById('dna-sub').textContent = data.dnaSub;
         }
 
+        function renderMilestone(data) {
+            const total = data.allTimeCount || 0;
+            const nextTarget = MILESTONES.find(m => m > total) || (Math.ceil((total + 1) / 50000) * 50000);
+            const prevTarget = MILESTONES.filter(m => m <= total).pop() || 0;
+            const span = Math.max(1, nextTarget - prevTarget);
+            const pct = Math.min(100, Math.max(0, Math.round(((total - prevTarget) / span) * 100)));
+            const remain = Math.max(0, nextTarget - total);
+
+            document.getElementById('milestone-target-badge').textContent = `목표 ${nextTarget.toLocaleString()}곡`;
+            document.getElementById('milestone-remain-text').textContent = `${remain.toLocaleString()}곡 남음`;
+            document.getElementById('milestone-bar').style.width = `${pct}%`;
+            document.getElementById('milestone-current-text').textContent = `현재 누적 ${total.toLocaleString()}곡`;
+            document.getElementById('milestone-pct-text').textContent = `${pct}%`;
+        }
+
         function renderSpotifyShelves(data) {
             const renderShelf = (containerId, items, emptyMsg) => {
                 const el = document.getElementById(containerId);
@@ -2014,12 +2500,24 @@
             };
 
             renderShelf('on-repeat-list', data.onRepeat, '최근 7일 재생 기록이 쌓이면 자동으로 채워집니다.');
-            renderShelf('rediscover-list', data.rediscover, '2주 이상 기록이 쌓이면 잊고 있던 최애곡이 나타납니다.');
+            renderShelf('rediscover-list', data.rediscover, '15회 이상 들은 곡 중 최근 2주간 안 들은 곡이 이곳에 나타납니다.');
         }
 
         function renderKPIs(data) {
             document.getElementById('kpi-total-listens').textContent = `${data.totalListens.toLocaleString()}곡`;
             document.getElementById('kpi-total-sub').textContent = `전체 누적 ${data.allTimeCount.toLocaleString()}곡`;
+
+            const wowBadge = document.getElementById('kpi-wow-badge');
+            if (data.wowPct !== null) {
+                wowBadge.classList.remove('hidden');
+                const isUp = data.wowPct >= 0;
+                wowBadge.textContent = `전주 대비 ${isUp ? '+' : ''}${data.wowPct}%`;
+                wowBadge.className = isUp
+                    ? 'text-[10px] font-extrabold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                    : 'text-[10px] font-extrabold px-1.5 py-0.5 rounded-md bg-rose-500/15 text-rose-300 border border-rose-500/30';
+            } else {
+                wowBadge.classList.add('hidden');
+            }
 
             document.getElementById('kpi-listen-time').textContent = formatMinutesKR(data.estimatedMinutes);
             document.getElementById('kpi-time-sub').textContent = data.totalListens > 0
@@ -2147,6 +2645,38 @@
                          onerror="this.classList.add('hidden'); this.previousElementSibling.classList.remove('hidden');">
                 </div>
             `;
+        }
+
+        function renderGenreChart(data) {
+            const listEl = document.getElementById('genre-chart-list');
+            const countEl = document.getElementById('genre-sample-count');
+            countEl.textContent = data.genreSampled > 0 ? `${data.genreSampled}곡 분석됨` : '데이터 수집 중';
+
+            if (!data.genreBreakdown || data.genreBreakdown.length === 0) {
+                listEl.innerHTML = `<div class="py-6 text-center text-xs text-slate-500">앨범 커버/장르 데이터가 수집되면 자동으로 장르 비율이 표시됩니다.</div>`;
+                return;
+            }
+
+            const barColors = [
+                'from-lb-purple to-lb-orange',
+                'from-sky-500 to-indigo-500',
+                'from-emerald-400 to-teal-500',
+                'from-pink-500 to-purple-500',
+                'from-amber-400 to-orange-500',
+                'from-slate-400 to-slate-500',
+            ];
+
+            listEl.innerHTML = data.genreBreakdown.map((g, idx) => `
+                <div class="space-y-1">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="font-bold text-white">${escapeHTML(g.name)}</span>
+                        <span class="font-extrabold text-slate-300">${g.pct}% <span class="text-slate-500 font-semibold">(${g.count}곡)</span></span>
+                    </div>
+                    <div class="w-full h-2 bg-lb-bg rounded-full overflow-hidden">
+                        <div class="h-full rounded-full bg-gradient-to-r ${barColors[idx % barColors.length]}" style="width: ${Math.max(6, g.pct)}%"></div>
+                    </div>
+                </div>
+            `).join('');
         }
 
         function renderRankings(data) {
@@ -2666,7 +3196,6 @@
         function switchTab(tabName) {
             state.activeTab = tabName;
 
-            // 발견 탭에서는 기간 선택 바 숨김
             document.getElementById('period-bar-wrapper').classList.toggle('hidden', tabName === 'discover');
 
             ['home', 'discover', 'rankings', 'timeline', 'studio'].forEach(t => {
@@ -2776,30 +3305,56 @@
          * ====================================================================
          */
         function init() {
-            // 탭 버튼
             document.querySelectorAll('.nav-tab-btn, .mobile-nav-btn').forEach(btn => {
                 btn.addEventListener('click', () => switchTab(btn.dataset.tab));
             });
 
-            // 발견 서브 탭 & 새로고침 & 차트 검색
+            // 발견 서브 탭 & 새로고침 & 차트 검색/필터
             document.querySelectorAll('.discover-sub-btn').forEach(btn => {
                 btn.addEventListener('click', () => switchDiscoverSub(btn.dataset.sub));
             });
             document.getElementById('btn-refresh-discover').addEventListener('click', () => {
                 if (state.discoverSub === 'recs') loadRecommendations(true);
+                else if (state.discoverSub === 'radar') loadRadar(true);
+                else if (state.discoverSub === 'bookmarks') renderBookmarks();
                 else loadTopChart(state.discoverSub, true);
             });
-            document.getElementById('chart-search-kr').addEventListener('input', (e) => {
-                state.discoverData.chartSearch.kr = e.target.value;
-                renderTopChart('kr');
+
+            ['kr', 'us', 'jp'].forEach(c => {
+                document.getElementById(`chart-search-${c}`).addEventListener('input', (e) => {
+                    state.discoverData.chartSearch[c] = e.target.value;
+                    renderTopChart(c);
+                });
+                document.getElementById(`chart-unheard-${c}`).addEventListener('change', (e) => {
+                    state.discoverData.chartUnheardOnly[c] = e.target.checked;
+                    renderTopChart(c);
+                });
             });
-            document.getElementById('chart-search-us').addEventListener('input', (e) => {
-                state.discoverData.chartSearch.us = e.target.value;
-                renderTopChart('us');
+
+            // 북마크 버튼 이벤트 위임 (발견 탭 전체)
+            document.getElementById('tab-discover').addEventListener('click', (e) => {
+                const btn = e.target.closest('.bm-toggle-btn');
+                if (!btn) return;
+                e.preventDefault();
+                e.stopPropagation();
+                try {
+                    const item = JSON.parse(btn.dataset.bm);
+                    toggleBookmark(item);
+                } catch {}
             });
-            document.getElementById('chart-search-jp').addEventListener('input', (e) => {
-                state.discoverData.chartSearch.jp = e.target.value;
-                renderTopChart('jp');
+
+            document.getElementById('btn-clear-bookmarks').addEventListener('click', () => {
+                bookmarks = [];
+                safeStorage.set('lbkr_bookmarks_v1', bookmarks);
+                renderBookmarks();
+                showToast('찜 목록을 비웠습니다.', 'info');
+            });
+
+            // 친구 궁합 비교 폼
+            document.getElementById('compat-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const friend = document.getElementById('compat-friend-input').value.trim();
+                if (friend) runFriendCompatibility(friend);
             });
 
             // 프로필 링크 공유 버튼
@@ -2936,8 +3491,10 @@
             });
             document.getElementById('btn-clear-cache').addEventListener('click', () => {
                 artworkCache = {};
+                genreCache = {};
                 safeStorage.remove('lbkr_art_cache_v1');
-                showToast('앨범 커버 캐시를 초기화했습니다.', 'info');
+                safeStorage.remove('lbkr_genre_cache_v1');
+                showToast('앨범 커버 및 장르 캐시를 초기화했습니다.', 'info');
             });
             document.getElementById('settings-form').addEventListener('submit', (e) => {
                 e.preventDefault();
