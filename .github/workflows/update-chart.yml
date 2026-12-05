@@ -65,8 +65,26 @@ jobs:
           done
           git diff --staged --quiet || (git commit -m "Auto-update charts & YTM playlists" && git push)
 
+      - name: Notify Telegram on Success
+        if: success()
+        env:
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+        run: |
+          if [ -n "$TG_TOKEN" ] && [ -n "$TG_CHAT_ID" ]; then
+            MSG=$(cat << 'EOF'
+          ✅ [Music-log] YT Music 차트 & 맞춤 추천 갱신 완료!
+
+          오늘의 한·미·일 TOP 100 및 추천곡 동기화가 정상적으로 끝났습니다.
+          EOF
+          )
+            curl -s -X POST "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" \
+              -d chat_id="${TG_CHAT_ID}" \
+              --data-urlencode "text=${MSG}"
+          fi
+
       - name: Notify Telegram on Failure
-        if: always()
+        if: failure()
         env:
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
@@ -93,6 +111,4 @@ jobs:
             curl -s -X POST "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" \
               -d chat_id="${TG_CHAT_ID}" \
               --data-urlencode "text=${MSG}"
-          else
-            echo "텔레그램 시크릿 미등록 - 알림 생략"
           fi
