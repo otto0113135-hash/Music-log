@@ -1339,6 +1339,31 @@
             }
         }
 
+        async function fetchWithTimeout(url, ms = 3500) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), ms);
+            try {
+                return await fetch(url, { signal: controller.signal });
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        function parseItunesRssEntries(entries) {
+            return (entries || []).map((e, idx) => {
+                const imgs = e['im:image'] || [];
+                const bestImg = imgs.length > 0 ? imgs[imgs.length - 1].label : null;
+                return {
+                    rank: idx + 1,
+                    track: e['im:name'] ? e['im:name'].label : '제목 없음',
+                    artist: e['im:artist'] ? e['im:artist'].label : '알 수 없음',
+                    album: (e['im:collection'] && e['im:collection']['im:name']) ? e['im:collection']['im:name'].label : '',
+                    genre: (e.category && e.category.attributes) ? e.category.attributes.label : '',
+                    artworkUrl: bestImg ? bestImg.replace('170x170bb', '250x250bb') : null,
+                };
+            });
+        }
+
         async function loadTopChart(country, force = false) {
             if (!force && state.discoverData.chartsLoaded[country] && state.discoverData.charts[country].length > 0) {
                 renderTopChart(country);
@@ -1352,30 +1377,19 @@
             try {
                 let parsed = [];
 
-                // 1) 미국 등 iTunes Store 음원 구매가 지원되는 국가는 공식 iTunes RSS 직접 호출 (빠르고 안정적)
+                // 1) 미국/일본: 공식 iTunes RSS 직접 호출 (CORS 지원)
                 if (country !== 'kr') {
-                    const res = await fetch(`https://itunes.apple.com/${country}/rss/topsongs/limit=100/json`);
+                    const res = await fetchWithTimeout(`https://itunes.apple.com/${country}/rss/topsongs/limit=100/json`, 6000);
                     if (res.ok) {
                         const json = await res.json();
-                        const entries = (json.feed && json.feed.entry) || [];
-                        parsed = entries.map((e, idx) => {
-                            const imgs = e['im:image'] || [];
-                            const bestImg = imgs.length > 0 ? imgs[imgs.length - 1].label : null;
-                            return {
-                                rank: idx + 1,
-                                track: e['im:name'] ? e['im:name'].label : '제목 없음',
-                                artist: e['im:artist'] ? e['im:artist'].label : '알 수 없음',
-                                album: (e['im:collection'] && e['im:collection']['im:name']) ? e['im:collection']['im:name'].label : '',
-                                genre: (e.category && e.category.attributes) ? e.category.attributes.label : '',
-                                artworkUrl: bestImg ? bestImg.replace('170x170bb', '250x250bb') : null,
-                            };
-                        });
+                        parsed = parseItunesRssEntries(json.feed && json.feed.entry);
                     }
                 }
 
-                // 2) 한국(KR)은 iTunes 음원 구매 스토어가 없어 Apple Music 공식 스트리밍 TOP 100 피드 사용
-                if (parsed.length === 0) {
-                    const appleMusicFeedUrl = `https://rss.applemarketingtools.com/api/v2/${country}/music/most-played/100/songs.json`;
+                // 2) 한국(KR): Apple Music 공식 한국 차트(프록시 3.5초 제한) 시도 후,
+                //    차단/지연 시 프록시 없이 100% 동작하는 Apple 공식 K-Pop TOP 100(genre=51)으로 즉시 폴백
+                if (country === 'kr' && parsed.length === 0) {
+                    const appleMusicFeedUrl = `https://rss.applemarketingtools.com/api/v2/kr/music/most-played/100/songs.json`;
                     const proxyUrls = [
                         `https://api.allorigins.win/raw?url=${encodeURIComponent(appleMusicFeedUrl)}`,
                         `https://corsproxy.io/?${encodeURIComponent(appleMusicFeedUrl)}`
@@ -1383,7 +1397,7 @@
 
                     for (const pUrl of proxyUrls) {
                         try {
-                            const res = await fetch(pUrl);
+                            const res = await fetchWithTimeout(pUrl, 3000);
                             if (!res.ok) continue;
                             const json = await res.json();
                             const results = (json.feed && json.feed.results) || [];
@@ -1399,15 +1413,24 @@
                                 break;
                             }
                         } catch {
-                            // 다음 프록시 시도
+                            // 프록시 차단/타임아웃 시 다음 단계로 즉시 이동
+                        }
+                    }
+
+                    // 프록시 없이 직접 호출되는 공식 iTunes K-Pop TOP 100 (미국·일본과 동일한 서버)
+                    if (parsed.length === 0) {
+                        const res = await fetchWithTimeout('https://itunes.apple.com/us/rss/topsongs/limit=100/genre=51/json', 6000);
+                        if (res.ok) {
+                            const json = await res.json();
+                            parsed = parseItunesRssEntries(json.feed && json.feed.entry);
                         }
                     }
                 }
 
-                // 3) 프록시 일시 장애 시 국가별 iTunes 인기곡 검색으로 자동 폴백 (빈 화면 방지)
+                // 3) 최종 백업: iTunes US 스토어 기준 장르 검색 (country=KR은 음원 스토어가 없어 0건 반환되므로 US 사용)
                 if (parsed.length === 0) {
                     const fallbackTerm = country === 'jp' ? 'J-Pop' : country === 'us' ? 'Pop' : 'K-Pop';
-                    const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(fallbackTerm)}&media=music&entity=song&country=${country.toUpperCase()}&limit=100`);
+                    const res = await fetchWithTimeout(`https://itunes.apple.com/search?term=${encodeURIComponent(fallbackTerm)}&media=music&entity=song&country=US&limit=100`, 6000);
                     if (res.ok) {
                         const json = await res.json();
                         parsed = (json.results || []).map((r, idx) => ({
