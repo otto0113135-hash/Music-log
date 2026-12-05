@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>ListenBrainz KR — 나만의 음악 통계 앱</title>
+    <title>ListenBrainz KR — 나만의 음악 통계 & 발견 앱</title>
 
     <!-- 모바일 홈 화면 추가(PWA 스타일) 메타 태그 -->
     <meta name="theme-color" content="#090b10">
@@ -21,7 +21,6 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
     <script>
-        // Tailwind 커스텀 디자인 토큰 설정
         tailwind.config = {
             darkMode: 'class',
             theme: {
@@ -47,7 +46,6 @@
     </script>
 
     <style>
-        /* 기본 배경, 터치 하이라이트 제거, 안전 영역(Safe Area) 여백 */
         body {
             background-color: #090b10;
             color: #f1f5f9;
@@ -60,7 +58,6 @@
             }
         }
 
-        /* 현재 재생 중 이퀄라이저 애니메이션 */
         @keyframes eqBounce {
             0%, 100% { height: 22%; }
             50% { height: 100%; }
@@ -70,7 +67,6 @@
         .eq-bar-3 { animation: eqBounce 0.84s ease-in-out infinite 0.28s; }
         .eq-bar-4 { animation: eqBounce 0.62s ease-in-out infinite 0.08s; }
 
-        /* 레코드판 회전 애니메이션 */
         @keyframes spinSlow {
             from { transform: rotate(0deg); }
             to { transform: rotate(360deg); }
@@ -79,11 +75,9 @@
             animation: spinSlow 14s linear infinite;
         }
 
-        /* 가로 스크롤바 숨김 */
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-        /* 탭 전환 페이드 인 */
         @keyframes fadeUp {
             from { opacity: 0; transform: translateY(6px); }
             to { opacity: 1; transform: translateY(0); }
@@ -95,17 +89,25 @@
 </head>
 <body class="min-h-screen antialiased selection:bg-lb-purple/40 selection:text-white overflow-x-hidden">
 
-    <!-- 상단 은은한 앰비언트 글로우 배경 -->
+    <!-- 상단 앰비언트 글로우 배경 -->
     <div class="fixed inset-0 pointer-events-none overflow-hidden -z-10">
         <div class="absolute -top-36 -left-24 w-96 h-96 rounded-full bg-lb-purple/15 blur-3xl"></div>
         <div class="absolute top-16 -right-28 w-96 h-96 rounded-full bg-lb-orange/10 blur-3xl"></div>
     </div>
 
-    <!-- 커스텀 토스트 알림 컨테이너 (alert 미사용) -->
+    <!-- 커스텀 토스트 알림 컨테이너 -->
     <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[70] w-[92%] max-w-sm pointer-events-none flex flex-col gap-2 items-center"></div>
 
+    <!-- 공유 프로필 열람 배너 (?user= 파라미터 접속 시 표시) -->
+    <div id="shared-profile-banner" class="hidden bg-lb-purple/20 border-b border-lb-purple/40 px-4 py-2 text-center text-xs text-lb-lavender">
+        <div class="max-w-5xl mx-auto flex items-center justify-center gap-3 flex-wrap">
+            <span>🔗 공유된 프로필 <strong id="shared-profile-name" class="text-white">@user</strong>을(를) 구경 중입니다.</span>
+            <button id="btn-exit-shared" class="px-2.5 py-1 rounded-lg bg-lb-purple text-white font-bold hover:brightness-110 transition">내 계정으로 돌아가기</button>
+        </div>
+    </div>
+
     <!-- =========================================================
-         상단 고정 헤더 (모바일 & 데스크톱 공용)
+         상단 고정 헤더
          ========================================================= -->
     <header class="sticky top-0 z-40 bg-lb-bg/85 backdrop-blur-xl border-b border-lb-border/80">
         <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
@@ -122,25 +124,28 @@
                 <div class="min-w-0">
                     <div class="flex items-center gap-1.5">
                         <h1 class="text-base sm:text-lg font-black tracking-tight text-white truncate">ListenBrainz <span class="text-lb-orange">KR</span></h1>
-                        <span id="header-status-pill" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">실시간</span>
+                        <span id="header-status-pill" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">준비</span>
                     </div>
-                    <p id="header-subtitle" class="text-[11px] text-slate-400 truncate">@SaveOurSoul · 동기화 준비 중</p>
+                    <p id="header-subtitle" class="text-[11px] text-slate-400 truncate">계정을 연동해 주세요</p>
                 </div>
             </div>
 
-            <!-- 데스크톱 전용 중앙 내비게이션 탭 -->
+            <!-- 데스크톱 전용 중앙 내비게이션 탭 (5개) -->
             <nav class="hidden md:flex items-center gap-1 bg-lb-card p-1 rounded-2xl border border-lb-border">
-                <button data-tab="home" class="nav-tab-btn px-4 py-2 rounded-xl text-xs font-bold transition bg-lb-purple text-white">홈</button>
-                <button data-tab="rankings" class="nav-tab-btn px-4 py-2 rounded-xl text-xs font-bold transition text-slate-400 hover:text-white">랭킹</button>
-                <button data-tab="timeline" class="nav-tab-btn px-4 py-2 rounded-xl text-xs font-bold transition text-slate-400 hover:text-white">타임라인</button>
-                <button data-tab="studio" class="nav-tab-btn px-4 py-2 rounded-xl text-xs font-bold transition text-slate-400 hover:text-white">스튜디오</button>
+                <button data-tab="home" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition bg-lb-purple text-white">홈</button>
+                <button data-tab="discover" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition text-slate-400 hover:text-white">발견</button>
+                <button data-tab="rankings" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition text-slate-400 hover:text-white">랭킹</button>
+                <button data-tab="timeline" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition text-slate-400 hover:text-white">타임라인</button>
+                <button data-tab="studio" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition text-slate-400 hover:text-white">스튜디오</button>
             </nav>
 
-            <!-- 우측 빠른 액션 버튼 (새로고침 / 데모 전환 / 설정) -->
+            <!-- 우측 빠른 액션 버튼 -->
             <div class="flex items-center gap-1.5 shrink-0">
-                <button id="btn-toggle-demo" title="실시간 / 예시 모드 전환"
-                    class="px-2.5 py-2 rounded-xl bg-lb-card hover:bg-lb-elevated border border-lb-border text-[11px] font-bold text-slate-300 transition active:scale-95">
-                    예시 보기
+                <button id="btn-share-profile" title="내 프로필 링크 공유"
+                    class="w-9 h-9 rounded-xl bg-lb-card hover:bg-lb-elevated border border-lb-border flex items-center justify-center text-slate-200 transition active:scale-95">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
+                    </svg>
                 </button>
                 <button id="btn-sync-now" title="지금 새로고침"
                     class="w-9 h-9 rounded-xl bg-lb-card hover:bg-lb-elevated border border-lb-border flex items-center justify-center text-slate-200 transition active:scale-95">
@@ -164,8 +169,8 @@
          ========================================================= -->
     <main class="max-w-5xl mx-auto px-4 sm:px-6 py-5 space-y-5">
 
-        <!-- 기간 선택 바 + 데이터 소스 상태 배지 -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <!-- 기간 선택 바 + 데이터 소스 상태 배지 (발견 탭에서는 숨김) -->
+        <div id="period-bar-wrapper" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div id="period-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                 <button data-period="this_week" class="period-btn px-4 py-2 rounded-2xl text-xs font-bold transition shrink-0 bg-white text-lb-bg shadow">이번 주</button>
                 <button data-period="this_month" class="period-btn px-4 py-2 rounded-2xl text-xs font-bold transition shrink-0 bg-lb-card border border-lb-border text-slate-300 hover:bg-lb-elevated">이번 달</button>
@@ -176,7 +181,7 @@
             <div class="flex items-center gap-2 text-[11px] text-slate-400">
                 <span id="data-source-badge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-lb-card border border-lb-border">
                     <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span id="data-source-text">연결 확인 중...</span>
+                    <span id="data-source-text">연결 대기 중...</span>
                 </span>
             </div>
         </div>
@@ -190,7 +195,6 @@
             <div id="now-playing-card" class="relative overflow-hidden rounded-3xl border border-lb-border bg-gradient-to-br from-[#191e2e] via-lb-card to-[#1e1522] p-5 sm:p-6 shadow-2xl">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div class="flex items-center gap-4 min-w-0">
-                        <!-- 앨범 아트 또는 회전 LP -->
                         <div id="np-cover-wrapper" class="relative w-16 h-16 sm:w-20 sm:h-20 shrink-0 rounded-2xl overflow-hidden bg-lb-elevated border border-white/10 shadow-lg flex items-center justify-center">
                             <div id="np-vinyl-fallback" class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-tr from-slate-900 via-slate-800 to-slate-700 border border-white/10 flex items-center justify-center spin-vinyl">
                                 <div class="w-6 h-6 rounded-full bg-gradient-to-br from-lb-purple to-lb-orange flex items-center justify-center">
@@ -200,7 +204,6 @@
                             <img id="np-cover-img" alt="앨범 커버" class="hidden w-full h-full object-cover">
                         </div>
 
-                        <!-- 곡 제목 및 아티스트 -->
                         <div class="min-w-0 flex-1 space-y-1">
                             <div class="flex items-center gap-2 flex-wrap">
                                 <div id="eq-bars" class="flex items-end gap-[2px] h-3.5 w-4">
@@ -209,26 +212,25 @@
                                     <span class="w-[3px] bg-lb-orange rounded-full eq-bar-3"></span>
                                     <span class="w-[3px] bg-lb-lavender rounded-full eq-bar-4"></span>
                                 </div>
-                                <span id="np-status-label" class="text-xs font-extrabold tracking-wide text-lb-orange">불러오는 중...</span>
+                                <span id="np-status-label" class="text-xs font-extrabold tracking-wide text-lb-orange">대기 중</span>
                                 <span id="np-source-tag" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/5 text-slate-400 border border-white/10 truncate max-w-[160px]">ListenBrainz</span>
                             </div>
-                            <h2 id="np-track" class="text-lg sm:text-2xl font-black text-white truncate">데이터를 동기화하고 있습니다</h2>
-                            <p id="np-artist" class="text-sm text-slate-300 font-medium truncate">잠시만 기다려 주세요</p>
+                            <h2 id="np-track" class="text-lg sm:text-2xl font-black text-white truncate">ListenBrainz 계정을 연동해 주세요</h2>
+                            <p id="np-artist" class="text-sm text-slate-300 font-medium truncate">우측 상단 설정(⚙️)에서 아이디를 입력할 수 있습니다</p>
                         </div>
                     </div>
 
-                    <!-- 우측 빠른 액션: 유튜브 뮤직에서 열기 & 프로필 링크 -->
                     <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 pt-3 sm:pt-0 border-t sm:border-t-0 border-white/10 shrink-0">
                         <a id="np-ytm-btn" href="https://music.youtube.com" target="_blank" rel="noopener noreferrer"
                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-xs font-bold text-white transition active:scale-95">
                             <svg class="w-3.5 h-3.5 text-rose-400" fill="currentColor" viewBox="0 0 24 24">
                                 <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/>
                             </svg>
-                            YT Music
+                            YT Music / 모르페
                         </a>
-                        <a id="lb-profile-link" href="https://listenbrainz.org/user/SaveOurSoul/" target="_blank" rel="noopener noreferrer"
+                        <a id="lb-profile-link" href="https://listenbrainz.org/" target="_blank" rel="noopener noreferrer"
                            class="text-[11px] font-semibold text-lb-lavender hover:text-white transition inline-flex items-center gap-1">
-                            <span id="profile-handle-label">@SaveOurSoul</span>
+                            <span id="profile-handle-label">미연동</span>
                             <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
                             </svg>
@@ -239,7 +241,6 @@
 
             <!-- 1-2. 오늘의 청취 목표 + 연속 스트릭 + 취향 DNA 카드 -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
-                <!-- 오늘의 목표 진행률 -->
                 <div class="bg-lb-card border border-lb-border rounded-3xl p-4 sm:p-5 flex items-center gap-4">
                     <div class="relative w-16 h-16 shrink-0">
                         <svg class="w-full h-full -rotate-90" viewBox="0 0 64 64">
@@ -267,7 +268,6 @@
                     </div>
                 </div>
 
-                <!-- 연속 청취 스트릭 -->
                 <div class="bg-lb-card border border-lb-border rounded-3xl p-4 sm:p-5 flex items-center justify-between gap-3">
                     <div class="space-y-1 min-w-0">
                         <span class="text-xs font-bold text-slate-400">연속 청취 스트릭</span>
@@ -277,25 +277,45 @@
                         </div>
                         <p id="streak-sub" class="text-[11px] text-slate-400 truncate">매일 1곡 이상 들으면 이어져요</p>
                     </div>
-                    <div class="w-12 h-12 rounded-2xl bg-lb-orange/15 border border-lb-orange/30 flex items-center justify-center text-2xl shrink-0">
-                        🔥
-                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-lb-orange/15 border border-lb-orange/30 flex items-center justify-center text-2xl shrink-0">🔥</div>
                 </div>
 
-                <!-- 청취 성향 DNA (반복 vs 탐험 지수) -->
                 <div class="bg-lb-card border border-lb-border rounded-3xl p-4 sm:p-5 flex items-center justify-between gap-3">
                     <div class="space-y-1 min-w-0">
                         <span class="text-xs font-bold text-slate-400">나의 청취 성향 DNA</span>
                         <p id="dna-title" class="text-base font-black text-white truncate">탐색 대기 중</p>
                         <p id="dna-sub" class="text-[11px] text-slate-400 truncate">곡 다양성·반복 패턴 자동 분석</p>
                     </div>
-                    <div class="w-12 h-12 rounded-2xl bg-lb-purple/15 border border-lb-purple/30 flex items-center justify-center text-2xl shrink-0">
-                        🧬
-                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-lb-purple/15 border border-lb-purple/30 flex items-center justify-center text-2xl shrink-0">🧬</div>
                 </div>
             </div>
 
-            <!-- 1-3. 핵심 요약 KPI 벤토 그리드 (4개) -->
+            <!-- 1-3. Spotify 스타일: 요즘 꽂힌 곡 (On Repeat) & 잊고 있던 최애곡 -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <!-- 요즘 꽂힌 곡 (최근 7일 집중 반복) -->
+                <div class="bg-lb-card border border-lb-border rounded-3xl p-5 space-y-3.5">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-1.5">🔁 요즘 꽂힌 곡 <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-lb-orange/15 text-lb-orange">On Repeat</span></h3>
+                            <p class="text-[11px] text-slate-400 mt-0.5">최근 7일 동안 가장 자주 반복한 곡들</p>
+                        </div>
+                    </div>
+                    <div id="on-repeat-list" class="flex gap-3 overflow-x-auto no-scrollbar pb-1"></div>
+                </div>
+
+                <!-- 잊고 있던 최애곡 (Time Capsule) -->
+                <div class="bg-lb-card border border-lb-border rounded-3xl p-5 space-y-3.5">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-1.5">💎 잊고 있던 최애곡 <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-lb-purple/15 text-lb-lavender">다시 듣기</span></h3>
+                            <p class="text-[11px] text-slate-400 mt-0.5">예전엔 자주 들었지만 최근 2주간 안 들은 곡</p>
+                        </div>
+                    </div>
+                    <div id="rediscover-list" class="flex gap-3 overflow-x-auto no-scrollbar pb-1"></div>
+                </div>
+            </div>
+
+            <!-- 1-4. 핵심 요약 KPI 벤토 그리드 -->
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                 <div class="bg-lb-card border border-lb-border rounded-3xl p-4 sm:p-5 space-y-2 hover:border-lb-purple/40 transition">
                     <div class="flex items-center justify-between">
@@ -342,7 +362,7 @@
                 </div>
             </div>
 
-            <!-- 1-4. 최근 28일 청취 잔디 히트맵 (GitHub 스타일) -->
+            <!-- 1-5. 최근 28일 청취 잔디 히트맵 -->
             <div class="bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
@@ -353,13 +373,7 @@
                         오늘: 0곡
                     </div>
                 </div>
-
-                <!-- 7열 x 4행 반응형 그리드 -->
-                <div id="heatmap-grid" class="grid grid-cols-7 gap-2">
-                    <!-- JS 동적 생성 -->
-                </div>
-
-                <!-- 범례 -->
+                <div id="heatmap-grid" class="grid grid-cols-7 gap-2"></div>
                 <div class="flex items-center justify-end gap-1.5 text-[10px] text-slate-500">
                     <span>적음</span>
                     <span class="w-3 h-3 rounded bg-lb-elevated border border-lb-border"></span>
@@ -370,7 +384,7 @@
                 </div>
             </div>
 
-            <!-- 1-5. 청취 리듬 인터랙티브 막대 차트 (시간대별 / 요일별) -->
+            <!-- 1-6. 시간대 · 요일별 청취 리듬 차트 -->
             <div class="bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
@@ -395,18 +409,77 @@
         </section>
 
         <!-- =====================================================
-             TAB 2: 랭킹 (아티스트 / 곡 / 앨범)
+             TAB 2: 발견 (맞춤 추천 · 한국 TOP 100 · 미국 TOP 100)
+             ===================================================== -->
+        <section id="tab-discover" class="tab-panel hidden space-y-4">
+
+            <!-- 발견 서브 탭 & 안내 -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                    <button data-sub="recs" class="discover-sub-btn px-4 py-2 rounded-2xl text-xs font-bold transition shrink-0 bg-white text-lb-bg shadow">✨ 맞춤 추천</button>
+                    <button data-sub="kr" class="discover-sub-btn px-4 py-2 rounded-2xl text-xs font-bold transition shrink-0 bg-lb-card border border-lb-border text-slate-300 hover:bg-lb-elevated">🇰🇷 한국 TOP 100</button>
+                    <button data-sub="us" class="discover-sub-btn px-4 py-2 rounded-2xl text-xs font-bold transition shrink-0 bg-lb-card border border-lb-border text-slate-300 hover:bg-lb-elevated">🇺🇸 미국 TOP 100</button>
+                </div>
+
+                <button id="btn-refresh-discover" class="self-start sm:self-auto px-3.5 py-2 rounded-xl bg-lb-card hover:bg-lb-elevated border border-lb-border text-xs font-bold text-slate-200 transition active:scale-95">
+                    🔄 새로 불러오기
+                </button>
+            </div>
+
+            <!-- 2-1. 맞춤 추천 패널 -->
+            <div id="discover-panel-recs" class="bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-base sm:text-lg font-extrabold text-white">✨ 내 취향 기반 추천 음악</h3>
+                        <p id="recs-desc" class="text-xs text-slate-400 mt-0.5">자주 들은 아티스트·장르를 분석해 비슷한 곡을 추천합니다. 곡을 누르면 모르페(YT Music)로 바로 연결됩니다.</p>
+                    </div>
+                </div>
+
+                <!-- 추천 기준 아티스트 칩 -->
+                <div id="recs-seed-chips" class="flex items-center gap-1.5 flex-wrap"></div>
+
+                <!-- 추천 곡 리스트 -->
+                <div id="recs-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+            </div>
+
+            <!-- 2-2. 한국 TOP 100 패널 -->
+            <div id="discover-panel-kr" class="hidden bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-base sm:text-lg font-extrabold text-white">🇰🇷 대한민국 인기 차트 TOP 100</h3>
+                        <p class="text-xs text-slate-400 mt-0.5">Apple Music / iTunes 공식 실시간 한국 차트 · 탭하면 모르페(YT Music)에서 바로 열립니다</p>
+                    </div>
+                    <input id="chart-search-kr" type="text" placeholder="차트 내 곡/가수 검색..."
+                        class="w-full sm:w-56 bg-lb-bg border border-lb-border focus:border-lb-purple rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 outline-none">
+                </div>
+                <div id="chart-list-kr" class="divide-y divide-lb-border/60"></div>
+            </div>
+
+            <!-- 2-3. 미국 TOP 100 패널 -->
+            <div id="discover-panel-us" class="hidden bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-base sm:text-lg font-extrabold text-white">🇺🇸 미국 인기 차트 TOP 100</h3>
+                        <p class="text-xs text-slate-400 mt-0.5">Apple Music / iTunes 공식 실시간 미국 차트 · 탭하면 모르페(YT Music)에서 바로 열립니다</p>
+                    </div>
+                    <input id="chart-search-us" type="text" placeholder="차트 내 곡/가수 검색..."
+                        class="w-full sm:w-56 bg-lb-bg border border-lb-border focus:border-lb-purple rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 outline-none">
+                </div>
+                <div id="chart-list-us" class="divide-y divide-lb-border/60"></div>
+            </div>
+
+        </section>
+
+        <!-- =====================================================
+             TAB 3: 랭킹 (아티스트 / 곡 / 앨범)
              ===================================================== -->
         <section id="tab-rankings" class="tab-panel hidden space-y-5">
-
-            <!-- 공식 통계 vs 실시간 자체 집계 안내 배너 -->
             <div id="ranking-source-note" class="rounded-2xl bg-lb-card border border-lb-border px-4 py-3 text-xs text-slate-300 flex items-center gap-2.5">
                 <span class="text-base">ℹ️</span>
                 <span id="ranking-source-note-text">ListenBrainz 공식 통계 API와 최근 재생 로그를 결합해 순위를 표시합니다.</span>
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
-                <!-- Top 10 아티스트 -->
                 <div class="bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
                     <div class="flex items-center justify-between">
                         <h3 class="text-base sm:text-lg font-extrabold text-white">🏆 최애 아티스트 TOP 10</h3>
@@ -415,7 +488,6 @@
                     <div id="top-artists-list" class="space-y-3"></div>
                 </div>
 
-                <!-- Top 10 곡 -->
                 <div class="bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
                     <div class="flex items-center justify-between">
                         <h3 class="text-base sm:text-lg font-extrabold text-white">🔥 최애 곡 TOP 10</h3>
@@ -425,33 +497,28 @@
                 </div>
             </div>
 
-            <!-- 많이 들은 앨범 / 트랙 커버 갤러리 -->
             <div class="bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
                 <div class="flex items-center justify-between">
                     <div>
                         <h3 class="text-base sm:text-lg font-extrabold text-white">💿 앨범 아트 갤러리</h3>
-                        <p class="text-xs text-slate-400 mt-0.5">카드를 탭하면 상세 정보와 유튜브 뮤직 바로가기가 열립니다</p>
+                        <p class="text-xs text-slate-400 mt-0.5">카드를 탭하면 상세 정보와 모르페(YT Music) 바로가기가 열립니다</p>
                     </div>
                     <span class="text-xs font-semibold text-slate-400">TOP 9</span>
                 </div>
                 <div id="top-albums-grid" class="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-5 gap-3"></div>
             </div>
-
         </section>
 
         <!-- =====================================================
-             TAB 3: 타임라인 (전체 재생 기록 + 검색 + 페이지네이션 + 백업)
+             TAB 4: 타임라인 (전체 재생 기록 + 검색 + 페이지네이션 + 백업)
              ===================================================== -->
         <section id="tab-timeline" class="tab-panel hidden space-y-4">
-
             <div class="bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                         <h3 class="text-base sm:text-lg font-extrabold text-white">🕒 재생 타임라인</h3>
                         <p id="timeline-count-desc" class="text-xs text-slate-400 mt-0.5">불러온 기록을 시간순으로 탐색합니다</p>
                     </div>
-
-                    <!-- CSV / JSON 내보내기 버튼 -->
                     <div class="flex items-center gap-2">
                         <button id="btn-export-csv" class="px-3 py-2 rounded-xl bg-lb-elevated hover:bg-lb-border border border-lb-border text-xs font-bold text-slate-200 transition active:scale-95">
                             📄 CSV 백업
@@ -462,7 +529,6 @@
                     </div>
                 </div>
 
-                <!-- 검색창 & 활성 필터 칩 -->
                 <div class="flex flex-col sm:flex-row gap-2">
                     <div class="relative flex-1">
                         <input id="track-search-input" type="text" placeholder="곡명, 아티스트, 앨범명으로 검색..."
@@ -474,26 +540,21 @@
                     </div>
                 </div>
 
-                <!-- 타임라인 목록 -->
                 <div id="recent-listens-list" class="divide-y divide-lb-border/60"></div>
 
-                <!-- 이전 기록 더 불러오기 (ListenBrainz max_ts 페이지네이션) -->
                 <div id="load-more-container" class="pt-2 text-center">
                     <button id="btn-load-more" class="w-full sm:w-auto px-6 py-3 rounded-2xl bg-lb-elevated hover:bg-lb-border border border-lb-border text-xs font-extrabold text-white transition active:scale-95">
                         ⬇️ 이전 기록 100곡 더 불러오기
                     </button>
                 </div>
             </div>
-
         </section>
 
         <!-- =====================================================
-             TAB 4: 스튜디오 (결산 카드 PNG & 3x3 앨범 커버 콜라주)
+             TAB 5: 스튜디오 (결산 카드 PNG & 3x3 앨범 커버 콜라주)
              ===================================================== -->
         <section id="tab-studio" class="tab-panel hidden space-y-5">
-
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                <!-- 4-1. 나만의 음악 결산 카드 생성기 -->
                 <div class="bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
                     <div class="flex items-center justify-between">
                         <div>
@@ -505,7 +566,6 @@
                         </button>
                     </div>
 
-                    <!-- 결산 카드 캔버스 미리보기 -->
                     <div class="w-full max-w-[340px] mx-auto rounded-2xl overflow-hidden border border-white/10 shadow-2xl bg-lb-bg">
                         <canvas id="recap-canvas" width="900" height="1125" class="w-full h-auto block"></canvas>
                     </div>
@@ -520,7 +580,6 @@
                     </div>
                 </div>
 
-                <!-- 4-2. 3x3 앨범 커버 콜라주 메이커 -->
                 <div class="bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
                     <div class="flex items-center justify-between">
                         <div>
@@ -532,13 +591,11 @@
                         </button>
                     </div>
 
-                    <!-- 콜라주 옵션 토글 -->
                     <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
                         <input id="collage-show-labels" type="checkbox" checked class="w-4 h-4 accent-lb-purple rounded">
                         <span>커버 하단에 곡·아티스트 제목 표시하기</span>
                     </label>
 
-                    <!-- 3x3 콜라주 캔버스 미리보기 -->
                     <div class="w-full max-w-[340px] mx-auto rounded-2xl overflow-hidden border border-white/10 shadow-2xl bg-lb-bg">
                         <canvas id="collage-canvas" width="960" height="960" class="w-full h-auto block"></canvas>
                     </div>
@@ -548,21 +605,26 @@
                     </button>
                 </div>
             </div>
-
         </section>
 
     </main>
 
     <!-- =========================================================
-         모바일 전용 하단 고정 네비게이션 바 (네이티브 앱 스타일)
+         모바일 전용 하단 고정 네비게이션 바 (5탭)
          ========================================================= -->
-    <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-lb-bg/92 backdrop-blur-xl border-t border-lb-border px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
-        <div class="grid grid-cols-4 gap-1 max-w-md mx-auto">
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-lb-bg/92 backdrop-blur-xl border-t border-lb-border px-1.5 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
+        <div class="grid grid-cols-5 gap-1 max-w-md mx-auto">
             <button data-tab="home" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-lb-orange transition">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
                 </svg>
                 <span class="text-[10px] font-bold mt-0.5">홈</span>
+            </button>
+            <button data-tab="discover" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-400 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/>
+                </svg>
+                <span class="text-[10px] font-bold mt-0.5">발견</span>
             </button>
             <button data-tab="rankings" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-400 transition">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -586,24 +648,52 @@
     </nav>
 
     <!-- =========================================================
-         설정 모달 (계정 / 일일 목표 / 자동 새로고침 / 커버 조회)
+         최초 접속 온보딩 모달 (아이디 미설정 시 자동 표시)
+         ========================================================= -->
+    <div id="onboarding-modal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-black/85 backdrop-blur-md">
+        <div class="w-full max-w-md rounded-3xl bg-lb-card border border-lb-border p-6 shadow-2xl space-y-5">
+            <div class="text-center space-y-2">
+                <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-lb-purple to-lb-orange p-[2px] shadow-lg">
+                    <div class="w-full h-full bg-lb-card rounded-[14px] flex items-center justify-center text-2xl">🎧</div>
+                </div>
+                <h2 class="text-xl font-black text-white">ListenBrainz KR 시작하기</h2>
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    본인의 ListenBrainz 아이디를 입력하면 내 기기에만 저장되며,<br>
+                    음악 통계·취향 추천·인기 차트를 바로 사용할 수 있습니다.
+                </p>
+            </div>
+
+            <form id="onboarding-form" class="space-y-3">
+                <input id="onboarding-username" type="text" required placeholder="ListenBrainz 아이디 입력 (대소문자 구분)"
+                    class="w-full bg-lb-bg border border-lb-border focus:border-lb-purple rounded-2xl px-4 py-3.5 text-sm text-white placeholder-slate-500 outline-none transition">
+                <button type="submit" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-lb-purple to-lb-orange text-white text-sm font-extrabold shadow-lg active:scale-95 transition">
+                    내 계정 연동하고 시작하기
+                </button>
+            </form>
+
+            <button id="btn-onboarding-skip" type="button" class="w-full py-2.5 rounded-2xl bg-lb-bg hover:bg-lb-elevated text-xs font-bold text-slate-400 transition">
+                나중에 연동하기 (인기 차트만 먼저 보기)
+            </button>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         설정 모달
          ========================================================= -->
     <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-        <div class="w-full max-w-md rounded-3xl bg-lb-card border border-lb-border p-6 shadow-2xl space-y-5 relative">
+        <div class="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-3xl bg-lb-card border border-lb-border p-6 shadow-2xl space-y-5 relative">
             <div class="flex items-center justify-between">
                 <h3 class="text-lg font-extrabold text-white">⚙️ 앱 환경설정</h3>
                 <button id="btn-close-settings" class="w-8 h-8 rounded-full bg-lb-elevated hover:bg-lb-border flex items-center justify-center text-slate-300 transition">✕</button>
             </div>
 
             <form id="settings-form" class="space-y-4">
-                <!-- ListenBrainz 아이디 -->
                 <div class="space-y-1.5">
                     <label for="setting-username" class="text-xs font-bold text-slate-300">ListenBrainz 아이디 (대소문자 구분)</label>
-                    <input id="setting-username" type="text" required
+                    <input id="setting-username" type="text" required placeholder="아이디를 입력하세요"
                         class="w-full bg-lb-bg border border-lb-border focus:border-lb-purple rounded-2xl px-4 py-3 text-sm text-white outline-none transition">
                 </div>
 
-                <!-- 일일 청취 목표 -->
                 <div class="space-y-1.5">
                     <div class="flex items-center justify-between">
                         <label for="setting-daily-goal" class="text-xs font-bold text-slate-300">하루 목표 재생 곡수</label>
@@ -613,8 +703,15 @@
                         class="w-full accent-lb-orange cursor-pointer">
                 </div>
 
-                <!-- 토글 옵션들 -->
-                <div class="space-y-3 pt-1">
+                <!-- 모르페 / YT Music 연동 방식 -->
+                <div class="space-y-1.5">
+                    <label for="setting-ytm-pkg" class="text-xs font-bold text-slate-300">모르페 / YT Music 앱 패키지명 (선택)</label>
+                    <input id="setting-ytm-pkg" type="text" placeholder="비워두면 기본 링크(music.youtube.com)로 열림"
+                        class="w-full bg-lb-bg border border-lb-border focus:border-lb-purple rounded-2xl px-4 py-2.5 text-xs text-white placeholder-slate-500 outline-none transition">
+                    <p class="text-[10px] text-slate-500">안드로이드에서 브라우저로만 열릴 때 패키지명(예: com.google.android.apps.youtube.music)을 입력하면 앱을 직접 호출합니다.</p>
+                </div>
+
+                <div class="space-y-2.5 pt-1">
                     <label class="flex items-center justify-between p-3.5 rounded-2xl bg-lb-bg border border-lb-border cursor-pointer">
                         <div>
                             <p class="text-xs font-bold text-white">30초마다 실시간 자동 새로고침</p>
@@ -663,7 +760,7 @@
             <div class="grid grid-cols-2 gap-2">
                 <a id="detail-ytm-link" href="#" target="_blank" rel="noopener noreferrer"
                    class="py-3 rounded-2xl bg-rose-600/90 hover:bg-rose-500 text-white text-xs font-extrabold text-center transition">
-                    ▶ YouTube Music
+                    ▶ 모르페 / YTM
                 </a>
                 <button id="detail-filter-btn"
                    class="py-3 rounded-2xl bg-lb-elevated hover:bg-lb-border border border-lb-border text-white text-xs font-extrabold transition">
@@ -677,75 +774,76 @@
     <script>
         /**
          * ====================================================================
-         * ListenBrainz KR — 실전용 웹앱 메인 스크립트
-         *
-         * 핵심 설계:
-         * 1. 하이브리드 데이터 엔진:
-         *    - 실시간 API (/playing-now, /listens, /listen-count)
-         *    - 공식 서버 통계 API (/stats/user/.../artists, /recordings, /releases)
-         *    - 공식 통계가 아직 집계 전(204 No Content)이어도 브라우저에서 실시간
-         *      로그를 즉시 집계하여 빈 화면 없이 완벽하게 렌더링
-         * 2. 앨범 커버 스마트 리졸버:
-         *    - Cover Art Archive(MBID) 우선 조회 -> 미매칭 곡은 iTunes Search API
-         *      보조 조회 -> localStorage 영구 캐싱으로 빠른 재로딩
-         * 3. 스튜디오 캔버스 엔진:
-         *    - HTML5 Canvas로 결산 리포트 PNG 및 3x3 앨범 커버 콜라주 PNG 생성
+         * ListenBrainz KR v2 — 공유용 멀티유저 & 발견(추천/TOP100) 통합 웹앱
          * ====================================================================
          */
 
-        // 안전한 localStorage 래퍼 (iframe/프라이빗 모드 예외 방지)
         const safeStorage = {
             get(key, fallback) {
                 try {
                     const raw = localStorage.getItem(key);
                     return raw ? JSON.parse(raw) : fallback;
-                } catch {
-                    return fallback;
-                }
+                } catch { return fallback; }
             },
             set(key, val) {
-                try {
-                    localStorage.setItem(key, JSON.stringify(val));
-                } catch {
-                    // 스토리지 용량 초과 또는 제한 환경 무시
-                }
+                try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
             },
             remove(key) {
                 try { localStorage.removeItem(key); } catch {}
             }
         };
 
-        // 기본 사용자 설정 로드
+        // 기본 아이디 제거 (공유용 멀티유저 지원)
         const DEFAULT_SETTINGS = {
-            username: 'SaveOurSoul',
+            username: '',
             dailyGoal: 15,
             autoRefresh: true,
             fetchArtwork: true,
+            ytmPackage: '',
         };
 
-        const settings = Object.assign({}, DEFAULT_SETTINGS, safeStorage.get('lbkr_settings_v1', {}));
+        const settings = Object.assign({}, DEFAULT_SETTINGS, safeStorage.get('lbkr_settings_v2', {}));
         let artworkCache = safeStorage.get('lbkr_art_cache_v1', {});
 
-        // 전역 앱 상태
+        // URL 파라미터(?user=...) 체크
+        const urlParams = new URLSearchParams(window.location.search);
+        const sharedUserParam = (urlParams.get('user') || '').trim();
+
         const state = {
-            mode: 'live',               // 실전용이므로 'live'가 기본값 ('live' | 'demo')
-            activeTab: 'home',          // 'home' | 'rankings' | 'timeline' | 'studio'
-            period: 'this_week',        // 'this_week' | 'this_month' | 'this_year' | 'all_time'
-            chartType: 'hourly',        // 'hourly' | 'daily'
+            sharedUser: sharedUserParam,   // ?user= 로 접속한 경우 임시 조회 대상
+            activeTab: 'home',             // 'home' | 'discover' | 'rankings' | 'timeline' | 'studio'
+            discoverSub: 'recs',           // 'recs' | 'kr' | 'us'
+            period: 'this_week',
+            chartType: 'hourly',
             searchQuery: '',
             isSyncing: false,
             autoRefreshTimer: null,
             liveData: {
                 nowPlaying: null,
-                listens: [],            // max_ts 페이지네이션으로 계속 누적 가능
+                listens: [],
                 allTimeCount: 0,
                 oldestTs: null,
                 hasMore: true,
-                officialStats: {},      // { [period]: { artists, recordings, releases, loaded } }
+                officialStats: {},
                 fetchedAt: null,
             },
-            computed: null,             // 현재 화면에 렌더링할 정규화된 분석 객체
+            discoverData: {
+                recs: [],
+                recSeeds: [],
+                recSource: '',
+                recsLoadedFor: null,
+                recsLoading: false,
+                charts: { kr: [], us: [] },
+                chartsLoaded: { kr: false, us: false },
+                chartsLoading: { kr: false, us: false },
+                chartSearch: { kr: '', us: '' },
+            },
+            computed: null,
         };
+
+        function getActiveUsername() {
+            return state.sharedUser || settings.username || '';
+        }
 
         const PERIOD_LABELS = {
             this_week: '이번 주',
@@ -753,12 +851,11 @@
             this_year: '올해',
             all_time: '전체 누적'
         };
-
         const DAY_NAMES = ['월', '화', '수', '목', '금', '토', '일'];
 
         /**
          * ====================================================================
-         * 유틸리티 함수 모음
+         * 유틸리티 함수
          * ====================================================================
          */
         function escapeHTML(str) {
@@ -787,6 +884,30 @@
                 el.classList.add('opacity-0', '-translate-y-2');
                 setTimeout(() => el.remove(), 300);
             }, 2800);
+        }
+
+        function copyTextToClipboard(text, successMsg) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => showToast(successMsg, 'success')).catch(() => fallbackCopy(text, successMsg));
+            } else {
+                fallbackCopy(text, successMsg);
+            }
+        }
+
+        function fallbackCopy(text, successMsg) {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast(successMsg, 'success');
+            } catch {
+                showToast('복사에 실패했습니다.', 'error');
+            }
         }
 
         function formatMinutesKR(totalMinutes) {
@@ -831,7 +952,6 @@
             });
         }
 
-        // 로컬 날짜 키 (YYYY-MM-DD) 생성
         function getLocalDateKey(dateObj) {
             const y = dateObj.getFullYear();
             const m = String(dateObj.getMonth() + 1).padStart(2, '0');
@@ -839,7 +959,6 @@
             return `${y}-${m}-${d}`;
         }
 
-        // 문자열 해시 기반 고유 그라데이션 색상 생성 (앨범 아트 없을 때 시각적 완성도 유지)
         function getGradientBySeed(seed) {
             const palettes = [
                 ['#7c5cff', '#eb743b'],
@@ -857,14 +976,22 @@
             return palettes[Math.abs(hash) % palettes.length];
         }
 
+        // 모르페 / YT Music 바로 연결 URL 생성 (선택적 Android Intent 패키지 지원)
         function getYouTubeMusicSearchURL(artist, track) {
-            const q = track ? `${artist} ${track}` : artist;
-            return `https://music.youtube.com/search?q=${encodeURIComponent(q.trim())}`;
+            const q = track ? `${artist || ''} ${track}`.trim() : String(artist || '').trim();
+            const encoded = encodeURIComponent(q);
+            const webUrl = `https://music.youtube.com/search?q=${encoded}`;
+            const pkg = (settings.ytmPackage || '').trim();
+            const isAndroid = /Android/i.test(navigator.userAgent);
+            if (pkg && isAndroid) {
+                return `intent://music.youtube.com/search?q=${encoded}#Intent;scheme=https;package=${encodeURIComponent(pkg)};S.browser_fallback_url=${encodeURIComponent(webUrl)};end`;
+            }
+            return webUrl;
         }
 
         /**
          * ====================================================================
-         * 앨범 커버 스마트 리졸버 (Cover Art Archive + iTunes Search + Cache)
+         * 앨범 커버 스마트 리졸버
          * ====================================================================
          */
         const artLookupQueue = new Map();
@@ -873,7 +1000,8 @@
             return `${String(artist || '').toLowerCase().trim()}|||${String(track || '').toLowerCase().trim()}`;
         }
 
-        function getCachedArtwork(artist, track, caaReleaseMbid, caaId) {
+        function getCachedArtwork(artist, track, caaReleaseMbid, caaId, directUrl) {
+            if (directUrl) return directUrl;
             if (caaReleaseMbid && caaId) {
                 return `https://coverartarchive.org/release/${caaReleaseMbid}/${caaId}-250.jpg`;
             }
@@ -885,7 +1013,6 @@
         }
 
         async function resolveArtworkAsync(artist, track, caaReleaseMbid, caaId) {
-            // 1) Cover Art Archive 메타데이터가 있으면 즉시 사용
             if (caaReleaseMbid && caaId) {
                 return `https://coverartarchive.org/release/${caaReleaseMbid}/${caaId}-250.jpg`;
             }
@@ -895,11 +1022,8 @@
             if (key in artworkCache) {
                 return artworkCache[key] === 'NONE' ? null : artworkCache[key];
             }
-            if (artLookupQueue.has(key)) {
-                return artLookupQueue.get(key);
-            }
+            if (artLookupQueue.has(key)) return artLookupQueue.get(key);
 
-            // 2) iTunes Search Public API 보조 조회 (YouTube Music / 한국 인디·리듬게임 곡 대응)
             const promise = (async () => {
                 try {
                     const cleanTrack = String(track || '').replace(/\(.*?\)|\[.*?\]/g, '').trim();
@@ -929,16 +1053,14 @@
             return promise;
         }
 
-        // 화면에 노출된 트랙들의 커버 아트를 백그라운드에서 순차 로드 후 DOM 업데이트
         async function hydrateVisibleArtworks(items) {
             if (!settings.fetchArtwork || !items || items.length === 0) return;
 
-            // 중복 제거 후 최대 15곡만 가볍게 요청
             const unique = [];
             const seen = new Set();
             for (const it of items) {
                 const k = makeArtKey(it.artist, it.track);
-                if (!seen.has(k) && !(k in artworkCache) && !(it.caaReleaseMbid && it.caaId)) {
+                if (!seen.has(k) && !(k in artworkCache) && !(it.caaReleaseMbid && it.caaId) && !it.artworkUrl) {
                     seen.add(k);
                     unique.push(it);
                 }
@@ -950,7 +1072,6 @@
                 const url = await resolveArtworkAsync(it.artist, it.track, it.caaReleaseMbid, it.caaId);
                 if (url) {
                     updatedAny = true;
-                    // 일치하는 DOM 이미지 요소 즉시 업데이트
                     const k = makeArtKey(it.artist, it.track);
                     document.querySelectorAll(`img[data-art-key="${CSS.escape(k)}"]`).forEach(img => {
                         img.src = url;
@@ -958,11 +1079,9 @@
                         if (img.previousElementSibling) img.previousElementSibling.classList.add('hidden');
                     });
                 }
-                // API 과부하 방지를 위한 짧은 간격
                 await new Promise(r => setTimeout(r, 140));
             }
 
-            // 스튜디오 탭이 열려 있고 커버가 새로 채워졌다면 콜라주 갱신
             if (updatedAny && state.activeTab === 'studio' && state.computed) {
                 renderCollageCanvas(state.computed);
             }
@@ -970,20 +1089,19 @@
 
         /**
          * ====================================================================
-         * ListenBrainz 공식 API 통신 모듈 (실시간 + 공식 통계 하이브리드)
+         * ListenBrainz 공식 API 통신 모듈
          * ====================================================================
          */
         async function fetchOfficialStatsForPeriod(username, period) {
+            if (!username) return;
             const base = `https://api.listenbrainz.org/1/stats/user/${encodeURIComponent(username)}`;
 
             const safeFetchJson = async (url) => {
                 try {
                     const res = await fetch(url);
                     if (res.status === 200) return await res.json();
-                    return null; // 204 No Content 등 집계 전 상태는 정상 처리
-                } catch {
                     return null;
-                }
+                } catch { return null; }
             };
 
             const [artistsJson, recordingsJson, releasesJson] = await Promise.all([
@@ -1006,18 +1124,21 @@
         }
 
         async function syncLiveListenBrainz({ silent = false, loadMore = false } = {}) {
+            const user = getActiveUsername();
+            if (!user) {
+                renderAll();
+                return;
+            }
             if (state.isSyncing) return;
             state.isSyncing = true;
 
             const syncIcon = document.getElementById('sync-icon');
             syncIcon.classList.add('animate-spin');
 
-            const user = settings.username.trim() || 'SaveOurSoul';
             const base = `https://api.listenbrainz.org/1/user/${encodeURIComponent(user)}`;
 
             try {
                 if (loadMore) {
-                    // 이전 기록 100곡 추가 로드 (max_ts 페이지네이션)
                     if (!state.liveData.oldestTs) {
                         showToast('더 불러올 이전 기록이 없습니다.', 'info');
                         return;
@@ -1031,7 +1152,6 @@
                         state.liveData.hasMore = false;
                         showToast('모든 재생 기록을 다 불러왔습니다!', 'info');
                     } else {
-                        // 중복 타임스탬프 제거 후 병합
                         const existingKeys = new Set(state.liveData.listens.map(l => `${l.listened_at}_${l.recording_msid || ''}`));
                         const filteredNew = newBatch.filter(l => !existingKeys.has(`${l.listened_at}_${l.recording_msid || ''}`));
                         state.liveData.listens = state.liveData.listens.concat(filteredNew);
@@ -1040,7 +1160,6 @@
                         showToast(`이전 기록 ${filteredNew.length}곡을 추가로 불러왔습니다.`, 'success');
                     }
                 } else {
-                    // 최초/일반 동기화: playing-now, listens(100), listen-count + 현재 기간 공식 통계 병렬 요청
                     const [npRes, listensRes, countRes] = await Promise.all([
                         fetch(`${base}/playing-now`),
                         fetch(`${base}/listens?count=100`),
@@ -1062,7 +1181,6 @@
                     const freshListens = (listensJson.payload && listensJson.payload.listens) || [];
                     state.liveData.nowPlaying = (npJson.payload && npJson.payload.listens && npJson.payload.listens[0]) || null;
 
-                    // 이미 더 많이 불러온 상태라면 상단에 최신 곡만 머지, 아니면 새로 교체
                     if (state.liveData.listens.length > 100 && freshListens.length > 0) {
                         const freshMap = new Map(freshListens.map(l => [`${l.listened_at}_${l.recording_msid || ''}`, l]));
                         state.liveData.listens.forEach(l => {
@@ -1082,9 +1200,7 @@
                     state.liveData.fetchedAt = new Date();
                 }
 
-                if (state.mode === 'live') {
-                    renderAll();
-                }
+                renderAll();
                 if (!silent && !loadMore) {
                     showToast(`@${user} 실시간 동기화 완료!`, 'success');
                 }
@@ -1093,7 +1209,6 @@
                 if (!silent) {
                     showToast(err.message || 'ListenBrainz 연결에 실패했습니다.', 'error');
                 }
-                // 데이터 로드 실패 시에도 현재 화면 상태 갱신
                 renderAll();
             } finally {
                 state.isSyncing = false;
@@ -1103,111 +1218,260 @@
 
         /**
          * ====================================================================
-         * 데모(예시) 데이터 생성기
+         * 발견(Discover) 엔진: 맞춤 추천 + Apple Music/iTunes 한국·미국 TOP 100
          * ====================================================================
          */
-        function buildDemoAnalytics(period) {
-            const mult = { this_week: 1, this_month: 4.1, this_year: 28, all_time: 46 }[period] || 1;
-            const sc = (n) => Math.max(1, Math.round(n * mult));
-            const nowSec = Math.floor(Date.now() / 1000);
+        async function loadRecommendations(force = false) {
+            const data = state.computed;
+            if (!data) return;
 
-            const sampleTracks = [
-                { track: '끝났다는 것은 다시 시작된다는 것', artist: 'Warak', album: 'Single', count: sc(14) },
-                { track: 'bad guy', artist: 'Billie Eilish', album: 'WHEN WE ALL FALL ASLEEP, WHERE DO WE GO?', count: sc(13) },
-                { track: 'CHIHIRO', artist: 'Billie Eilish', album: 'HIT ME HARD AND SOFT', count: sc(11) },
-                { track: 'Starboy', artist: 'The Weeknd', album: 'Starboy', count: sc(10) },
-                { track: 'xanny', artist: 'Billie Eilish', album: 'WHEN WE ALL FALL ASLEEP, WHERE DO WE GO?', count: sc(9) },
-                { track: 'Limit to Your Love', artist: 'James Blake', album: 'James Blake', count: sc(8) },
-                { track: 'FE!N (feat. Playboi Carti)', artist: 'Travis Scott', album: 'UTOPIA', count: sc(7) },
-                { track: 'Whiplash', artist: 'aespa', album: 'Whiplash - The 5th Mini Album', count: sc(6) },
-                { track: 'Rumble', artist: 'Skrillex, Fred again.. & Flowdan', album: 'Quest For Fire', count: sc(5) },
-                { track: 'Oxytocin', artist: 'Billie Eilish', album: 'Happier Than Ever', count: sc(5) },
-            ];
-
-            const topArtists = [
-                { name: 'Billie Eilish', count: sc(42) },
-                { name: 'The Weeknd', count: sc(25) },
-                { name: 'Warak', count: sc(19) },
-                { name: 'Travis Scott', count: sc(15) },
-                { name: 'James Blake', count: sc(13) },
-                { name: 'aespa', count: sc(11) },
-                { name: 'Skrillex', count: sc(9) },
-                { name: 'Daft Punk', count: sc(8) },
-                { name: 'Lorde', count: sc(6) },
-                { name: 'Massive Attack', count: sc(5) },
-            ];
-
-            const hourly = [9, 6, 3, 1, 0, 0, 1, 4, 8, 6, 5, 6, 8, 9, 7, 8, 10, 13, 15, 12, 14, 17, 21, 26].map(v => sc(v * 0.7));
-            const daily = [18, 15, 22, 19, 27, 31, 24].map(v => sc(v));
-
-            // 최근 28일 잔디 데모 생성
-            const heatmap = [];
-            const today = new Date();
-            for (let i = 27; i >= 0; i--) {
-                const d = new Date(today);
-                d.setDate(today.getDate() - i);
-                const val = i === 0 ? 12 : ((i * 7 + 5) % 19);
-                heatmap.push({
-                    dateKey: getLocalDateKey(d),
-                    label: `${d.getMonth() + 1}/${d.getDate()}`,
-                    weekday: DAY_NAMES[(d.getDay() + 6) % 7],
-                    count: val
-                });
+            const cacheKey = `${data.username}_${data.topArtists.slice(0, 3).map(a => a.name).join(',')}`;
+            if (!force && state.discoverData.recsLoadedFor === cacheKey && state.discoverData.recs.length > 0) {
+                renderDiscoverRecs();
+                return;
             }
 
-            const recentListens = sampleTracks.map((t, idx) => ({
-                track: t.track,
-                artist: t.artist,
-                album: t.album,
-                listenedAt: nowSec - (idx * 780 + 180),
-                caaReleaseMbid: null,
-                caaId: null,
-            }));
+            state.discoverData.recsLoading = true;
+            renderDiscoverRecs();
 
-            const totalListens = daily.reduce((a, b) => a + b, 0);
+            try {
+                // 이미 들은 곡 세트 (중복 추천 최소화)
+                const playedSet = new Set(data.recentListens.map(l => `${l.artist.toLowerCase()}|||${l.track.toLowerCase()}`));
 
-            return {
-                isDemo: true,
-                usingOfficialStats: false,
-                username: settings.username || 'SaveOurSoul',
-                nowPlaying: {
-                    active: true,
-                    track: '끝났다는 것은 다시 시작된다는 것',
-                    artist: 'Warak',
-                    album: 'Single',
-                    source: 'YouTube Music · Morphe',
-                    caaReleaseMbid: null,
-                    caaId: null,
-                },
-                todayCount: 12,
-                streakDays: 9,
-                dnaTitle: '🎧 균형 잡힌 사운드 탐험가',
-                dnaSub: '최애곡 반복과 신곡 탐색 비율이 조화로워요 (다양성 64%)',
-                totalListens,
-                allTimeCount: sc(460),
-                loadedLogCount: recentListens.length,
-                estimatedMinutes: Math.round(totalListens * 3.5),
-                uniqueArtists: Math.round(26 * Math.sqrt(mult)),
-                hourly,
-                daily,
-                heatmap,
-                topArtists,
-                topTracks: sampleTracks,
-                topAlbums: sampleTracks.slice(0, 9).map(t => ({
-                    title: t.album || t.track,
-                    artist: t.artist,
-                    track: t.track,
-                    count: t.count,
-                    caaReleaseMbid: null,
-                    caaId: null
-                })),
-                recentListens,
-            };
+                // 1) 시드 아티스트 추출 (최애 아티스트 상위 4명, 없으면 기본 인기 아티스트)
+                let seedArtists = data.topArtists.slice(0, 4).map(a => a.name);
+                let isFallbackSeed = false;
+                if (seedArtists.length === 0) {
+                    seedArtists = ['IU', 'NewJeans', 'The Weeknd', 'Billie Eilish'];
+                    isFallbackSeed = true;
+                }
+                state.discoverData.recSeeds = seedArtists;
+
+                // 2) 시드 아티스트의 대표곡 + 장르 기반 연관 트랙을 iTunes Search API로 병렬 조회
+                const genreSet = new Set();
+                const collected = [];
+                const seenKeys = new Set();
+
+                const fetchByTerm = async (term, limit = 8, tag = '') => {
+                    try {
+                        const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=music&entity=song&country=KR&limit=${limit}`);
+                        if (!res.ok) return [];
+                        const json = await res.json();
+                        return (json.results || []).map(r => ({
+                            track: r.trackName,
+                            artist: r.artistName,
+                            album: r.collectionName || '',
+                            genre: r.primaryGenreName || '',
+                            artworkUrl: r.artworkUrl100 ? r.artworkUrl100.replace('100x100bb', '300x300bb') : null,
+                            reason: tag
+                        }));
+                    } catch { return []; }
+                };
+
+                // 시드 아티스트별 트랙 조회
+                const artistResults = await Promise.all(
+                    seedArtists.map(artist => fetchByTerm(artist, 8, `${artist} 팬 추천`))
+                );
+
+                artistResults.forEach(list => {
+                    let addedForArtist = 0;
+                    for (const item of list) {
+                        if (item.genre) genreSet.add(item.genre);
+                        const k = `${item.artist.toLowerCase()}|||${item.track.toLowerCase()}`;
+                        if (seenKeys.has(k) || playedSet.has(k)) continue;
+                        if (addedForArtist >= 3) break;
+                        seenKeys.add(k);
+                        collected.push(item);
+                        addedForArtist++;
+                    }
+                });
+
+                // 추출된 주요 장르 2개로 비슷한 장르 신곡/인기곡 확장 추천
+                const topGenres = Array.from(genreSet).slice(0, 2);
+                if (topGenres.length > 0) {
+                    const genreResults = await Promise.all(
+                        topGenres.map(g => fetchByTerm(g, 10, `${g} 장르 추천`))
+                    );
+                    genreResults.forEach(list => {
+                        let added = 0;
+                        for (const item of list) {
+                            const k = `${item.artist.toLowerCase()}|||${item.track.toLowerCase()}`;
+                            if (seenKeys.has(k) || playedSet.has(k)) continue;
+                            if (added >= 4) break;
+                            seenKeys.add(k);
+                            collected.push(item);
+                            added++;
+                        }
+                    });
+                }
+
+                // 가볍게 섞어서 다양한 아티스트·장르가 골고루 보이게 배치
+                for (let i = collected.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [collected[i], collected[j]] = [collected[j], collected[i]];
+                }
+
+                state.discoverData.recs = collected.slice(0, 16);
+                state.discoverData.recSource = isFallbackSeed
+                    ? '아직 재생 기록이 부족해 인기 아티스트 기준으로 추천했습니다.'
+                    : `최근 자주 들은 아티스트(${seedArtists.slice(0, 3).join(', ')})와 유사 장르를 분석했습니다.`;
+                state.discoverData.recsLoadedFor = cacheKey;
+            } catch (err) {
+                console.error('추천 로드 오류:', err);
+                showToast('추천 목록을 불러오지 못했습니다.', 'error');
+            } finally {
+                state.discoverData.recsLoading = false;
+                renderDiscoverRecs();
+            }
+        }
+
+        async function loadTopChart(country, force = false) {
+            if (!force && state.discoverData.chartsLoaded[country] && state.discoverData.charts[country].length > 0) {
+                renderTopChart(country);
+                return;
+            }
+            if (state.discoverData.chartsLoading[country]) return;
+
+            state.discoverData.chartsLoading[country] = true;
+            renderTopChart(country);
+
+            try {
+                // Apple Music / iTunes 공식 RSS JSON (무료·CORS 지원·유지보수 불필요)
+                const res = await fetch(`https://itunes.apple.com/${country}/rss/topsongs/limit=100/json`);
+                if (!res.ok) throw new Error(`차트 응답 오류 (${res.status})`);
+                const json = await res.json();
+                const entries = (json.feed && json.feed.entry) || [];
+
+                state.discoverData.charts[country] = entries.map((e, idx) => {
+                    const imgs = e['im:image'] || [];
+                    const bestImg = imgs.length > 0 ? imgs[imgs.length - 1].label : null;
+                    return {
+                        rank: idx + 1,
+                        track: e['im:name'] ? e['im:name'].label : '제목 없음',
+                        artist: e['im:artist'] ? e['im:artist'].label : '알 수 없음',
+                        album: (e['im:collection'] && e['im:collection']['im:name']) ? e['im:collection']['im:name'].label : '',
+                        genre: (e.category && e.category.attributes) ? e.category.attributes.label : '',
+                        artworkUrl: bestImg ? bestImg.replace('170x170bb', '250x250bb') : null,
+                    };
+                });
+                state.discoverData.chartsLoaded[country] = true;
+            } catch (err) {
+                console.error(`${country} 차트 로드 오류:`, err);
+                showToast(`${country === 'kr' ? '한국' : '미국'} TOP 100 차트를 불러오지 못했습니다.`, 'error');
+            } finally {
+                state.discoverData.chartsLoading[country] = false;
+                renderTopChart(country);
+            }
+        }
+
+        function renderDiscoverRecs() {
+            const listEl = document.getElementById('recs-list');
+            const seedsEl = document.getElementById('recs-seed-chips');
+            const descEl = document.getElementById('recs-desc');
+
+            if (state.discoverData.recSource) {
+                descEl.textContent = state.discoverData.recSource;
+            }
+
+            seedsEl.innerHTML = (state.discoverData.recSeeds || []).map(s => `
+                <span class="px-2.5 py-1 rounded-full bg-lb-purple/15 border border-lb-purple/30 text-[11px] font-bold text-lb-lavender"># ${escapeHTML(s)}</span>
+            `).join('');
+
+            if (state.discoverData.recsLoading) {
+                listEl.innerHTML = `<div class="col-span-full py-12 text-center text-xs text-slate-400">✨ 취향에 맞는 비슷한 음악을 찾는 중입니다...</div>`;
+                return;
+            }
+
+            const recs = state.discoverData.recs;
+            if (!recs || recs.length === 0) {
+                listEl.innerHTML = `<div class="col-span-full py-12 text-center text-xs text-slate-500">추천 곡을 불러오지 못했습니다. 상단 '새로 불러오기'를 눌러 주세요.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = recs.map(item => {
+                const ytmUrl = getYouTubeMusicSearchURL(item.artist, item.track);
+                return `
+                    <a href="${escapeHTML(ytmUrl)}" target="_blank" rel="noopener noreferrer"
+                       class="group flex items-center justify-between gap-3 p-3 rounded-2xl bg-lb-bg/80 hover:bg-lb-elevated border border-lb-border hover:border-lb-purple/50 transition active:scale-[0.99]">
+                        <div class="flex items-center gap-3 min-w-0">
+                            ${buildArtworkThumbHTML(item.artist, item.track, null, null, 'w-12 h-12 rounded-xl', item.artworkUrl)}
+                            <div class="min-w-0">
+                                <p class="text-sm font-bold text-white truncate group-hover:text-lb-orange transition">${escapeHTML(item.track)}</p>
+                                <p class="text-xs text-slate-400 truncate">${escapeHTML(item.artist)}</p>
+                                <span class="inline-block mt-0.5 text-[10px] font-semibold text-lb-lavender">${escapeHTML(item.reason || item.genre)}</span>
+                            </div>
+                        </div>
+                        <span class="w-9 h-9 rounded-xl bg-rose-600/20 group-hover:bg-rose-600 text-rose-400 group-hover:text-white flex items-center justify-center shrink-0 transition" title="모르페 / YT Music에서 열기">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                        </span>
+                    </a>
+                `;
+            }).join('');
+        }
+
+        function renderTopChart(country) {
+            const listEl = document.getElementById(`chart-list-${country}`);
+            if (state.discoverData.chartsLoading[country]) {
+                listEl.innerHTML = `<div class="py-12 text-center text-xs text-slate-400">📡 ${country === 'kr' ? '한국' : '미국'} TOP 100 차트를 불러오는 중입니다...</div>`;
+                return;
+            }
+
+            const q = (state.discoverData.chartSearch[country] || '').trim().toLowerCase();
+            const items = (state.discoverData.charts[country] || []).filter(item => {
+                if (!q) return true;
+                return item.track.toLowerCase().includes(q)
+                    || item.artist.toLowerCase().includes(q)
+                    || item.genre.toLowerCase().includes(q);
+            });
+
+            if (items.length === 0) {
+                listEl.innerHTML = `<div class="py-12 text-center text-xs text-slate-500">${q ? '검색 결과가 없습니다.' : '차트 데이터가 없습니다. 새로 불러오기를 눌러 주세요.'}</div>`;
+                return;
+            }
+
+            listEl.innerHTML = items.map(item => {
+                const ytmUrl = getYouTubeMusicSearchURL(item.artist, item.track);
+                const rankCls = item.rank <= 3
+                    ? 'text-lb-orange font-black'
+                    : item.rank <= 10 ? 'text-lb-lavender font-extrabold' : 'text-slate-500 font-bold';
+                return `
+                    <a href="${escapeHTML(ytmUrl)}" target="_blank" rel="noopener noreferrer"
+                       class="group flex items-center justify-between gap-3 py-2.5 px-2 -mx-2 rounded-2xl hover:bg-white/[0.04] transition">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="w-7 text-center text-sm shrink-0 ${rankCls}">${item.rank}</span>
+                            ${buildArtworkThumbHTML(item.artist, item.track, null, null, 'w-11 h-11 rounded-xl', item.artworkUrl)}
+                            <div class="min-w-0">
+                                <p class="text-sm font-bold text-white truncate group-hover:text-lb-orange transition">${escapeHTML(item.track)}</p>
+                                <p class="text-xs text-slate-400 truncate">${escapeHTML(item.artist)}${item.genre ? ` · <span class="text-slate-500">${escapeHTML(item.genre)}</span>` : ''}</p>
+                            </div>
+                        </div>
+                        <span class="px-2.5 py-1.5 rounded-xl bg-white/5 group-hover:bg-rose-600 text-slate-300 group-hover:text-white text-[11px] font-bold shrink-0 transition">
+                            ▶ 재생
+                        </span>
+                    </a>
+                `;
+            }).join('');
+        }
+
+        function switchDiscoverSub(sub) {
+            state.discoverSub = sub;
+            ['recs', 'kr', 'us'].forEach(s => {
+                document.getElementById(`discover-panel-${s}`).classList.toggle('hidden', s !== sub);
+            });
+            document.querySelectorAll('.discover-sub-btn').forEach(btn => {
+                const active = btn.dataset.sub === sub;
+                btn.className = active
+                    ? 'discover-sub-btn px-4 py-2 rounded-2xl text-xs font-bold transition shrink-0 bg-white text-lb-bg shadow'
+                    : 'discover-sub-btn px-4 py-2 rounded-2xl text-xs font-bold transition shrink-0 bg-lb-card border border-lb-border text-slate-300 hover:bg-lb-elevated';
+            });
+
+            if (sub === 'recs') loadRecommendations(false);
+            else loadTopChart(sub, false);
         }
 
         /**
          * ====================================================================
-         * 실시간 데이터 분석 엔진 (로그 + 공식 서버 통계 병합)
+         * 실시간 데이터 분석 엔진
          * ====================================================================
          */
         function buildLiveAnalytics(period) {
@@ -1215,12 +1479,12 @@
             const official = state.liveData.officialStats[period] || null;
             const now = new Date();
             const nowSec = Math.floor(now.getTime() / 1000);
+            const activeUser = getActiveUsername();
 
-            // 기간 시작 타임스탬프 계산 (한국 시간 기준)
             let cutoffSec = 0;
             if (period === 'this_week') {
                 const startOfWeek = new Date(now);
-                const day = (now.getDay() + 6) % 7; // 월요일 시작
+                const day = (now.getDay() + 6) % 7;
                 startOfWeek.setDate(now.getDate() - day);
                 startOfWeek.setHours(0, 0, 0, 0);
                 cutoffSec = Math.floor(startOfWeek.getTime() / 1000);
@@ -1232,29 +1496,67 @@
 
             const periodListens = rawListens.filter(item => (item.listened_at || 0) >= cutoffSec);
 
-            // 오늘 청취 횟수 & 최근 28일 잔디 히트맵 & 연속 스트릭 계산 (전체 불러온 로그 기준)
+            // 오늘 청취, 28일 히트맵, 스트릭, On Repeat(최근 7일), 잊고 있던 최애곡(14일 이전)
             const dateCounts = new Map();
+            const sevenDaysAgo = nowSec - 7 * 86400;
+            const fourteenDaysAgo = nowSec - 14 * 86400;
+            const onRepeatMap = new Map();
+            const allTrackStats = new Map();
+
             rawListens.forEach(item => {
-                if (!item.listened_at) return;
-                const key = getLocalDateKey(new Date(item.listened_at * 1000));
-                dateCounts.set(key, (dateCounts.get(key) || 0) + 1);
+                const ts = item.listened_at || 0;
+                if (ts) {
+                    const key = getLocalDateKey(new Date(ts * 1000));
+                    dateCounts.set(key, (dateCounts.get(key) || 0) + 1);
+                }
+
+                const meta = item.track_metadata || {};
+                const mapping = meta.mbid_mapping || {};
+                const artist = meta.artist_name || '알 수 없는 아티스트';
+                const track = meta.track_name || '제목 없음';
+                const album = meta.release_name || '';
+                const tKey = `${artist}|||${track}`;
+
+                const prevAll = allTrackStats.get(tKey) || {
+                    track, artist, album, count: 0, lastPlayed: 0,
+                    caaReleaseMbid: mapping.caa_release_mbid || null,
+                    caaId: mapping.caa_id || null
+                };
+                prevAll.count += 1;
+                if (ts > prevAll.lastPlayed) prevAll.lastPlayed = ts;
+                allTrackStats.set(tKey, prevAll);
+
+                if (ts >= sevenDaysAgo) {
+                    const prevR = onRepeatMap.get(tKey) || {
+                        track, artist, album, count: 0,
+                        caaReleaseMbid: mapping.caa_release_mbid || null,
+                        caaId: mapping.caa_id || null
+                    };
+                    prevR.count += 1;
+                    onRepeatMap.set(tKey, prevR);
+                }
             });
+
+            const onRepeat = Array.from(onRepeatMap.values())
+                .sort((a, b) => b.count - a.count)
+                .slice(0, 8);
+
+            const rediscover = Array.from(allTrackStats.values())
+                .filter(t => t.count >= 2 && t.lastPlayed < fourteenDaysAgo)
+                .sort((a, b) => b.count - a.count)
+                .slice(0, 8);
 
             const todayKey = getLocalDateKey(now);
             const todayCount = dateCounts.get(todayKey) || 0;
 
-            // 연속 청취 스트릭 계산 (오늘 들었으면 오늘부터, 아직 안 들었으면 어제부터 역산)
             let streakDays = 0;
             const cursor = new Date(now);
-            if (!dateCounts.has(todayKey)) {
-                cursor.setDate(cursor.getDate() - 1);
-            }
+            if (!dateCounts.has(todayKey)) cursor.setDate(cursor.getDate() - 1);
             while (dateCounts.has(getLocalDateKey(cursor))) {
                 streakDays += 1;
                 cursor.setDate(cursor.getDate() - 1);
             }
 
-            // 최근 28일 히트맵 배열 생성
             const heatmap = [];
             for (let i = 27; i >= 0; i--) {
                 const d = new Date(now);
@@ -1268,7 +1570,6 @@
                 });
             }
 
-            // 기간 내 시간대별 / 요일별 / 아티스트 / 곡 / 앨범 집계
             const hourly = new Array(24).fill(0);
             const daily = new Array(7).fill(0);
             const artistMap = new Map();
@@ -1310,7 +1611,6 @@
                 }
             });
 
-            // 공식 서버 통계가 존재하면 랭킹에 우선 반영 (100곡 로그 한계를 넘어 정확한 전체 집계 표시)
             const usingOfficialStats = Boolean(official && official.hasOfficial);
 
             const topArtists = (usingOfficialStats && official.artists && official.artists.length > 0)
@@ -1339,7 +1639,6 @@
                 }))
                 : Array.from(albumMap.values()).sort((a, b) => b.count - a.count).slice(0, 9);
 
-            // 청취 성향 DNA 계산 (고유 트랙 비율)
             let dnaTitle = '🌱 첫 기록을 쌓는 중';
             let dnaSub = '5곡 이상 들으면 취향 DNA가 분석됩니다';
             if (periodListens.length >= 5) {
@@ -1356,7 +1655,6 @@
                 }
             }
 
-            // 전체 타임라인 정규화
             const recentListens = rawListens.map(item => {
                 const meta = item.track_metadata || {};
                 const mapping = meta.mbid_mapping || {};
@@ -1370,13 +1668,12 @@
                 };
             });
 
-            // 현재 재생 중 객체 구성
             let nowPlaying = {
                 active: false,
-                track: '현재 재생 중인 곡이 없습니다',
-                artist: '모르페에서 음악을 재생하면 자동으로 반영됩니다',
+                track: activeUser ? '현재 재생 중인 곡이 없습니다' : 'ListenBrainz 계정을 연동해 주세요',
+                artist: activeUser ? '음악을 재생하면 자동으로 반영됩니다' : '설정(⚙️)에서 본인 아이디를 입력하면 시작됩니다',
                 album: '',
-                source: '대기 중',
+                source: activeUser ? '대기 중' : '미연동',
                 caaReleaseMbid: null,
                 caaId: null,
             };
@@ -1420,9 +1717,8 @@
                 : artistMap.size;
 
             return {
-                isDemo: false,
                 usingOfficialStats,
-                username: settings.username || 'SaveOurSoul',
+                username: activeUser,
                 nowPlaying,
                 todayCount,
                 streakDays,
@@ -1438,6 +1734,8 @@
                 heatmap,
                 topArtists,
                 topTracks,
+                onRepeat,
+                rediscover,
                 topAlbums,
                 recentListens,
             };
@@ -1445,19 +1743,27 @@
 
         /**
          * ====================================================================
-         * 전체 UI 렌더링 컨트롤러
+         * 전체 UI 렌더링
          * ====================================================================
          */
         function renderAll() {
-            const data = state.mode === 'demo'
-                ? buildDemoAnalytics(state.period)
-                : buildLiveAnalytics(state.period);
+            const data = buildLiveAnalytics(state.period);
 
             state.computed = data;
+
+            // 공유 프로필 배너 제어
+            const sharedBanner = document.getElementById('shared-profile-banner');
+            if (state.sharedUser) {
+                sharedBanner.classList.remove('hidden');
+                document.getElementById('shared-profile-name').textContent = `@${state.sharedUser}`;
+            } else {
+                sharedBanner.classList.add('hidden');
+            }
 
             renderHeaderStatus(data);
             renderNowPlaying(data);
             renderGoalAndStreak(data);
+            renderSpotifyShelves(data);
             renderKPIs(data);
             renderHeatmap(data);
             renderChart(data);
@@ -1469,9 +1775,10 @@
                 renderCollageCanvas(data);
             }
 
-            // 화면에 보이는 핵심 곡들의 앨범 커버 비동기 로드
             const toHydrate = [
-                data.nowPlaying.track && data.nowPlaying.active !== undefined ? data.nowPlaying : null,
+                data.nowPlaying.track ? data.nowPlaying : null,
+                ...data.onRepeat.slice(0, 6),
+                ...data.rediscover.slice(0, 4),
                 ...data.topTracks.slice(0, 6),
                 ...data.topAlbums.slice(0, 9),
                 ...data.recentListens.slice(0, 8),
@@ -1482,15 +1789,13 @@
         function renderHeaderStatus(data) {
             const pill = document.getElementById('header-status-pill');
             const sub = document.getElementById('header-subtitle');
-            const demoBtn = document.getElementById('btn-toggle-demo');
             const dsText = document.getElementById('data-source-text');
 
-            if (data.isDemo) {
-                pill.textContent = '예시 모드';
-                pill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-lb-purple/20 text-lb-lavender border border-lb-purple/30 shrink-0';
-                sub.textContent = `@${data.username} · 예시 데이터 미리보기`;
-                demoBtn.textContent = '실시간 복귀';
-                dsText.textContent = '예시 데이터 체험 중';
+            if (!data.username) {
+                pill.textContent = '미연동';
+                pill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 shrink-0';
+                sub.textContent = '설정(⚙️)에서 아이디를 입력하세요';
+                dsText.textContent = '계정 연동 대기 중';
             } else {
                 pill.textContent = settings.autoRefresh ? 'LIVE' : '실시간';
                 pill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0';
@@ -1498,7 +1803,6 @@
                     ? state.liveData.fetchedAt.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
                     : '대기 중';
                 sub.textContent = `@${data.username} · 동기화 ${syncTime}`;
-                demoBtn.textContent = '예시 보기';
                 dsText.textContent = data.usingOfficialStats
                     ? '공식 서버 통계 + 실시간 연동'
                     : `실시간 로그 집계 (${data.loadedLogCount}곡 로드됨)`;
@@ -1522,7 +1826,6 @@
                 vinyl.classList.remove('spin-vinyl');
             }
 
-            // 앨범 커버 처리
             const img = document.getElementById('np-cover-img');
             const artKey = makeArtKey(np.artist, np.track);
             img.dataset.artKey = artKey;
@@ -1540,9 +1843,13 @@
                 vinyl.classList.remove('hidden');
             };
 
-            document.getElementById('np-ytm-btn').href = getYouTubeMusicSearchURL(np.artist, np.track);
-            document.getElementById('profile-handle-label').textContent = `@${data.username}`;
-            document.getElementById('lb-profile-link').href = `https://listenbrainz.org/user/${encodeURIComponent(data.username)}/`;
+            document.getElementById('np-ytm-btn').href = data.username
+                ? getYouTubeMusicSearchURL(np.artist, np.track)
+                : 'https://music.youtube.com';
+            document.getElementById('profile-handle-label').textContent = data.username ? `@${data.username}` : '계정 미연동';
+            document.getElementById('lb-profile-link').href = data.username
+                ? `https://listenbrainz.org/user/${encodeURIComponent(data.username)}/`
+                : 'https://listenbrainz.org/';
         }
 
         function renderGoalAndStreak(data) {
@@ -1565,6 +1872,33 @@
 
             document.getElementById('dna-title').textContent = data.dnaTitle;
             document.getElementById('dna-sub').textContent = data.dnaSub;
+        }
+
+        function renderSpotifyShelves(data) {
+            const renderShelf = (containerId, items, emptyMsg) => {
+                const el = document.getElementById(containerId);
+                if (!items || items.length === 0) {
+                    el.innerHTML = `<div class="w-full py-6 text-center text-xs text-slate-500">${emptyMsg}</div>`;
+                    return;
+                }
+                el.innerHTML = items.map(item => {
+                    const ytmUrl = getYouTubeMusicSearchURL(item.artist, item.track);
+                    return `
+                        <a href="${escapeHTML(ytmUrl)}" target="_blank" rel="noopener noreferrer"
+                           class="group w-28 shrink-0 space-y-1.5 focus:outline-none">
+                            <div class="relative w-28 h-28 rounded-2xl overflow-hidden border border-white/10 shadow-md group-hover:scale-[1.03] transition">
+                                ${buildArtworkThumbHTML(item.artist, item.track, item.caaReleaseMbid, item.caaId, 'w-full h-full rounded-none border-0')}
+                                <span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded-md bg-black/75 text-[10px] font-extrabold text-white backdrop-blur-sm">${item.count}회</span>
+                            </div>
+                            <p class="text-xs font-bold text-white truncate group-hover:text-lb-orange transition">${escapeHTML(item.track)}</p>
+                            <p class="text-[10px] text-slate-400 truncate">${escapeHTML(item.artist)}</p>
+                        </a>
+                    `;
+                }).join('');
+            };
+
+            renderShelf('on-repeat-list', data.onRepeat, '최근 7일 재생 기록이 쌓이면 자동으로 채워집니다.');
+            renderShelf('rediscover-list', data.rediscover, '2주 이상 기록이 쌓이면 잊고 있던 최애곡이 나타납니다.');
         }
 
         function renderKPIs(data) {
@@ -1683,17 +2017,16 @@
             selectBar(peakIdx >= 0 ? peakIdx : 0);
         }
 
-        // 커버 아트 썸네일 HTML 빌더 (이미지 실패 시 안전한 그라데이션 이니셜 표시)
-        function buildArtworkThumbHTML(artist, track, caaReleaseMbid, caaId, sizeCls = 'w-11 h-11 rounded-xl') {
+        function buildArtworkThumbHTML(artist, track, caaReleaseMbid, caaId, sizeCls = 'w-11 h-11 rounded-xl', directUrl = null) {
             const artKey = makeArtKey(artist, track);
-            const cached = getCachedArtwork(artist, track, caaReleaseMbid, caaId);
+            const cached = getCachedArtwork(artist, track, caaReleaseMbid, caaId, directUrl);
             const [c1, c2] = getGradientBySeed(artist + track);
             const initial = escapeHTML((track || artist || '♪').trim().charAt(0).toUpperCase());
 
             return `
                 <div class="relative ${sizeCls} overflow-hidden shrink-0 border border-white/10" style="background: linear-gradient(135deg, ${c1}, ${c2});">
                     <div class="${cached ? 'hidden' : ''} w-full h-full flex items-center justify-center font-black text-white/90 text-sm select-none">${initial}</div>
-                    <img data-art-key="${escapeHTML(artKey)}" src="${cached ? escapeHTML(cached) : ''}" alt=""
+                    <img data-art-key="${escapeHTML(artKey)}" src="${cached ? escapeHTML(cached) : ''}" alt="" loading="lazy"
                          class="${cached ? '' : 'hidden'} w-full h-full object-cover"
                          onerror="this.classList.add('hidden'); this.previousElementSibling.classList.remove('hidden');">
                 </div>
@@ -1706,15 +2039,12 @@
             document.getElementById('ranking-track-period').textContent = pLabel;
             document.getElementById('ranking-source-note-text').textContent = data.usingOfficialStats
                 ? `ListenBrainz 공식 서버 통계(${pLabel})가 반영되었습니다.`
-                : (data.isDemo
-                    ? '예시 데이터 모드입니다. 상단의 "실시간 복귀"를 누르면 본인 기록이 표시됩니다.'
-                    : `서버 공식 통계 집계 전이므로 불러온 최근 로그(${data.loadedLogCount}곡)를 브라우저에서 실시간 집계했습니다.`);
+                : `서버 공식 통계 집계 전이므로 불러온 최근 로그(${data.loadedLogCount}곡)를 브라우저에서 실시간 집계했습니다.`;
 
             const artistsEl = document.getElementById('top-artists-list');
             const tracksEl = document.getElementById('top-tracks-list');
             const albumsEl = document.getElementById('top-albums-grid');
 
-            // Top 10 아티스트
             if (data.topArtists.length === 0) {
                 artistsEl.innerHTML = `<div class="py-10 text-center text-xs text-slate-500">아직 집계된 아티스트가 없습니다.</div>`;
             } else {
@@ -1753,7 +2083,6 @@
                 });
             }
 
-            // Top 10 곡
             if (data.topTracks.length === 0) {
                 tracksEl.innerHTML = `<div class="py-10 text-center text-xs text-slate-500">아직 집계된 곡이 없습니다.</div>`;
             } else {
@@ -1800,7 +2129,6 @@
                 });
             }
 
-            // 앨범 아트 갤러리
             if (data.topAlbums.length === 0) {
                 albumsEl.innerHTML = `<div class="col-span-full py-8 text-center text-xs text-slate-500">기록이 쌓이면 앨범 커버 갤러리가 채워집니다.</div>`;
             } else {
@@ -1850,13 +2178,13 @@
                 : `현재 로드된 ${filtered.length}곡의 재생 기록`;
 
             const loadMoreContainer = document.getElementById('load-more-container');
-            loadMoreContainer.classList.toggle('hidden', data.isDemo || !state.liveData.hasMore);
+            loadMoreContainer.classList.toggle('hidden', !state.liveData.hasMore || !data.username);
 
             if (filtered.length === 0) {
                 listEl.innerHTML = `
                     <div class="py-12 text-center space-y-2">
                         <p class="text-sm font-bold text-slate-300">${query ? '일치하는 기록이 없습니다.' : '아직 재생 기록이 비어 있습니다.'}</p>
-                        <p class="text-xs text-slate-500">${query ? '검색어를 지우고 다시 확인해 보세요.' : '모르페에서 노래를 절반 이상 재생하면 이곳에 자동으로 표시됩니다.'}</p>
+                        <p class="text-xs text-slate-500">${query ? '검색어를 지우고 다시 확인해 보세요.' : '노래를 재생하면 이곳에 자동으로 표시됩니다.'}</p>
                     </div>
                 `;
                 return;
@@ -1898,7 +2226,7 @@
 
         /**
          * ====================================================================
-         * 스튜디오 캔버스 엔진: 결산 리포트 PNG & 3×3 커버 콜라주 PNG
+         * 스튜디오 캔버스 엔진
          * ====================================================================
          */
         function drawRoundedRect(ctx, x, y, w, h, r) {
@@ -1927,7 +2255,6 @@
             const W = canvas.width;
             const H = canvas.height;
 
-            // 배경 그라데이션
             const bgGrad = ctx.createLinearGradient(0, 0, W, H);
             bgGrad.addColorStop(0, '#1e163b');
             bgGrad.addColorStop(0.5, '#10131e');
@@ -1935,7 +2262,6 @@
             ctx.fillStyle = bgGrad;
             ctx.fillRect(0, 0, W, H);
 
-            // 장식용 글로우 서클
             const glow1 = ctx.createRadialGradient(140, 140, 10, 140, 140, 320);
             glow1.addColorStop(0, 'rgba(124, 92, 255, 0.35)');
             glow1.addColorStop(1, 'rgba(124, 92, 255, 0)');
@@ -1948,7 +2274,6 @@
             ctx.fillStyle = glow2;
             ctx.fillRect(0, 0, W, H);
 
-            // 상단 배지
             drawRoundedRect(ctx, 64, 68, 250, 46, 23);
             ctx.fillStyle = 'rgba(235, 116, 59, 0.2)';
             ctx.fill();
@@ -1960,14 +2285,12 @@
             ctx.font = '800 21px "Noto Sans KR", Inter, sans-serif';
             ctx.fillText('LISTENBRAINZ RECAP', 88, 98);
 
-            // 메인 타이틀
             ctx.fillStyle = '#ffffff';
             ctx.font = '900 50px "Noto Sans KR", Inter, sans-serif';
-            ctx.fillText(truncateCanvasText(ctx, `${data.username}의`, W - 128), 64, 190);
+            ctx.fillText(truncateCanvasText(ctx, `${data.username || '나'}의`, W - 128), 64, 190);
             ctx.fillStyle = '#a78bfa';
             ctx.fillText(`${PERIOD_LABELS[state.period]} 음악 결산`, 64, 255);
 
-            // 2열 핵심 스탯 박스
             const drawStatBox = (x, y, w, h, label, value, accent) => {
                 drawRoundedRect(ctx, x, y, w, h, 28);
                 ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
@@ -1988,7 +2311,6 @@
             drawStatBox(64, 305, 372, 148, '총 재생 곡수', `${data.totalListens.toLocaleString()}곡`, '#ffffff');
             drawStatBox(464, 305, 372, 148, '추정 청취 시간', formatMinutesKR(data.estimatedMinutes), '#eb743b');
 
-            // TOP 3 아티스트 & 곡 카드
             drawRoundedRect(ctx, 64, 485, W - 128, 445, 32);
             ctx.fillStyle = 'rgba(10, 12, 19, 0.65)';
             ctx.fill();
@@ -2018,7 +2340,6 @@
                 });
             }
 
-            // 구분선
             ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
             ctx.beginPath();
             ctx.moveTo(100, 735);
@@ -2043,7 +2364,6 @@
                 });
             }
 
-            // 하단 푸터 & 청취 성향
             const maxH = Math.max(...data.hourly);
             const peakText = maxH > 0 ? `🌙 ${formatHourKR(data.hourly.indexOf(maxH))} · ${getPersonaByHour(data.hourly.indexOf(maxH))}` : data.dnaTitle;
             ctx.fillStyle = '#34d399';
@@ -2052,11 +2372,9 @@
 
             ctx.fillStyle = '#64748b';
             ctx.font = '600 20px "Noto Sans KR", Inter, sans-serif';
-            const dateStr = new Date().toLocaleDateString('ko-KR');
-            ctx.fillText(`ListenBrainz KR · ${dateStr} 생성`, 64, 1060);
+            ctx.fillText(`ListenBrainz KR · ${new Date().toLocaleDateString('ko-KR')} 생성`, 64, 1060);
         }
 
-        // CORS 안전 이미지 로더 (캔버스 오염 방지)
         function loadCrossOriginImage(url) {
             return new Promise((resolve) => {
                 if (!url) return resolve(null);
@@ -2088,7 +2406,6 @@
                 const item = items[i];
 
                 if (!item) {
-                    // 빈 타일 스타일
                     ctx.fillStyle = '#12151f';
                     ctx.fillRect(x + 2, y + 2, CELL - 4, CELL - 4);
                     ctx.fillStyle = '#242b3d';
@@ -2103,20 +2420,17 @@
                 const artist = item.artist || '';
                 const [c1, c2] = getGradientBySeed(artist + title);
 
-                // 기본 그라데이션 타일 먼저 그리기
                 const g = ctx.createLinearGradient(x, y, x + CELL, y + CELL);
                 g.addColorStop(0, c1);
                 g.addColorStop(1, c2);
                 ctx.fillStyle = g;
                 ctx.fillRect(x, y, CELL, CELL);
 
-                // 실제 커버 이미지가 있으면 CORS 안전 로드 후 덮어쓰기
                 const url = getCachedArtwork(artist, item.track || title, item.caaReleaseMbid, item.caaId);
                 const img = await loadCrossOriginImage(url);
                 if (img) {
                     ctx.drawImage(img, x, y, CELL, CELL);
                 } else {
-                    // 이미지가 없을 때 깔끔한 이니셜 장식
                     ctx.fillStyle = 'rgba(255,255,255,0.22)';
                     ctx.font = '900 110px "Noto Sans KR", Inter, sans-serif';
                     ctx.textAlign = 'center';
@@ -2124,7 +2438,6 @@
                     ctx.textAlign = 'left';
                 }
 
-                // 라벨 오버레이
                 if (showLabels) {
                     const fade = ctx.createLinearGradient(x, y + CELL - 120, x, y + CELL);
                     fade.addColorStop(0, 'rgba(0,0,0,0)');
@@ -2141,7 +2454,6 @@
                     ctx.fillText(truncateCanvasText(ctx, artist, CELL - 28), x + 14, y + CELL - 16);
                 }
 
-                // 격자 테두리
                 ctx.strokeStyle = 'rgba(9, 11, 16, 0.7)';
                 ctx.lineWidth = 3;
                 ctx.strokeRect(x, y, CELL, CELL);
@@ -2167,7 +2479,7 @@
 
         /**
          * ====================================================================
-         * 백업 내보내기 (CSV / JSON) & 클립보드 텍스트 복사
+         * 백업 내보내기 & 요약 복사
          * ====================================================================
          */
         function exportLogs(format) {
@@ -2178,12 +2490,10 @@
             }
 
             const dateTag = getLocalDateKey(new Date());
-            let content = '';
-            let mime = '';
-            let ext = '';
+            const userTag = getActiveUsername() || 'user';
+            let content = '', mime = '', ext = '';
 
             if (format === 'csv') {
-                // 엑셀 한글 깨짐 방지를 위한 UTF-8 BOM 추가
                 const header = '재생시각,아티스트,곡명,앨범명\n';
                 const rows = logs.map(l => {
                     const esc = (v) => `"${String(v || '').replace(/"/g, '""')}"`;
@@ -2203,7 +2513,7 @@
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = `listenbrainz_${settings.username}_${dateTag}.${ext}`;
+                a.download = `listenbrainz_${userTag}_${dateTag}.${ext}`;
                 document.body.appendChild(a);
                 a.click();
                 document.body.removeChild(a);
@@ -2221,51 +2531,39 @@
             const topT = d.topTracks[0] ? `${d.topTracks[0].track} — ${d.topTracks[0].artist}` : '없음';
 
             const text = [
-                `🎧 [${d.username}] ${PERIOD_LABELS[state.period]} 음악 결산`,
+                `🎧 [${d.username || '내'}] ${PERIOD_LABELS[state.period]} 음악 결산`,
                 `• 재생 곡수: ${d.totalListens.toLocaleString()}곡 (${formatMinutesKR(d.estimatedMinutes)})`,
                 `• 최애 아티스트: ${topA}`,
                 `• 최애 곡: ${topT}`,
                 `• 연속 스트릭: ${d.streakDays}일`,
-                `• 프로필: https://listenbrainz.org/user/${d.username}/`
-            ].join('\n');
+                d.username ? `• 프로필: https://listenbrainz.org/user/${d.username}/` : ''
+            ].filter(Boolean).join('\n');
 
-            try {
-                const ta = document.createElement('textarea');
-                ta.value = text;
-                ta.style.position = 'fixed';
-                ta.style.opacity = '0';
-                document.body.appendChild(ta);
-                ta.select();
-                document.execCommand('copy');
-                document.body.removeChild(ta);
-                showToast('요약 텍스트를 클립보드에 복사했습니다!', 'success');
-            } catch {
-                showToast('복사에 실패했습니다.', 'error');
-            }
+            copyTextToClipboard(text, '요약 텍스트를 클립보드에 복사했습니다!');
         }
 
         /**
          * ====================================================================
-         * 모달 & 탭 네비게이션 컨트롤
+         * 모달 & 탭 네비게이션
          * ====================================================================
          */
         function switchTab(tabName) {
             state.activeTab = tabName;
 
-            // 패널 표시 전환
-            ['home', 'rankings', 'timeline', 'studio'].forEach(t => {
+            // 발견 탭에서는 기간 선택 바 숨김
+            document.getElementById('period-bar-wrapper').classList.toggle('hidden', tabName === 'discover');
+
+            ['home', 'discover', 'rankings', 'timeline', 'studio'].forEach(t => {
                 document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
             });
 
-            // 데스크톱 탭 버튼 스타일
             document.querySelectorAll('.nav-tab-btn').forEach(btn => {
                 const active = btn.dataset.tab === tabName;
                 btn.className = active
-                    ? 'nav-tab-btn px-4 py-2 rounded-xl text-xs font-bold transition bg-lb-purple text-white shadow'
-                    : 'nav-tab-btn px-4 py-2 rounded-xl text-xs font-bold transition text-slate-400 hover:text-white';
+                    ? 'nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition bg-lb-purple text-white shadow'
+                    : 'nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition text-slate-400 hover:text-white';
             });
 
-            // 모바일 하단 탭 버튼 스타일
             document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
                 const active = btn.dataset.tab === tabName;
                 btn.className = active
@@ -2273,8 +2571,9 @@
                     : 'mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-400 transition';
             });
 
-            // 스튜디오 진입 시 캔버스 즉시 렌더링
-            if (tabName === 'studio' && state.computed) {
+            if (tabName === 'discover') {
+                switchDiscoverSub(state.discoverSub);
+            } else if (tabName === 'studio' && state.computed) {
                 renderRecapCanvas(state.computed);
                 renderCollageCanvas(state.computed);
             }
@@ -2282,10 +2581,23 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
+        function openOnboardingModal() {
+            const m = document.getElementById('onboarding-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function closeOnboardingModal() {
+            const m = document.getElementById('onboarding-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
         function openSettingsModal() {
             document.getElementById('setting-username').value = settings.username;
             document.getElementById('setting-daily-goal').value = settings.dailyGoal;
             document.getElementById('setting-goal-preview').textContent = `${settings.dailyGoal}곡`;
+            document.getElementById('setting-ytm-pkg').value = settings.ytmPackage || '';
             document.getElementById('setting-auto-refresh').checked = settings.autoRefresh;
             document.getElementById('setting-fetch-artwork').checked = settings.fetchArtwork;
 
@@ -2333,9 +2645,9 @@
                 clearInterval(state.autoRefreshTimer);
                 state.autoRefreshTimer = null;
             }
-            if (settings.autoRefresh) {
+            if (settings.autoRefresh && getActiveUsername()) {
                 state.autoRefreshTimer = setInterval(() => {
-                    if (state.mode === 'live' && document.visibilityState === 'visible') {
+                    if (document.visibilityState === 'visible') {
                         syncLiveListenBrainz({ silent: true });
                     }
                 }, 30000);
@@ -2348,12 +2660,53 @@
          * ====================================================================
          */
         function init() {
-            // 탭 버튼 바인딩 (데스크톱 + 모바일)
+            // 탭 버튼
             document.querySelectorAll('.nav-tab-btn, .mobile-nav-btn').forEach(btn => {
                 btn.addEventListener('click', () => switchTab(btn.dataset.tab));
             });
 
-            // 기간 필터 탭 바인딩
+            // 발견 서브 탭 & 새로고침 & 차트 검색
+            document.querySelectorAll('.discover-sub-btn').forEach(btn => {
+                btn.addEventListener('click', () => switchDiscoverSub(btn.dataset.sub));
+            });
+            document.getElementById('btn-refresh-discover').addEventListener('click', () => {
+                if (state.discoverSub === 'recs') loadRecommendations(true);
+                else loadTopChart(state.discoverSub, true);
+            });
+            document.getElementById('chart-search-kr').addEventListener('input', (e) => {
+                state.discoverData.chartSearch.kr = e.target.value;
+                renderTopChart('kr');
+            });
+            document.getElementById('chart-search-us').addEventListener('input', (e) => {
+                state.discoverData.chartSearch.us = e.target.value;
+                renderTopChart('us');
+            });
+
+            // 프로필 링크 공유 버튼
+            document.getElementById('btn-share-profile').addEventListener('click', () => {
+                const user = getActiveUsername();
+                const baseUrl = `${window.location.origin}${window.location.pathname}`;
+                const shareUrl = user ? `${baseUrl}?user=${encodeURIComponent(user)}` : baseUrl;
+                copyTextToClipboard(
+                    shareUrl,
+                    user ? `@${user} 프로필 공유 링크를 복사했습니다!` : '앱 주소를 복사했습니다!'
+                );
+            });
+
+            // 공유 프로필 나가기
+            document.getElementById('btn-exit-shared').addEventListener('click', () => {
+                state.sharedUser = '';
+                window.history.replaceState({}, '', window.location.pathname);
+                state.liveData = { nowPlaying: null, listens: [], allTimeCount: 0, oldestTs: null, hasMore: true, officialStats: {}, fetchedAt: null };
+                if (settings.username) {
+                    syncLiveListenBrainz({ silent: false });
+                } else {
+                    renderAll();
+                    openOnboardingModal();
+                }
+            });
+
+            // 기간 필터 탭
             document.querySelectorAll('.period-btn').forEach(btn => {
                 btn.addEventListener('click', async () => {
                     state.period = btn.dataset.period;
@@ -2362,28 +2715,24 @@
                     });
                     btn.className = 'period-btn px-4 py-2 rounded-2xl text-xs font-bold transition shrink-0 bg-white text-lb-bg shadow';
 
-                    // 해당 기간 공식 통계가 아직 로드되지 않았으면 불러오기
-                    if (state.mode === 'live' && !state.liveData.officialStats[state.period]) {
-                        await fetchOfficialStatsForPeriod(settings.username, state.period);
+                    const activeUser = getActiveUsername();
+                    if (activeUser && !state.liveData.officialStats[state.period]) {
+                        await fetchOfficialStatsForPeriod(activeUser, state.period);
                     }
                     renderAll();
                 });
             });
 
-            // 실시간 / 예시 모드 전환
-            document.getElementById('btn-toggle-demo').addEventListener('click', () => {
-                state.mode = state.mode === 'live' ? 'demo' : 'live';
-                renderAll();
-                showToast(state.mode === 'demo' ? '예시 데이터 미리보기 모드로 전환했습니다.' : `@${settings.username} 실시간 모드로 복귀했습니다.`, 'info');
-            });
-
             // 수동 새로고침
             document.getElementById('btn-sync-now').addEventListener('click', () => {
-                state.mode = 'live';
+                if (!getActiveUsername()) {
+                    openSettingsModal();
+                    return;
+                }
                 syncLiveListenBrainz({ silent: false });
             });
 
-            // 차트 뷰 토글 (시간대별 / 요일별)
+            // 차트 뷰 토글
             const tabH = document.getElementById('chart-tab-hourly');
             const tabD = document.getElementById('chart-tab-daily');
             tabH.addEventListener('click', () => {
@@ -2399,7 +2748,7 @@
                 renderChart(state.computed);
             });
 
-            // 타임라인 검색 & 초기화 & 더 불러오기
+            // 타임라인 검색 & 더 불러오기
             const searchInput = document.getElementById('track-search-input');
             searchInput.addEventListener('input', (e) => {
                 state.searchQuery = e.target.value;
@@ -2414,20 +2763,19 @@
                 syncLiveListenBrainz({ silent: false, loadMore: true });
             });
 
-            // 백업 내보내기
+            // 백업
             document.getElementById('btn-export-csv').addEventListener('click', () => exportLogs('csv'));
             document.getElementById('btn-export-json').addEventListener('click', () => exportLogs('json'));
 
-            // 스튜디오 버튼들
+            // 스튜디오
             document.getElementById('btn-redraw-recap').addEventListener('click', () => {
                 if (state.computed) renderRecapCanvas(state.computed);
                 showToast('결산 카드를 최신 데이터로 다시 그렸습니다.', 'info');
             });
             document.getElementById('btn-download-recap').addEventListener('click', () => {
-                downloadCanvasAsPNG('recap-canvas', `music_recap_${settings.username}_${state.period}.png`);
+                downloadCanvasAsPNG('recap-canvas', `music_recap_${getActiveUsername() || 'user'}_${state.period}.png`);
             });
             document.getElementById('btn-copy-recap-text').addEventListener('click', copyRecapText);
-
             document.getElementById('btn-redraw-collage').addEventListener('click', () => {
                 if (state.computed) renderCollageCanvas(state.computed);
                 showToast('3×3 콜라주를 새로 생성했습니다.', 'info');
@@ -2436,7 +2784,24 @@
                 if (state.computed) renderCollageCanvas(state.computed);
             });
             document.getElementById('btn-download-collage').addEventListener('click', () => {
-                downloadCanvasAsPNG('collage-canvas', `music_collage_3x3_${settings.username}.png`);
+                downloadCanvasAsPNG('collage-canvas', `music_collage_3x3_${getActiveUsername() || 'user'}.png`);
+            });
+
+            // 온보딩 모달 이벤트
+            document.getElementById('onboarding-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const name = document.getElementById('onboarding-username').value.trim();
+                if (!name) return;
+                settings.username = name;
+                safeStorage.set('lbkr_settings_v2', settings);
+                closeOnboardingModal();
+                syncLiveListenBrainz({ silent: false });
+                setupAutoRefresh();
+            });
+            document.getElementById('btn-onboarding-skip').addEventListener('click', () => {
+                closeOnboardingModal();
+                switchTab('discover');
+                switchDiscoverSub('kr');
             });
 
             // 설정 모달
@@ -2459,13 +2824,16 @@
                 const newUsername = document.getElementById('setting-username').value.trim();
                 const userChanged = newUsername && newUsername !== settings.username;
 
-                settings.username = newUsername || 'SaveOurSoul';
+                settings.username = newUsername;
                 settings.dailyGoal = Number(document.getElementById('setting-daily-goal').value) || 15;
+                settings.ytmPackage = document.getElementById('setting-ytm-pkg').value.trim();
                 settings.autoRefresh = document.getElementById('setting-auto-refresh').checked;
                 settings.fetchArtwork = document.getElementById('setting-fetch-artwork').checked;
-                safeStorage.set('lbkr_settings_v1', settings);
+                safeStorage.set('lbkr_settings_v2', settings);
 
                 if (userChanged) {
+                    state.sharedUser = '';
+                    window.history.replaceState({}, '', window.location.pathname);
                     state.liveData = {
                         nowPlaying: null, listens: [], allTimeCount: 0,
                         oldestTs: null, hasMore: true, officialStats: {}, fetchedAt: null
@@ -2474,20 +2842,23 @@
 
                 setupAutoRefresh();
                 closeSettingsModal();
-                state.mode = 'live';
                 syncLiveListenBrainz({ silent: false });
             });
 
-            // 상세 모달 닫기
+            // 상세 모달
             document.getElementById('btn-close-detail').addEventListener('click', closeDetailModal);
             document.getElementById('detail-modal').addEventListener('click', (e) => {
                 if (e.target.id === 'detail-modal') closeDetailModal();
             });
 
-            // 최초 진입: 바로 실시간 모드 동기화 시작
+            // 최초 진입 로직
             renderAll();
-            syncLiveListenBrainz({ silent: true });
-            setupAutoRefresh();
+            if (getActiveUsername()) {
+                syncLiveListenBrainz({ silent: true });
+                setupAutoRefresh();
+            } else {
+                openOnboardingModal();
+            }
         }
 
         window.addEventListener('DOMContentLoaded', init);
