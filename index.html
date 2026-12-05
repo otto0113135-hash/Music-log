@@ -419,6 +419,7 @@
                     <button data-sub="recs" class="discover-sub-btn px-4 py-2 rounded-2xl text-xs font-bold transition shrink-0 bg-white text-lb-bg shadow">✨ 맞춤 추천</button>
                     <button data-sub="kr" class="discover-sub-btn px-4 py-2 rounded-2xl text-xs font-bold transition shrink-0 bg-lb-card border border-lb-border text-slate-300 hover:bg-lb-elevated">🇰🇷 한국 TOP 100</button>
                     <button data-sub="us" class="discover-sub-btn px-4 py-2 rounded-2xl text-xs font-bold transition shrink-0 bg-lb-card border border-lb-border text-slate-300 hover:bg-lb-elevated">🇺🇸 미국 TOP 100</button>
+                    <button data-sub="jp" class="discover-sub-btn px-4 py-2 rounded-2xl text-xs font-bold transition shrink-0 bg-lb-card border border-lb-border text-slate-300 hover:bg-lb-elevated">🇯🇵 일본 TOP 100</button>
                 </div>
 
                 <button id="btn-refresh-discover" class="self-start sm:self-auto px-3.5 py-2 rounded-xl bg-lb-card hover:bg-lb-elevated border border-lb-border text-xs font-bold text-slate-200 transition active:scale-95">
@@ -466,6 +467,19 @@
                         class="w-full sm:w-56 bg-lb-bg border border-lb-border focus:border-lb-purple rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 outline-none">
                 </div>
                 <div id="chart-list-us" class="divide-y divide-lb-border/60"></div>
+            </div>
+
+            <!-- 2-4. 일본 TOP 100 패널 -->
+            <div id="discover-panel-jp" class="hidden bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-base sm:text-lg font-extrabold text-white">🇯🇵 일본 인기 차트 TOP 100</h3>
+                        <p class="text-xs text-slate-400 mt-0.5">Apple Music / iTunes 공식 실시간 일본 차트 · 탭하면 모르페(YT Music)에서 바로 열립니다</p>
+                    </div>
+                    <input id="chart-search-jp" type="text" placeholder="차트 내 곡/가수 검색..."
+                        class="w-full sm:w-56 bg-lb-bg border border-lb-border focus:border-lb-purple rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 outline-none">
+                </div>
+                <div id="chart-list-jp" class="divide-y divide-lb-border/60"></div>
             </div>
 
         </section>
@@ -833,10 +847,10 @@
                 recSource: '',
                 recsLoadedFor: null,
                 recsLoading: false,
-                charts: { kr: [], us: [] },
-                chartsLoaded: { kr: false, us: false },
-                chartsLoading: { kr: false, us: false },
-                chartSearch: { kr: '', us: '' },
+                charts: { kr: [], us: [], jp: [] },
+                chartsLoaded: { kr: false, us: false, jp: false },
+                chartsLoading: { kr: false, us: false, jp: false },
+                chartSearch: { kr: '', us: '', jp: '' },
             },
             computed: null,
         };
@@ -1336,28 +1350,85 @@
             renderTopChart(country);
 
             try {
-                // Apple Music / iTunes 공식 RSS JSON (무료·CORS 지원·유지보수 불필요)
-                const res = await fetch(`https://itunes.apple.com/${country}/rss/topsongs/limit=100/json`);
-                if (!res.ok) throw new Error(`차트 응답 오류 (${res.status})`);
-                const json = await res.json();
-                const entries = (json.feed && json.feed.entry) || [];
+                let parsed = [];
 
-                state.discoverData.charts[country] = entries.map((e, idx) => {
-                    const imgs = e['im:image'] || [];
-                    const bestImg = imgs.length > 0 ? imgs[imgs.length - 1].label : null;
-                    return {
-                        rank: idx + 1,
-                        track: e['im:name'] ? e['im:name'].label : '제목 없음',
-                        artist: e['im:artist'] ? e['im:artist'].label : '알 수 없음',
-                        album: (e['im:collection'] && e['im:collection']['im:name']) ? e['im:collection']['im:name'].label : '',
-                        genre: (e.category && e.category.attributes) ? e.category.attributes.label : '',
-                        artworkUrl: bestImg ? bestImg.replace('170x170bb', '250x250bb') : null,
-                    };
-                });
+                // 1) 미국 등 iTunes Store 음원 구매가 지원되는 국가는 공식 iTunes RSS 직접 호출 (빠르고 안정적)
+                if (country !== 'kr') {
+                    const res = await fetch(`https://itunes.apple.com/${country}/rss/topsongs/limit=100/json`);
+                    if (res.ok) {
+                        const json = await res.json();
+                        const entries = (json.feed && json.feed.entry) || [];
+                        parsed = entries.map((e, idx) => {
+                            const imgs = e['im:image'] || [];
+                            const bestImg = imgs.length > 0 ? imgs[imgs.length - 1].label : null;
+                            return {
+                                rank: idx + 1,
+                                track: e['im:name'] ? e['im:name'].label : '제목 없음',
+                                artist: e['im:artist'] ? e['im:artist'].label : '알 수 없음',
+                                album: (e['im:collection'] && e['im:collection']['im:name']) ? e['im:collection']['im:name'].label : '',
+                                genre: (e.category && e.category.attributes) ? e.category.attributes.label : '',
+                                artworkUrl: bestImg ? bestImg.replace('170x170bb', '250x250bb') : null,
+                            };
+                        });
+                    }
+                }
+
+                // 2) 한국(KR)은 iTunes 음원 구매 스토어가 없어 Apple Music 공식 스트리밍 TOP 100 피드 사용
+                if (parsed.length === 0) {
+                    const appleMusicFeedUrl = `https://rss.applemarketingtools.com/api/v2/${country}/music/most-played/100/songs.json`;
+                    const proxyUrls = [
+                        `https://api.allorigins.win/raw?url=${encodeURIComponent(appleMusicFeedUrl)}`,
+                        `https://corsproxy.io/?${encodeURIComponent(appleMusicFeedUrl)}`
+                    ];
+
+                    for (const pUrl of proxyUrls) {
+                        try {
+                            const res = await fetch(pUrl);
+                            if (!res.ok) continue;
+                            const json = await res.json();
+                            const results = (json.feed && json.feed.results) || [];
+                            if (results.length > 0) {
+                                parsed = results.map((item, idx) => ({
+                                    rank: idx + 1,
+                                    track: item.name || '제목 없음',
+                                    artist: item.artistName || '알 수 없음',
+                                    album: item.collectionName || '',
+                                    genre: (item.genres && item.genres[0]) ? item.genres[0].name : '',
+                                    artworkUrl: item.artworkUrl100 ? item.artworkUrl100.replace('100x100bb', '250x250bb') : null,
+                                }));
+                                break;
+                            }
+                        } catch {
+                            // 다음 프록시 시도
+                        }
+                    }
+                }
+
+                // 3) 프록시 일시 장애 시 국가별 iTunes 인기곡 검색으로 자동 폴백 (빈 화면 방지)
+                if (parsed.length === 0) {
+                    const fallbackTerm = country === 'jp' ? 'J-Pop' : country === 'us' ? 'Pop' : 'K-Pop';
+                    const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(fallbackTerm)}&media=music&entity=song&country=${country.toUpperCase()}&limit=100`);
+                    if (res.ok) {
+                        const json = await res.json();
+                        parsed = (json.results || []).map((r, idx) => ({
+                            rank: idx + 1,
+                            track: r.trackName || '제목 없음',
+                            artist: r.artistName || '알 수 없음',
+                            album: r.collectionName || '',
+                            genre: r.primaryGenreName || '',
+                            artworkUrl: r.artworkUrl100 ? r.artworkUrl100.replace('100x100bb', '250x250bb') : null,
+                        }));
+                    }
+                }
+
+                if (parsed.length === 0) throw new Error('차트 데이터를 가져올 수 없습니다.');
+
+                state.discoverData.charts[country] = parsed;
                 state.discoverData.chartsLoaded[country] = true;
             } catch (err) {
                 console.error(`${country} 차트 로드 오류:`, err);
-                showToast(`${country === 'kr' ? '한국' : '미국'} TOP 100 차트를 불러오지 못했습니다.`, 'error');
+                const countryName = { kr: '한국', us: '미국', jp: '일본' }[country] || country;
+                showToast(`${countryName} TOP 100 차트를 불러오지 못했습니다.`, 'error');
             } finally {
                 state.discoverData.chartsLoading[country] = false;
                 renderTopChart(country);
@@ -1412,7 +1483,8 @@
         function renderTopChart(country) {
             const listEl = document.getElementById(`chart-list-${country}`);
             if (state.discoverData.chartsLoading[country]) {
-                listEl.innerHTML = `<div class="py-12 text-center text-xs text-slate-400">📡 ${country === 'kr' ? '한국' : '미국'} TOP 100 차트를 불러오는 중입니다...</div>`;
+                const countryName = { kr: '한국', us: '미국', jp: '일본' }[country] || country;
+                listEl.innerHTML = `<div class="py-12 text-center text-xs text-slate-400">📡 ${countryName} TOP 100 차트를 불러오는 중입니다...</div>`;
                 return;
             }
 
@@ -1455,7 +1527,7 @@
 
         function switchDiscoverSub(sub) {
             state.discoverSub = sub;
-            ['recs', 'kr', 'us'].forEach(s => {
+            ['recs', 'kr', 'us', 'jp'].forEach(s => {
                 document.getElementById(`discover-panel-${s}`).classList.toggle('hidden', s !== sub);
             });
             document.querySelectorAll('.discover-sub-btn').forEach(btn => {
@@ -2680,6 +2752,10 @@
             document.getElementById('chart-search-us').addEventListener('input', (e) => {
                 state.discoverData.chartSearch.us = e.target.value;
                 renderTopChart('us');
+            });
+            document.getElementById('chart-search-jp').addEventListener('input', (e) => {
+                state.discoverData.chartSearch.jp = e.target.value;
+                renderTopChart('jp');
             });
 
             // 프로필 링크 공유 버튼
