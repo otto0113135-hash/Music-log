@@ -4,7 +4,7 @@ on:
   schedule:
     # 매일 한국 시간 오전 9시 (UTC 00:00) 자동 갱신
     - cron: '0 0 * * *'
-  workflow_dispatch: # 수동 실행 버튼 활성화
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -16,14 +16,30 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: python -m pip install ytmusicapi requests
+
       - name: Fetch Apple Music Korea TOP 100
         run: |
           curl -fsSL "https://rss.applemarketingtools.com/api/v2/kr/music/most-played/100/songs.json" -o kr-chart.json
           python3 -m json.tool kr-chart.json > /dev/null
 
+      - name: Sync YouTube Music Playlists
+        env:
+          YTM_AUTH: ${{ secrets.YTM_AUTH }}
+        run: |
+          printf '%s' "$YTM_AUTH" > browser.json
+          python sync_ytm.py
+          rm -f browser.json
+
       - name: Commit and push if updated
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add kr-chart.json
-          git diff --staged --quiet || (git commit -m "Auto-update Korea TOP 100 chart" && git push)
+          git add kr-chart.json ytm-cache.json ytm-playlists.json
+          git diff --staged --quiet || (git commit -m "Auto-update charts & YTM playlists" && git push)
