@@ -1,9 +1,6 @@
 name: Update Korea TOP 100 Chart
 
 on:
-  schedule:
-    # 매일 한국 시간 오전 4시 53분 (UTC 19:53) 자동 갱신
-    - cron: '53 19 * * *'
   workflow_dispatch:
 
 permissions:
