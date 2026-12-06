@@ -151,7 +151,7 @@ def sync_playlist(yt, title, description, tracks, cache):
         print(f"새 재생목록 생성 완료: {playlist_id}")
         time.sleep(1.0)
 
-    # 2) 목표 videoId 목록 수집
+    # 2) 목표 videoId 목록 수집 (1~100위 순서 유지)
     target_ids = []
     seen_ids = set()
     for artist, track in tracks:
@@ -160,33 +160,35 @@ def sync_playlist(yt, title, description, tracks, cache):
             seen_ids.add(vid)
             target_ids.append(vid)
 
-    # 3) 현재 재생목록과 비교해 바뀐 곡만 추가/삭제 (차분 갱신)
+    if not target_ids:
+        print("검색된 곡이 없어 기존 재생목록을 유지합니다.")
+        return f"https://music.youtube.com/playlist?list={playlist_id}"
+
+    # 3) 현재 재생목록과 순서까지 완벽히 같으면 스킵, 다르면 비우고 순서대로 재등록
     pl_data = yt.get_playlist(playlist_id, limit=200)
     current_tracks = pl_data.get("tracks") or []
-    current_id_set = {t.get("videoId") for t in current_tracks if t.get("videoId")}
-    target_id_set = set(target_ids)
+    current_ids = [t.get("videoId") for t in current_tracks if t.get("videoId")]
+
+    if current_ids == target_ids:
+        print("순위 및 곡 변동 없음 (최신 상태)")
+        return f"https://music.youtube.com/playlist?list={playlist_id}"
 
     to_remove = [
         {"videoId": t["videoId"], "setVideoId": t["setVideoId"]}
         for t in current_tracks
-        if t.get("videoId") and t.get("setVideoId") and t["videoId"] not in target_id_set
+        if t.get("videoId") and t.get("setVideoId")
     ]
-    to_add = [vid for vid in target_ids if vid not in current_id_set]
 
     if to_remove:
-        yt.remove_playlist_items(playlist_id, to_remove)
-        print(f"제거됨: {len(to_remove)}곡")
-        time.sleep(1.0)
-
-    if to_add:
-        # 한 번에 50곡씩 안전하게 추가
-        for i in range(0, len(to_add), 50):
-            yt.add_playlist_items(playlist_id, to_add[i : i + 50], duplicates=False)
+        for i in range(0, len(to_remove), 50):
+            yt.remove_playlist_items(playlist_id, to_remove[i : i + 50])
             time.sleep(1.0)
-        print(f"추가됨: {len(to_add)}곡")
+        print(f"기존 목록 비움: {len(to_remove)}곡")
 
-    if not to_remove and not to_add:
-        print("변동 없음 (최신 상태)")
+    for i in range(0, len(target_ids), 50):
+        yt.add_playlist_items(playlist_id, target_ids[i : i + 50], duplicates=False)
+        time.sleep(1.0)
+    print(f"순위대로 재등록 완료: {len(target_ids)}곡")
 
     return f"https://music.youtube.com/playlist?list={playlist_id}"
 
