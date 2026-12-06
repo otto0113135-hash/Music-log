@@ -9,6 +9,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: update-chart
+  cancel-in-progress: false
+
 jobs:
   update-chart:
     runs-on: ubuntu-latest
@@ -45,7 +49,7 @@ jobs:
 
           MAX_RETRIES=2
           COUNT=1
-          until python sync_ytm.py; do
+          until python -u sync_ytm.py; do
             if [ $COUNT -ge $MAX_RETRIES ]; then
               echo "최대 재시도 횟수($MAX_RETRIES회) 초과 - 동기화 실패"
               exit 1
@@ -63,7 +67,11 @@ jobs:
           for f in kr-chart.json ytm-cache.json ytm-playlists.json; do
             [ -f "$f" ] && git add "$f"
           done
-          git diff --staged --quiet || (git commit -m "Auto-update charts & YTM playlists" && git push)
+          if ! git diff --staged --quiet; then
+            git commit -m "Auto-update charts & YTM playlists"
+            git pull --rebase --autostash origin main
+            git push
+          fi
 
       - name: Notify Telegram on Success
         if: success()
@@ -75,7 +83,7 @@ jobs:
             MSG=$(cat << 'EOF'
           ✅ [Music-log] YT Music 차트 & 맞춤 추천 갱신 완료!
 
-          오늘의 한·미·일 TOP 100 및 추천곡 동기화가 정상적으로 끝났습니다.
+          오늘의 한·미·일 TOP 100, 믹스 TOP 50, 맞춤 추천 TOP 50 동기화가 정상적으로 끝났습니다.
           EOF
           )
             curl -s -X POST "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" \
