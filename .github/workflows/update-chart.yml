@@ -2,7 +2,7 @@ name: Update Korea TOP 100 Chart
 
 on:
   schedule:
-    # 매일 한국 시간 오전 9시 (UTC 00:00) 자동 갱신
+    # 매일 한국 시간 오전 4시 53분 (UTC 19:53) 자동 갱신
     - cron: '53 19 * * *'
   workflow_dispatch:
 
@@ -22,7 +22,7 @@ jobs:
           python-version: '3.11'
 
       - name: Install dependencies
-        run: python -m pip install ytmusicapi requests
+        run: python -m pip install ytmusicapi requests beautifulsoup4
 
       - name: Fetch Apple Music Korea TOP 100 (with Recovery)
         run: |
