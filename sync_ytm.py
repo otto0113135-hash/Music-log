@@ -68,15 +68,16 @@ def fetch_apple_music_top100(country):
             return [(r.get("artistName", ""), r.get("name", "")) for r in results if r.get("name")]
 
     url = f"https://rss.applemarketingtools.com/api/v2/{country}/music/most-played/100/songs.json"
-    for attempt in range(3):
+    for attempt in range(2):
         try:
-            res = requests.get(url, headers=HEADERS, timeout=25)
+            res = requests.get(url, headers=HEADERS, timeout=10)
             res.raise_for_status()
             results = (res.json().get("feed") or {}).get("results") or []
             return [(r.get("artistName", ""), r.get("name", "")) for r in results if r.get("name")]
         except Exception as e:
-            print(f"Apple Music ({country}) 수집 실패 ({attempt + 1}/3): {e}")
-            time.sleep(3)
+            print(f"Apple Music ({country}) 수집 실패 ({attempt + 1}/2): {e}")
+            if attempt == 0:
+                time.sleep(2)
     return []
 
 
@@ -123,7 +124,7 @@ def fetch_melon_top100():
 
 
 # ---------------------------------------------------------
-# 2. videoId 검색 & 국가별 가중치 합산 & 한·미·일 믹스
+# 2. videoId 검색 & 국가별 가중치 합산 & 한·미·일 인기순 믹스
 # ---------------------------------------------------------
 def search_video_id(yt, artist, track, cache):
     key = f"{artist.strip().lower()}|||{track.strip().lower()}"
@@ -175,22 +176,48 @@ def build_combined_video_ids(yt, sources, cache, track_meta, limit=100):
     return [vid for vid, _ in ranked[:limit]]
 
 
-def build_mixed_top50(country_ids_map, quotas):
+def build_mixed_top50(country_ids_map, limit=50):
+    """
+    한(25):미(15):일(10) 비율을 10곡 패턴 × 5세트로 교차 배치하여
+    처음부터 50번 끝까지 인기순으로 고르게 분산합니다.
+    패턴: 한 → 미 → 한 → 일 → 한 → 미 → 한 → 일 → 한 → 미
+    """
+    pattern = ["kr", "us", "kr", "jp", "kr", "us", "kr", "jp", "kr", "us"]
+    cursors = {"kr": 0, "us": 0, "jp": 0}
     mixed = []
     seen = set()
 
-    for code, quota in quotas:
-        added = 0
-        for vid in country_ids_map.get(code, []):
+    def pop_next(code):
+        ids = country_ids_map.get(code) or []
+        idx = cursors.get(code, 0)
+        while idx < len(ids):
+            vid = ids[idx]
+            idx += 1
             if vid not in seen:
+                cursors[code] = idx
                 seen.add(vid)
-                mixed.append(vid)
-                added += 1
-                if added >= quota:
-                    break
+                return vid
+        cursors[code] = idx
+        return None
 
-    random.shuffle(mixed)
-    return mixed
+    for _ in range(5):
+        for code in pattern:
+            if len(mixed) >= limit:
+                break
+            vid = pop_next(code)
+            if vid:
+                mixed.append(vid)
+
+    # 특정 국가 차트가 비어 50곡 미만일 경우 남은 국가에서 순위순 보충
+    if len(mixed) < limit:
+        for code in ("kr", "us", "jp"):
+            while len(mixed) < limit:
+                vid = pop_next(code)
+                if not vid:
+                    break
+                mixed.append(vid)
+
+    return mixed[:limit]
 
 
 # ---------------------------------------------------------
@@ -358,7 +385,6 @@ def aggregate_tracks(days, target_dates, code, get_info, limit=50):
 def update_chart_archive(country_ids_map, track_meta):
     now_kst = datetime.now(KST)
     today_str = now_kst.strftime("%Y-%m-%d")
-    current_year = today_str[:4]
 
     os.makedirs(HISTORY_DIR, exist_ok=True)
 
@@ -602,12 +628,12 @@ def main():
     update_chart_archive(country_ids_map, track_meta)
 
     mix_title = "🌏 한·미·일 믹스 TOP 50"
-    mix_ids = build_mixed_top50(country_ids_map, [("kr", 25), ("us", 15), ("jp", 10)])
+    mix_ids = build_mixed_top50(country_ids_map, limit=50)
     if mix_ids:
         url = sync_playlist_by_ids(
             yt,
             mix_title,
-            "한국 25 + 미국 15 + 일본 10 통합 랜덤 믹스 (매일 자동 갱신)",
+            "한국 25 + 미국 15 + 일본 10 통합 인기순 교차 믹스 (매일 자동 갱신)",
             mix_ids,
         )
         playlist_urls[mix_title] = url
