@@ -542,7 +542,8 @@
                         <option value="jp">🇯🇵 일본 TOP 100</option>
                     </select>
                     <select id="archive-mode-select" class="w-full bg-lb-bg border border-lb-border focus:border-lb-purple rounded-xl px-3 py-2.5 text-xs font-bold text-white outline-none">
-                        <option value="daily">🔥 일일 변동 (+ / -)</option>
+                        <option value="today">🏆 오늘 통합 순위 (▲▼)</option>
+                        <option value="daily">🔥 신규 진입 / 이탈 (+ / -)</option>
                         <option value="rolling">📊 최근 기간별</option>
                         <option value="tree">📅 연도·월별 트리</option>
                     </select>
@@ -1894,6 +1895,45 @@
             return map;
         }
 
+        function buildRankColumnHTML(rank, delta) {
+            const rankCls = rank <= 3
+                ? 'text-lb-orange font-black'
+                : rank <= 10 ? 'text-lb-lavender font-extrabold' : 'text-slate-400 font-bold';
+
+            let indicatorHTML = '';
+            if (delta === 'NEW') {
+                indicatorHTML = `<span class="text-[8px] font-black text-sky-400 tracking-tighter leading-none" title="신규 진입">NEW</span>`;
+            } else if (typeof delta === 'number' && delta > 0) {
+                indicatorHTML = `<span class="text-[9px] leading-none text-[#1DB954]" title="${delta}계단 상승">▲</span>`;
+            } else if (typeof delta === 'number' && delta < 0) {
+                indicatorHTML = `<span class="text-[9px] leading-none text-rose-500" title="${Math.abs(delta)}계단 하락">▼</span>`;
+            } else if (delta === 0) {
+                indicatorHTML = `<span class="text-[9px] leading-none text-slate-500" title="순위 변동 없음">•</span>`;
+            }
+
+            return `
+                <div class="w-8 flex flex-col items-center justify-center shrink-0 gap-1 leading-none">
+                    <span class="text-sm ${rankCls}">${rank}</span>
+                    ${indicatorHTML}
+                </div>
+            `;
+        }
+
+        function getDailyDeltaMaps(country) {
+            const byVideoId = new Map();
+            const byNormKey = new Map();
+            const cData = archiveState.data && archiveState.data.countries && archiveState.data.countries[country];
+            const rankings = cData && cData.daily && cData.daily.rankings;
+            if (Array.isArray(rankings)) {
+                rankings.forEach(r => {
+                    if (r.videoId) byVideoId.set(r.videoId, r.delta);
+                    const nk = `${normalizeMatchText(r.artist)}|||${normalizeMatchText(r.track)}`;
+                    if (nk) byNormKey.set(nk, r.delta);
+                });
+            }
+            return { byVideoId, byNormKey };
+        }
+
         function renderTopChart(country) {
             const listEl = document.getElementById(`chart-list-${country}`);
             if (state.discoverData.chartsLoading[country]) {
@@ -1903,6 +1943,7 @@
             }
 
             const playedMap = getPlayedCountMap();
+            const { byNormKey } = getDailyDeltaMaps(country);
             const q = (state.discoverData.chartSearch[country] || '').trim().toLowerCase();
             const unheardOnly = Boolean(state.discoverData.chartUnheardOnly[country]);
 
@@ -1925,14 +1966,12 @@
                 const ytmUrl = getYouTubeMusicSearchURL(item.artist, item.track);
                 const k = `${normalizeMatchText(item.artist)}|||${normalizeMatchText(item.track)}`;
                 const playCount = playedMap.get(k) || 0;
-                const rankCls = item.rank <= 3
-                    ? 'text-lb-orange font-black'
-                    : item.rank <= 10 ? 'text-lb-lavender font-extrabold' : 'text-slate-500 font-bold';
+                const delta = byNormKey.has(k) ? byNormKey.get(k) : null;
                 return `
                     <a href="${escapeHTML(ytmUrl)}" target="_blank" rel="noopener noreferrer"
                        class="group flex items-center justify-between gap-2.5 py-2.5 px-2 -mx-2 rounded-2xl hover:bg-white/[0.04] transition">
                         <div class="flex items-center gap-3 min-w-0">
-                            <span class="w-7 text-center text-sm shrink-0 ${rankCls}">${item.rank}</span>
+                            ${buildRankColumnHTML(item.rank, delta)}
                             ${buildArtworkThumbHTML(item.artist, item.track, null, null, 'w-11 h-11 rounded-xl', item.artworkUrl)}
                             <div class="min-w-0">
                                 <div class="flex items-center gap-1.5">
@@ -1957,7 +1996,7 @@
             data: null,
             loading: false,
             country: 'kr',
-            mode: 'daily',       // 'daily' | 'rolling' | 'tree'
+            mode: 'today',       // 'today' | 'daily' | 'rolling' | 'tree'
             rollingPeriod: '7d', // '7d' | '30d' | '90d' | '365d'
             expandedYear: '',
             selectedYear: '',
@@ -2106,6 +2145,54 @@
                 return;
             }
 
+            if (archiveState.mode === 'today') {
+                const rankings = (cData.daily && cData.daily.rankings) || [];
+                if (rankings.length === 0) {
+                    contentEl.innerHTML = `<div class="py-10 text-center text-xs text-slate-500">오늘 통합 순위 데이터가 아직 없습니다. 워크플로우 실행 후 자동으로 채워집니다.</div>`;
+                    return;
+                }
+                contentEl.innerHTML = `
+                    <div class="flex items-center justify-between text-[11px] text-slate-400 px-1 flex-wrap gap-1">
+                        <span><strong class="text-white">${data.date}</strong> 통합 TOP ${rankings.length}</span>
+                        <span class="flex items-center gap-2">
+                            <span class="text-[#1DB954] font-bold">▲ 상승</span>
+                            <span class="text-rose-500 font-bold">▼ 하락</span>
+                            <span class="text-slate-500 font-bold">• 유지</span>
+                            <span class="text-sky-400 font-bold">NEW</span>
+                        </span>
+                    </div>
+                    <div class="divide-y divide-lb-border/60">
+                        ${rankings.map(it => {
+                            const url = getYouTubeMusicWatchURL(it.videoId, it.artist, it.track);
+                            const deltaText = it.delta === 'NEW'
+                                ? '<span class="text-sky-400 font-bold">신규 진입</span>'
+                                : (typeof it.delta === 'number' && it.delta > 0)
+                                    ? `<span class="text-[#1DB954] font-bold">+${it.delta}</span>`
+                                    : (typeof it.delta === 'number' && it.delta < 0)
+                                        ? `<span class="text-rose-400 font-bold">${it.delta}</span>`
+                                        : '';
+                            return `
+                                <a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer"
+                                   class="group flex items-center justify-between gap-2.5 py-2.5 px-2 -mx-2 rounded-2xl hover:bg-white/[0.04] transition">
+                                    <div class="flex items-center gap-3 min-w-0">
+                                        ${buildRankColumnHTML(it.rank, it.delta)}
+                                        <div class="min-w-0">
+                                            <p class="text-sm font-bold text-white truncate group-hover:text-lb-orange transition">${escapeHTML(it.track)}</p>
+                                            <p class="text-xs text-slate-400 truncate">${escapeHTML(it.artist)}${deltaText ? ` · ${deltaText}` : ''}</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-1.5 shrink-0">
+                                        ${buildBookmarkBtnHTML({ track: it.track, artist: it.artist, genre: '', artworkUrl: null })}
+                                        <span class="px-2.5 py-1.5 rounded-xl bg-sp-tile group-hover:bg-sp-green text-white group-hover:text-black text-[11px] font-bold shrink-0 transition">▶ 재생</span>
+                                    </div>
+                                </a>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+                return;
+            }
+
             if (archiveState.mode === 'daily') {
                 if (!data.prevDate) {
                     contentEl.innerHTML = `<div class="py-10 text-center text-xs text-slate-400 rounded-2xl bg-lb-bg border border-lb-border">🌱 오늘이 첫 기록일입니다! 내일 갱신부터 신규 진입(+)과 이탈(-) 곡이 표시됩니다.<br><span class="text-slate-500">위 드롭다운에서 '최근 기간별'이나 '연도·월별 트리'를 선택하면 오늘 누적된 랭킹을 바로 볼 수 있어요.</span></div>`;
@@ -2191,14 +2278,13 @@
                 <div class="divide-y divide-lb-border/60">
                     ${pData.tracks.map(it => {
                         const url = getYouTubeMusicWatchURL(it.videoId, it.artist, it.track);
-                        const rankCls = it.rank <= 3
-                            ? 'text-lb-orange font-black'
-                            : it.rank <= 10 ? 'text-lb-lavender font-extrabold' : 'text-slate-500 font-bold';
+                        const { byVideoId } = getDailyDeltaMaps(archiveState.country);
+                        const delta = it.videoId && byVideoId.has(it.videoId) ? byVideoId.get(it.videoId) : null;
                         return `
                             <a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer"
                                class="group flex items-center justify-between gap-2.5 py-2.5 px-2 -mx-2 rounded-2xl hover:bg-white/[0.04] transition">
                                 <div class="flex items-center gap-3 min-w-0">
-                                    <span class="w-7 text-center text-sm shrink-0 ${rankCls}">${it.rank}</span>
+                                    ${buildRankColumnHTML(it.rank, delta)}
                                     <div class="min-w-0">
                                         <p class="text-sm font-bold text-white truncate group-hover:text-lb-orange transition">${escapeHTML(it.track)}</p>
                                         <p class="text-xs text-slate-400 truncate">${escapeHTML(it.artist)} · <span class="text-lb-lavender font-semibold">최고 #${it.peak}</span> · <span class="text-slate-500">${it.days}일 차트인 · ${it.score.toLocaleString()}점</span></p>
@@ -2738,45 +2824,79 @@
                 const entries = Object.entries(data || {}).filter(([, url]) => typeof url === 'string' && url.startsWith('http'));
                 if (entries.length === 0) throw new Error('empty');
 
-                // 중복 구버전 제외하고 핵심 6개 우선 정렬
-                const priority = ['한·미·일', '한국 TOP', '미국 TOP', '일본 TOP', '내 맞춤 추천 TOP 50', '최애 가수'];
-                const sorted = entries.sort((a, b) => {
-                    const ia = priority.findIndex(k => a[0].includes(k));
-                    const ib = priority.findIndex(k => b[0].includes(k));
-                    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
-                }).slice(0, 6);
-
-                const iconStyles = [
-                    { bg: 'from-emerald-500 to-teal-700', emoji: '🌏' },
-                    { bg: 'from-blue-500 to-indigo-700', emoji: '🇰🇷' },
-                    { bg: 'from-rose-500 to-red-700', emoji: '🇺🇸' },
-                    { bg: 'from-pink-500 to-fuchsia-700', emoji: '🇯🇵' },
-                    { bg: 'from-green-500 to-emerald-800', emoji: '✨' },
-                    { bg: 'from-amber-500 to-orange-700', emoji: '🎧' },
+                // 고정 6슬롯 매핑:
+                // 1줄: 한국 TOP 100 | 미국 TOP 100 | 일본 TOP 100
+                // 2줄: 내 맞춤 추천 | 한·미·일 믹스 TOP 50 | 안 들어본 노래 TOP 50
+                const slotDefs = [
+                    {
+                        match: (k) => k.includes('한국 TOP'),
+                        label: '한국 TOP 100',
+                        emoji: '🇰🇷',
+                        bg: 'from-blue-500 to-indigo-700',
+                    },
+                    {
+                        match: (k) => k.includes('미국 TOP'),
+                        label: '미국 TOP 100',
+                        emoji: '🇺🇸',
+                        bg: 'from-rose-500 to-red-700',
+                    },
+                    {
+                        match: (k) => k.includes('일본 TOP'),
+                        label: '일본 TOP 100',
+                        emoji: '🇯🇵',
+                        bg: 'from-pink-500 to-fuchsia-700',
+                    },
+                    {
+                        match: (k) => k.includes('내 맞춤 추천 TOP 30') || k.includes('최애 가수') || k.includes('내 맞춤 추천 TOP 50'),
+                        label: (k) => k.includes('TOP 30') || k.includes('최애 가수') ? '내 맞춤 추천 TOP 30' : '내 맞춤 추천 TOP 50',
+                        emoji: '🎧',
+                        bg: 'from-amber-500 to-orange-700',
+                    },
+                    {
+                        match: (k) => k.includes('한·미·일 믹스'),
+                        label: '한·미·일 믹스 TOP 50',
+                        emoji: '🌏',
+                        bg: 'from-emerald-500 to-teal-700',
+                    },
+                    {
+                        match: (k) => k.includes('안 들어본 노래') || (k.includes('내 맞춤 추천') && !k.includes('TOP 30') && !k.includes('TOP 50')),
+                        label: '안 들어본 노래 TOP 50',
+                        emoji: '✨',
+                        bg: 'from-green-500 to-emerald-800',
+                    },
                 ];
 
-                grid.innerHTML = sorted.map(([rawTitle, url], idx) => {
-                    const cleanTitle = rawTitle.replace(/^[^가-힣a-zA-Z0-9]+/, '').replace(/\s*\([^)]*\)\s*$/, '').trim() || rawTitle;
-                    const matchEmoji = rawTitle.match(/^(\S+)/);
-                    const emoji = (matchEmoji && matchEmoji[1].length <= 3) ? matchEmoji[1] : iconStyles[idx % iconStyles.length].emoji;
-                    const grad = iconStyles[idx % iconStyles.length].bg;
-                    const openUrl = buildPlaylistOpenURL(url);
+                const usedKeys = new Set();
+                const cards = [];
 
-                    return `
-                        <a href="${escapeHTML(openUrl)}" target="_blank" rel="noopener noreferrer"
-                           class="group flex items-center gap-2.5 rounded-lg bg-[#242424] hover:bg-[#303030] overflow-hidden pr-2.5 transition active:scale-[0.98] shadow-md">
-                            <div class="w-12 h-12 shrink-0 bg-gradient-to-br ${grad} flex items-center justify-center text-lg shadow-inner">
-                                ${escapeHTML(emoji)}
-                            </div>
-                            <span class="text-[11px] sm:text-xs font-extrabold text-white leading-tight line-clamp-2 flex-1">${escapeHTML(cleanTitle)}</span>
-                            <span class="w-7 h-7 rounded-full bg-sp-green text-black hidden sm:flex items-center justify-center opacity-0 group-hover:opacity-100 translate-y-1 group-hover:translate-y-0 transition shadow-lg shrink-0">
-                                <svg class="w-3.5 h-3.5 translate-x-[1px]" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-                            </span>
-                        </a>
-                    `;
-                }).join('');
+                for (const slot of slotDefs) {
+                    const found = entries.find(([k]) => !usedKeys.has(k) && slot.match(k));
+                    if (found) {
+                        usedKeys.add(found[0]);
+                        const titleText = typeof slot.label === 'function' ? slot.label(found[0]) : slot.label;
+                        cards.push({
+                            title: titleText,
+                            emoji: slot.emoji,
+                            bg: slot.bg,
+                            url: buildPlaylistOpenURL(found[1]),
+                        });
+                    }
+                }
 
-                if (badge) badge.classList.remove('hidden');
+                grid.innerHTML = cards.map(card => `
+                    <a href="${escapeHTML(card.url)}" target="_blank" rel="noopener noreferrer"
+                       class="group flex items-center gap-2.5 rounded-lg bg-[#242424] hover:bg-[#303030] overflow-hidden pr-2.5 transition active:scale-[0.98] shadow-md">
+                        <div class="w-12 h-12 shrink-0 bg-gradient-to-br ${card.bg} flex items-center justify-center text-lg shadow-inner">
+                            ${escapeHTML(card.emoji)}
+                        </div>
+                        <span class="text-[11px] sm:text-xs font-extrabold text-white leading-tight line-clamp-2 flex-1">${escapeHTML(card.title)}</span>
+                        <span class="w-7 h-7 rounded-full bg-sp-green text-black hidden sm:flex items-center justify-center opacity-0 group-hover:opacity-100 translate-y-1 group-hover:translate-y-0 transition shadow-lg shrink-0">
+                            <svg class="w-3.5 h-3.5 translate-x-[1px]" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                        </span>
+                    </a>
+                `).join('');
+
+                if (badge && cards.length > 0) badge.classList.remove('hidden');
             } catch {
                 grid.innerHTML = '';
             }
@@ -3952,6 +4072,15 @@
             // 최초 진입 로직 (?tab=archive 파라미터 지원)
             updateSpotifyGreeting();
             loadQuickPlaylists();
+            fetch(`./chart-stats.json?t=${Date.now()}`).then(r => r.ok ? r.json() : null).then(d => {
+                if (d) {
+                    archiveState.data = d;
+                    if (state.activeTab === 'discover') {
+                        if (state.discoverSub === 'archive') renderChartArchive();
+                        else if (['kr', 'us', 'jp'].includes(state.discoverSub)) renderTopChart(state.discoverSub);
+                    }
+                }
+            }).catch(() => {});
             renderAll();
             const startTabParam = (urlParams.get('tab') || '').trim();
             if (getActiveUsername()) {

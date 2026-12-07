@@ -656,6 +656,24 @@ def update_chart_archive(country_ids_map, track_meta):
 
         entered = []
         exited = []
+        rankings = []
+        for vid in today_ids:
+            a, t = get_info(vid)
+            r = today_rank[vid]
+            if not prev_ids:
+                delta = None
+            elif vid in prev_rank:
+                delta = prev_rank[vid] - r
+            else:
+                delta = "NEW"
+            rankings.append({
+                "rank": r,
+                "videoId": vid,
+                "artist": a,
+                "track": t,
+                "delta": delta,
+            })
+
         if prev_ids:
             for vid in today_ids:
                 if vid not in prev_rank:
@@ -686,6 +704,7 @@ def update_chart_archive(country_ids_map, track_meta):
             "daily": {
                 "entered": entered,
                 "exited": exited,
+                "rankings": rankings,
             },
             "periods": periods_out,
             "byYear": by_year,
@@ -762,7 +781,7 @@ def main():
     # 한국어 설정으로 초기화해 ListenBrainz 한글 제목과 정확히 대조
     yt = YTMusic("browser.json", language="ko")
     cache = load_json(CACHE_FILE, {})
-    playlist_urls = load_json(PLAYLISTS_FILE, {})
+    playlist_urls = {}
     country_ids_map = {}
     track_meta = {}
 
@@ -810,42 +829,14 @@ def main():
 
     update_chart_archive(country_ids_map, track_meta)
 
-    # 한·미·일 믹스 TOP 50 (인기순 교차 배치)
-    mix_title = "🌏 한·미·일 믹스 TOP 50"
-    mix_ids = build_mixed_top50(country_ids_map, limit=50)
-    if mix_ids:
-        url = sync_playlist_by_ids(
-            yt,
-            mix_title,
-            "한국 25 + 미국 15 + 일본 10 통합 인기순 교차 믹스 (매일 자동 갱신)",
-            mix_ids,
-        )
-        playlist_urls[mix_title] = url
-
     # ListenBrainz 최근 1달(30일) 분석 (1회 조회 후 2개 맞춤 재생목록에 공유)
     ranked_artists, played_by_artist, played_global = fetch_listenbrainz_profile(
         LB_USER, days=30, max_listens=1000
     )
     artist_tracks_cache = {}
 
-    # 맞춤 1) 최근 1달 많이 들은 가수 Top 10의 안 들은 인기곡 TOP 50
-    rec_title = f"✨ 내 맞춤 추천 TOP 50 ({LB_USER})"
-    rec_ids = build_personal_unheard_top50(
-        yt, ranked_artists, played_by_artist, played_global, cache, artist_tracks_cache,
-        top_artists=10, per_artist=5,
-    )
-    save_json(CACHE_FILE, cache)
-    if rec_ids:
-        url = sync_playlist_by_ids(
-            yt,
-            rec_title,
-            "최근 1달 많이 들은 가수 Top 10의 안 들은 인기곡 5곡씩 교차 모음 (매일 자동 갱신)",
-            rec_ids,
-        )
-        playlist_urls[rec_title] = url
-
-    # 맞춤 2) 최근 1달 많이 들은 가수 Top 30의 인기곡 TOP 30 (들었던 곡 포함)
-    fav_title = f"🎧 최근 1달 최애 가수 인기곡 TOP 30 ({LB_USER})"
+    # 4번: 내 맞춤 추천 TOP 30 (최근 1달 많이 들은 가수 Top 30 인기곡, 들은 곡 포함)
+    fav_title = f"🎧 내 맞춤 추천 TOP 30 ({LB_USER})"
     fav_ids = build_favorite_artists_top30(
         yt, ranked_artists, cache, artist_tracks_cache,
         top_artists=30, target_total=30,
@@ -859,6 +850,34 @@ def main():
             fav_ids,
         )
         playlist_urls[fav_title] = url
+
+    # 5번: 한·미·일 믹스 TOP 50 (인기순 교차 배치)
+    mix_title = "🌏 한·미·일 믹스 TOP 50"
+    mix_ids = build_mixed_top50(country_ids_map, limit=50)
+    if mix_ids:
+        url = sync_playlist_by_ids(
+            yt,
+            mix_title,
+            "한국 25 + 미국 15 + 일본 10 통합 인기순 교차 믹스 (매일 자동 갱신)",
+            mix_ids,
+        )
+        playlist_urls[mix_title] = url
+
+    # 6번: 안 들어본 노래 TOP 50 (최근 1달 많이 들은 가수 Top 10의 안 들은 인기곡 5곡씩)
+    unheard_title = f"✨ 안 들어본 노래 TOP 50 ({LB_USER})"
+    unheard_ids = build_personal_unheard_top50(
+        yt, ranked_artists, played_by_artist, played_global, cache, artist_tracks_cache,
+        top_artists=10, per_artist=5,
+    )
+    save_json(CACHE_FILE, cache)
+    if unheard_ids:
+        url = sync_playlist_by_ids(
+            yt,
+            unheard_title,
+            "최근 1달 많이 들은 가수 Top 10의 안 들은 인기곡 5곡씩 교차 모음 (매일 자동 갱신)",
+            unheard_ids,
+        )
+        playlist_urls[unheard_title] = url
 
     save_json(PLAYLISTS_FILE, playlist_urls)
     print("\n모든 재생목록 동기화 완료!")
