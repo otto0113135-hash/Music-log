@@ -413,7 +413,7 @@
     <main class="max-w-5xl mx-auto px-4 sm:px-6 py-5 space-y-5">
 
         <!-- 기간 선택 바 + 데이터 소스 상태 배지 (발견 탭에서는 숨김) -->
-        <div id="period-bar-wrapper" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div id="period-bar-wrapper" class="hidden flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div id="period-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                 <button data-period="this_week" class="period-btn px-4 py-1.5 rounded-full text-xs font-extrabold transition shrink-0 bg-sp-green text-sp-fg shadow">이번 주</button>
                 <button data-period="this_month" class="period-btn px-4 py-1.5 rounded-full text-xs font-bold transition shrink-0 bg-sp-tile text-white hover:bg-sp-hover">이번 달</button>
@@ -1569,6 +1569,8 @@
                 else if (state.discoverSub === 'bookmarks') renderBookmarks();
                 else if (state.discoverSub === 'archive') renderChartArchive();
                 else renderTopChart(state.discoverSub);
+            } else if (state.activeTab === 'rankings') {
+                renderMelonYearlyExplorer();
             }
         }
 
@@ -4328,7 +4330,7 @@
 function switchTab(tabName) {
             state.activeTab = tabName;
 
-            document.getElementById('period-bar-wrapper').classList.toggle('hidden', tabName === 'discover');
+            document.getElementById('period-bar-wrapper').classList.toggle('hidden', ['home', 'discover', 'rankings'].includes(tabName));
 
             ['home', 'discover', 'rankings', 'timeline', 'studio'].forEach(t => {
                 document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
@@ -4527,15 +4529,19 @@ function switchTab(tabName) {
                 });
             });
 
-            document.getElementById('tab-discover').addEventListener('click', (e) => {
-                const btn = e.target.closest('.bm-toggle-btn');
-                if (!btn) return;
-                e.preventDefault();
-                e.stopPropagation();
-                try {
-                    const item = JSON.parse(btn.dataset.bm);
-                    toggleBookmark(item);
-                } catch {}
+            ['tab-discover', 'tab-rankings'].forEach(tabId => {
+                const el = document.getElementById(tabId);
+                if (!el) return;
+                el.addEventListener('click', (e) => {
+                    const btn = e.target.closest('.bm-toggle-btn');
+                    if (!btn) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    try {
+                        const item = JSON.parse(btn.dataset.bm);
+                        toggleBookmark(item);
+                    } catch {}
+                });
             });
 
             document.getElementById('btn-clear-bookmarks').addEventListener('click', () => {
