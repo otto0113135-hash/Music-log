@@ -3152,9 +3152,14 @@
                 const entries = Object.entries(data || {}).filter(([, url]) => typeof url === 'string' && url.startsWith('http'));
                 if (entries.length === 0) throw new Error('empty');
 
-                // 고정 6슬롯 매핑:
-                // 1줄: 한국 TOP 100 | 미국 TOP 100 | 일본 TOP 100
-                // 2줄: 내 맞춤 추천 | 한·미·일 믹스 TOP 50 | 안 들어본 노래 TOP 50
+                const activeUser = (getActiveUsername() || '').trim();
+                const userTagLower = activeUser ? `(${activeUser.toLowerCase()})` : '';
+                const hasPersonal = Boolean(
+                    userTagLower && entries.some(([k]) => k.toLowerCase().includes(userTagLower))
+                );
+
+                // 등록된 멤버: 공통 4개 + 본인 전용 2개 (총 6개, 3열)
+                // 미등록 사용자: 공통 차트 4개만 표시 (남의 플리 노출 방지)
                 const slotDefs = [
                     {
                         match: (k) => k.includes('한국 TOP'),
@@ -3174,25 +3179,32 @@
                         emoji: '🇯🇵',
                         bg: 'from-pink-500 to-fuchsia-700',
                     },
-                    {
-                        match: (k) => k.includes('내 맞춤 추천 TOP 30') || k.includes('최애 가수') || k.includes('내 맞춤 추천 TOP 50'),
-                        label: (k) => k.includes('TOP 30') || k.includes('최애 가수') ? '내 맞춤 추천 TOP 30' : '내 맞춤 추천 TOP 50',
+                ];
+
+                if (hasPersonal) {
+                    slotDefs.push({
+                        match: (k) => k.toLowerCase().includes(userTagLower) && (k.includes('내 맞춤 추천') || k.includes('최애 가수')),
+                        label: '내 맞춤 추천 TOP 30',
                         emoji: '🎧',
                         bg: 'from-amber-500 to-orange-700',
-                    },
-                    {
-                        match: (k) => k.includes('한·미·일 믹스'),
-                        label: '한·미·일 믹스 TOP 50',
-                        emoji: '🌏',
-                        bg: 'from-emerald-500 to-teal-700',
-                    },
-                    {
-                        match: (k) => k.includes('안 들어본 노래') || (k.includes('내 맞춤 추천') && !k.includes('TOP 30') && !k.includes('TOP 50')),
+                    });
+                }
+
+                slotDefs.push({
+                    match: (k) => k.includes('한·미·일 믹스'),
+                    label: '한·미·일 믹스 TOP 50',
+                    emoji: '🌏',
+                    bg: 'from-emerald-500 to-teal-700',
+                });
+
+                if (hasPersonal) {
+                    slotDefs.push({
+                        match: (k) => k.toLowerCase().includes(userTagLower) && k.includes('안 들어본 노래'),
                         label: '안 들어본 노래 TOP 50',
                         emoji: '✨',
                         bg: 'from-green-500 to-emerald-800',
-                    },
-                ];
+                    });
+                }
 
                 const usedKeys = new Set();
                 const cards = [];
@@ -3201,15 +3213,18 @@
                     const found = entries.find(([k]) => !usedKeys.has(k) && slot.match(k));
                     if (found) {
                         usedKeys.add(found[0]);
-                        const titleText = typeof slot.label === 'function' ? slot.label(found[0]) : slot.label;
                         cards.push({
-                            title: titleText,
+                            title: slot.label,
                             emoji: slot.emoji,
                             bg: slot.bg,
                             url: buildPlaylistOpenURL(found[1]),
                         });
                     }
                 }
+
+                grid.className = cards.length <= 4
+                    ? 'grid grid-cols-2 sm:grid-cols-4 gap-2'
+                    : 'grid grid-cols-2 sm:grid-cols-3 gap-2';
 
                 grid.innerHTML = cards.map(card => `
                     <a href="${escapeHTML(card.url)}" target="_blank" rel="noopener noreferrer"
@@ -3224,7 +3239,10 @@
                     </a>
                 `).join('');
 
-                if (badge && cards.length > 0) badge.classList.remove('hidden');
+                if (badge && cards.length > 0) {
+                    badge.textContent = hasPersonal ? `${activeUser} 전용 연동됨` : '공통 차트 연동됨';
+                    badge.classList.remove('hidden');
+                }
             } catch {
                 grid.innerHTML = '';
             }
@@ -4284,6 +4302,7 @@
                 state.sharedUser = '';
                 window.history.replaceState({}, '', window.location.pathname);
                 state.liveData = { nowPlaying: null, listens: [], allTimeCount: 0, oldestTs: null, hasMore: true, officialStats: {}, fetchedAt: null };
+                loadQuickPlaylists();
                 if (settings.username) {
                     syncLiveListenBrainz({ silent: false });
                 } else {
@@ -4374,6 +4393,7 @@
                 settings.username = name;
                 safeStorage.set('lbkr_settings_v2', settings);
                 closeOnboardingModal();
+                loadQuickPlaylists();
                 syncLiveListenBrainz({ silent: false });
                 setupAutoRefresh();
             });

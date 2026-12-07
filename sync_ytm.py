@@ -11,6 +11,7 @@ from ytmusicapi import YTMusic
 LB_USER = os.environ.get("LB_USERNAME", "SaveOurSoul")
 CACHE_FILE = "ytm-cache.json"
 PLAYLISTS_FILE = "ytm-playlists.json"
+USERS_FILE = "users.json"
 LEGACY_HISTORY_FILE = "chart-history.json"
 HISTORY_DIR = "history"
 STATS_FILE = "chart-stats.json"
@@ -777,6 +778,76 @@ def sync_playlist_by_ids(yt, title, description, target_ids):
     return f"https://music.youtube.com/playlist?list={playlist_id}"
 
 
+def sync_telegram_user_commands(users):
+    """
+    텔레그램 봇 채팅방에서 내 CHAT_ID가 보낸 /add, /del 명령어를 읽어
+    users.json 목록을 자동 갱신합니다.
+    """
+    token = (os.environ.get("TG_BOT_TOKEN") or "").strip()
+    chat_id = str(os.environ.get("TG_CHAT_ID") or "").strip()
+    if not token or not chat_id:
+        return users, []
+
+    changes = []
+    try:
+        res = requests.get(
+            f"https://api.telegram.org/bot{token}/getUpdates",
+            params={"timeout": 0},
+            timeout=10,
+        )
+        if not res.ok:
+            return users, []
+        updates = res.json().get("result") or []
+        if not updates:
+            return users, []
+
+        max_update_id = None
+        for upd in updates:
+            uid = upd.get("update_id")
+            if uid is not None and (max_update_id is None or uid > max_update_id):
+                max_update_id = uid
+
+            msg = upd.get("message") or upd.get("edited_message") or {}
+            msg_chat_id = str((msg.get("chat") or {}).get("id") or "")
+            if msg_chat_id != chat_id:
+                continue
+
+            text = (msg.get("text") or "").strip()
+            if not text:
+                continue
+
+            parts = text.split(maxsplit=1)
+            cmd = parts[0].lower().split("@")[0]
+            arg_str = parts[1].strip() if len(parts) > 1 else ""
+            if not arg_str:
+                continue
+
+            targets = [t.strip() for t in re.split(r"[,\s]+", arg_str) if t.strip()]
+            if cmd == "/add":
+                for t in targets:
+                    if not any(u.lower() == t.lower() for u in users):
+                        users.append(t)
+                        changes.append(f"+ {t}")
+            elif cmd in ("/del", "/remove"):
+                for t in targets:
+                    before = len(users)
+                    users = [u for u in users if u.lower() != t.lower()]
+                    if len(users) < before:
+                        changes.append(f"- {t}")
+
+        # 처리한 메시지를 텔레그램 대기열에서 확인(ack) 처리
+        if max_update_id is not None:
+            requests.get(
+                f"https://api.telegram.org/bot{token}/getUpdates",
+                params={"offset": max_update_id + 1, "timeout": 0},
+                timeout=10,
+            )
+    except Exception as e:
+        print(f"텔레그램 명령어 확인 오류 (무시하고 계속): {e}")
+
+    return users, changes
+
+
 def main():
     # 한국어 설정으로 초기화해 ListenBrainz 한글 제목과 정확히 대조
     yt = YTMusic("browser.json", language="ko")
@@ -829,27 +900,26 @@ def main():
 
     update_chart_archive(country_ids_map, track_meta)
 
-    # ListenBrainz 최근 1달(30일) 분석 (1회 조회 후 2개 맞춤 재생목록에 공유)
-    ranked_artists, played_by_artist, played_global = fetch_listenbrainz_profile(
-        LB_USER, days=30, max_listens=1000
-    )
-    artist_tracks_cache = {}
+    # users.json 로드 (없으면 환경변수 기반으로 초기화)
+    loaded_users = load_json(USERS_FILE, None)
+    if isinstance(loaded_users, list) and loaded_users:
+        lb_users = [str(u).strip() for u in loaded_users if str(u).strip()]
+    else:
+        raw_users = os.environ.get("LB_USERS") or os.environ.get("LB_USERNAME") or LB_USER
+        lb_users = []
+        for u in raw_users.split(","):
+            u_clean = u.strip()
+            if u_clean and u_clean not in lb_users:
+                lb_users.append(u_clean)
 
-    # 4번: 내 맞춤 추천 TOP 30 (최근 1달 많이 들은 가수 Top 30 인기곡, 들은 곡 포함)
-    fav_title = f"🎧 내 맞춤 추천 TOP 30 ({LB_USER})"
-    fav_ids = build_favorite_artists_top30(
-        yt, ranked_artists, cache, artist_tracks_cache,
-        top_artists=30, target_total=30,
-    )
-    save_json(CACHE_FILE, cache)
-    if fav_ids:
-        url = sync_playlist_by_ids(
-            yt,
-            fav_title,
-            "최근 1달 많이 들은 가수 Top 30의 대표 인기곡 교차 모음 (매일 자동 갱신)",
-            fav_ids,
-        )
-        playlist_urls[fav_title] = url
+    # 텔레그램 /add, /del 명령어 반영
+    lb_users, user_changes = sync_telegram_user_commands(lb_users)
+    if not lb_users:
+        lb_users = [LB_USER]
+    save_json(USERS_FILE, lb_users)
+    print(f"\n>>> 등록 멤버 ({len(lb_users)}명): {', '.join(lb_users)}")
+    if user_changes:
+        print(f"  - 텔레그램 명령어 반영: {', '.join(user_changes)}")
 
     # 5번: 한·미·일 믹스 TOP 50 (인기순 교차 배치)
     mix_title = "🌏 한·미·일 믹스 TOP 50"
@@ -863,23 +933,56 @@ def main():
         )
         playlist_urls[mix_title] = url
 
-    # 6번: 안 들어본 노래 TOP 50 (최근 1달 많이 들은 가수 Top 10의 안 들은 인기곡 5곡씩)
-    unheard_title = f"✨ 안 들어본 노래 TOP 50 ({LB_USER})"
-    unheard_ids = build_personal_unheard_top50(
-        yt, ranked_artists, played_by_artist, played_global, cache, artist_tracks_cache,
-        top_artists=10, per_artist=5,
-    )
-    save_json(CACHE_FILE, cache)
-    if unheard_ids:
-        url = sync_playlist_by_ids(
-            yt,
-            unheard_title,
-            "최근 1달 많이 들은 가수 Top 10의 안 들은 인기곡 5곡씩 교차 모음 (매일 자동 갱신)",
-            unheard_ids,
+    # 아티스트 인기곡 캐시를 모든 멤버가 공유해 중복 검색 최소화
+    artist_tracks_cache = {}
+
+    # 사용자별 최근 1달(30일) 기준 맞춤 재생목록 2종 생성 (설명에 아이디/닉네임 명시)
+    for target_user in lb_users:
+        ranked_artists, played_by_artist, played_global = fetch_listenbrainz_profile(
+            target_user, days=30, max_listens=1000
         )
-        playlist_urls[unheard_title] = url
+
+        fav_title = f"🎧 내 맞춤 추천 TOP 30 ({target_user})"
+        fav_ids = build_favorite_artists_top30(
+            yt, ranked_artists, cache, artist_tracks_cache,
+            top_artists=30, target_total=30,
+        )
+        save_json(CACHE_FILE, cache)
+        if fav_ids:
+            url = sync_playlist_by_ids(
+                yt,
+                fav_title,
+                f"[{target_user}] 최근 1달 많이 들은 가수 Top 30의 대표 인기곡 교차 모음 (매일 자동 갱신)",
+                fav_ids,
+            )
+            playlist_urls[fav_title] = url
+
+        unheard_title = f"✨ 안 들어본 노래 TOP 50 ({target_user})"
+        unheard_ids = build_personal_unheard_top50(
+            yt, ranked_artists, played_by_artist, played_global, cache, artist_tracks_cache,
+            top_artists=10, per_artist=5,
+        )
+        save_json(CACHE_FILE, cache)
+        if unheard_ids:
+            url = sync_playlist_by_ids(
+                yt,
+                unheard_title,
+                f"[{target_user}] 최근 1달 많이 들은 가수 Top 10의 안 들은 인기곡 5곡씩 교차 모음 (매일 자동 갱신)",
+                unheard_ids,
+            )
+            playlist_urls[unheard_title] = url
 
     save_json(PLAYLISTS_FILE, playlist_urls)
+
+    # 텔레그램 요약 파일에 멤버 현황 및 변경 내역 추가
+    try:
+        extra_lines = [f"👥 멤버({len(lb_users)}명): {', '.join(lb_users)}"]
+        if user_changes:
+            extra_lines.append(f"🔄 멤버 변경: {', '.join(user_changes)}")
+        with open(TG_SUMMARY_FILE, "a", encoding="utf-8") as f:
+            f.write("\n" + "\n".join(extra_lines))
+    except Exception:
+        pass
     print("\n모든 재생목록 동기화 완료!")
     for name, url in playlist_urls.items():
         print(f"- {name}: {url}")
