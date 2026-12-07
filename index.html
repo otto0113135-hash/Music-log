@@ -2350,7 +2350,7 @@
         }
 
         async function loadChartArchive(force = false) {
-            if (!force && archiveState.data) {
+            if (!force && archiveState.data && archiveState.melonYearly) {
                 renderChartArchive();
                 return;
             }
@@ -2452,7 +2452,7 @@
 
                 melonHtml = `
                     <div class="pt-1 space-y-1.5">
-                        <p class="text-[11px] font-extrabold text-slate-400 px-1">🍈 멜론 역대 연간 TOP 50 (${melonYears[melonYears.length - 1]}~${melonYears[0]})</p>
+                        <p class="text-[11px] font-extrabold text-slate-400 px-1">🍈 멜론 역대 연간 TOP 100 (${melonYears[melonYears.length - 1]}~${melonYears[0]})</p>
                         ${Array.from(decadesMap.entries()).map(([dec, yList]) => {
                             const decLabel = `${dec.replace('s', '')}년대`;
                             const isOpen = archiveState.expandedDecade === dec;
