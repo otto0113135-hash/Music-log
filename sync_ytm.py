@@ -1,7 +1,6 @@
 import glob
 import json
 import os
-import random
 import re
 import time
 from datetime import datetime, timedelta, timezone
@@ -256,12 +255,12 @@ def build_personal_top50(yt, username, cache, top_artists=10, per_artist=5):
 
     print(f"  - 선정된 Top {len(seed_artists)} 가수: {', '.join(seed_artists)}")
 
-    rec_ids = []
+    artist_buckets = []
     seen_ids = set()
     seen_titles = set()
 
     for artist in seed_artists:
-        added = 0
+        bucket = []
 
         try:
             a_results = yt.search(artist, filter="artists", limit=1)
@@ -296,16 +295,15 @@ def build_personal_top50(yt, username, cache, top_artists=10, per_artist=5):
                         continue
                     seen_ids.add(vid)
                     seen_titles.add(norm_t)
-                    rec_ids.append(vid)
-                    added += 1
-                    if added >= per_artist:
+                    bucket.append(vid)
+                    if len(bucket) >= per_artist:
                         break
         except Exception as e:
             print(f"  - YTM 아티스트 조회 실패 ({artist}): {e}")
 
-        if added < per_artist:
+        if len(bucket) < per_artist:
             for country in ("KR", "US"):
-                if added >= per_artist:
+                if len(bucket) >= per_artist:
                     break
                 try:
                     r = requests.get(
@@ -332,18 +330,23 @@ def build_personal_top50(yt, username, cache, top_artists=10, per_artist=5):
                             continue
                         seen_ids.add(vid)
                         seen_titles.add(norm_t)
-                        rec_ids.append(vid)
-                        added += 1
-                        if added >= per_artist:
+                        bucket.append(vid)
+                        if len(bucket) >= per_artist:
                             break
                 except Exception:
                     continue
 
-        print(f"  - [{artist}] 안 들은 인기곡 {added}곡 추가")
+        artist_buckets.append(bucket)
+        print(f"  - [{artist}] 안 들은 인기곡 {len(bucket)}곡 추가")
 
-    random.shuffle(rec_ids)
+    # 가수별 라운드 로빈 교차 배치 (1위 가수 1번곡 → 2위 가수 1번곡 → ... → 10위 가수 1번곡 → 1위 가수 2번곡...)
+    rec_ids = []
+    for round_idx in range(per_artist):
+        for bucket in artist_buckets:
+            if round_idx < len(bucket):
+                rec_ids.append(bucket[round_idx])
+
     return rec_ids[: top_artists * per_artist]
-
 
 # ---------------------------------------------------------
 # 4. 영구 차트 아카이브 (연도별 파일 분리) & 기간별/연·월별 통계 생성
