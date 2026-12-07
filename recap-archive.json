@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-08 04:33 KST",
+  "updatedAt": "2026-12-08 05:02 KST",
   "users": {
     "SaveOurSoul": {
       "totalListens": 172,
@@ -91,7 +91,7 @@
           "topGenres": [
             {
               "genre": "K-Pop",
-              "plays": 27,
+              "plays": 28,
               "pct": 47
             },
             {
@@ -107,7 +107,7 @@
             {
               "genre": "Rock",
               "plays": 5,
-              "pct": 9
+              "pct": 8
             },
             {
               "genre": "J-Pop",
@@ -228,7 +228,7 @@
           "topGenres": [
             {
               "genre": "K-Pop",
-              "plays": 27,
+              "plays": 28,
               "pct": 47
             },
             {
@@ -244,7 +244,7 @@
             {
               "genre": "Rock",
               "plays": 5,
-              "pct": 9
+              "pct": 8
             },
             {
               "genre": "J-Pop",
