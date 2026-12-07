@@ -431,7 +431,7 @@
         </section>
 
         <!-- =====================================================
-             TAB 2: 발견 (맞춤 추천 · 신곡 레이더 · 한·미·일 TOP 100 · 찜 목록)
+             TAB 2: 발견 (맞춤 추천 · 신곡 레이더 · 한·미·일 TOP 100 · 찜 목록 · 차트 아카이브)
              ===================================================== -->
         <section id="tab-discover" class="tab-panel hidden space-y-4">
 
@@ -444,6 +444,7 @@
                     <button data-sub="us" class="discover-sub-btn px-4 py-2 rounded-2xl text-xs font-bold transition shrink-0 bg-lb-card border border-lb-border text-slate-300 hover:bg-lb-elevated">🇺🇸 미국 TOP 100</button>
                     <button data-sub="jp" class="discover-sub-btn px-4 py-2 rounded-2xl text-xs font-bold transition shrink-0 bg-lb-card border border-lb-border text-slate-300 hover:bg-lb-elevated">🇯🇵 일본 TOP 100</button>
                     <button data-sub="bookmarks" class="discover-sub-btn px-4 py-2 rounded-2xl text-xs font-bold transition shrink-0 bg-lb-card border border-lb-border text-slate-300 hover:bg-lb-elevated">⭐ 찜 목록 <span id="bookmark-count-pill" class="ml-1 text-[10px] opacity-80">0</span></button>
+                    <button data-sub="archive" class="discover-sub-btn px-4 py-2 rounded-2xl text-xs font-bold transition shrink-0 bg-lb-card border border-lb-border text-slate-300 hover:bg-lb-elevated">📈 차트 아카이브</button>
                 </div>
 
                 <button id="btn-refresh-discover" class="self-start sm:self-auto px-3.5 py-2 rounded-xl bg-lb-card hover:bg-lb-elevated border border-lb-border text-xs font-bold text-slate-200 transition active:scale-95">
@@ -546,6 +547,36 @@
                     </button>
                 </div>
                 <div id="bookmarks-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+            </div>
+
+            <!-- 2-6. 차트 아카이브 (일일 변동 · 주간 · 월간 · 분기 · 연간) -->
+            <div id="discover-panel-archive" class="hidden bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-base sm:text-lg font-extrabold text-white">📈 한·미·일 차트 아카이브</h3>
+                        <p id="archive-meta-desc" class="text-xs text-slate-400 mt-0.5">매일 누적되는 국가별 통합 TOP 100 기록을 기간별로 확인합니다</p>
+                    </div>
+                    <span id="archive-days-badge" class="self-start sm:self-auto px-3 py-1 rounded-full bg-lb-purple/15 border border-lb-purple/30 text-[11px] font-bold text-lb-lavender">불러오는 중...</span>
+                </div>
+
+                <!-- 국가 선택 -->
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <button data-ac="kr" class="archive-country-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-lb-purple text-white transition">🇰🇷 한국</button>
+                    <button data-ac="us" class="archive-country-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-lb-bg border border-lb-border text-slate-300 hover:bg-lb-elevated transition">🇺🇸 미국</button>
+                    <button data-ac="jp" class="archive-country-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-lb-bg border border-lb-border text-slate-300 hover:bg-lb-elevated transition">🇯🇵 일본</button>
+                </div>
+
+                <!-- 기간 선택 (일일 / 주간 / 월간 / 분기 / 연간) -->
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                    <button data-ap="daily" class="archive-period-btn px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 bg-white text-lb-bg transition">일일 변동</button>
+                    <button data-ap="7d" class="archive-period-btn px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 bg-lb-bg border border-lb-border text-slate-300 hover:bg-lb-elevated transition">주간 (7일)</button>
+                    <button data-ap="30d" class="archive-period-btn px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 bg-lb-bg border border-lb-border text-slate-300 hover:bg-lb-elevated transition">월간 (30일)</button>
+                    <button data-ap="90d" class="archive-period-btn px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 bg-lb-bg border border-lb-border text-slate-300 hover:bg-lb-elevated transition">분기 (90일)</button>
+                    <button data-ap="365d" class="archive-period-btn px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 bg-lb-bg border border-lb-border text-slate-300 hover:bg-lb-elevated transition">연간 (1년)</button>
+                </div>
+
+                <!-- 결과 영역 -->
+                <div id="archive-content" class="space-y-4"></div>
             </div>
 
         </section>
@@ -883,7 +914,7 @@
     <script>
         /**
          * ====================================================================
-         * ListenBrainz KR v3 — 멀티유저 · 발견(추천/레이더/TOP100/찜) · 장르/궁합 통합 웹앱
+         * ListenBrainz KR v3 — 멀티유저 · 발견(추천/레이더/TOP100/찜/아카이브) · 장르/궁합 통합 웹앱
          * ====================================================================
          */
 
@@ -968,11 +999,6 @@
         const DAY_NAMES = ['월', '화', '수', '목', '금', '토', '일'];
         const MILESTONES = [50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000];
 
-        /**
-         * ====================================================================
-         * 유틸리티 함수
-         * ====================================================================
-         */
         function escapeHTML(str) {
             return String(str || '')
                 .replace(/&/g, '&amp;')
@@ -1111,11 +1137,6 @@
             return webUrl;
         }
 
-        /**
-         * ====================================================================
-         * 찜 목록 (북마크) 관리
-         * ====================================================================
-         */
         function makeBookmarkKey(artist, track) {
             return `${String(artist || '').toLowerCase().trim()}|||${String(track || '').toLowerCase().trim()}`;
         }
@@ -1147,6 +1168,7 @@
                 if (state.discoverSub === 'recs') renderDiscoverRecs();
                 else if (state.discoverSub === 'radar') renderRadar();
                 else if (state.discoverSub === 'bookmarks') renderBookmarks();
+                else if (state.discoverSub === 'archive') renderChartArchive();
                 else renderTopChart(state.discoverSub);
             }
         }
@@ -1172,11 +1194,6 @@
             `;
         }
 
-        /**
-         * ====================================================================
-         * 앨범 커버 & 장르 스마트 리졸버
-         * ====================================================================
-         */
         const artLookupQueue = new Map();
 
         function makeArtKey(artist, track) {
@@ -1290,11 +1307,6 @@
             }
         }
 
-        /**
-         * ====================================================================
-         * ListenBrainz 공식 API 통신 모듈
-         * ====================================================================
-         */
         async function fetchOfficialStatsForPeriod(username, period) {
             if (!username) return;
             const base = `https://api.listenbrainz.org/1/stats/user/${encodeURIComponent(username)}`;
@@ -1419,11 +1431,6 @@
             }
         }
 
-        /**
-         * ====================================================================
-         * 발견(Discover) 엔진: 맞춤 추천 + 신곡 레이더 + 한·미·일 TOP 100 + 찜 목록
-         * ====================================================================
-         */
         async function loadRecommendations(force = false) {
             const data = state.computed;
             if (!data) return;
@@ -1919,9 +1926,167 @@
             }).join('');
         }
 
+        const archiveState = {
+            data: null,
+            loading: false,
+            country: 'kr',
+            period: 'daily',
+        };
+
+        function getYouTubeMusicWatchURL(videoId, artist, track) {
+            if (!videoId) return getYouTubeMusicSearchURL(artist, track);
+            const webUrl = `https://music.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
+            const pkg = (settings.ytmPackage || '').trim();
+            const isAndroid = /Android/i.test(navigator.userAgent);
+            if (pkg && isAndroid) {
+                return `intent://music.youtube.com/watch?v=${encodeURIComponent(videoId)}#Intent;scheme=https;package=${encodeURIComponent(pkg)};S.browser_fallback_url=${encodeURIComponent(webUrl)};end`;
+            }
+            return webUrl;
+        }
+
+        async function loadChartArchive(force = false) {
+            if (!force && archiveState.data) {
+                renderChartArchive();
+                return;
+            }
+            if (archiveState.loading) return;
+            archiveState.loading = true;
+            renderChartArchive();
+
+            try {
+                const res = await fetch(`./chart-stats.json?t=${Date.now()}`);
+                if (!res.ok) throw new Error('아직 생성된 차트 아카이브 데이터가 없습니다. 워크플로우를 1회 실행해 주세요.');
+                archiveState.data = await res.json();
+            } catch (err) {
+                console.error('아카이브 로드 오류:', err);
+                archiveState.data = null;
+                showToast(err.message || '아카이브를 불러오지 못했습니다.', 'error');
+            } finally {
+                archiveState.loading = false;
+                renderChartArchive();
+            }
+        }
+
+        function renderChartArchive() {
+            const contentEl = document.getElementById('archive-content');
+            const descEl = document.getElementById('archive-meta-desc');
+            const badgeEl = document.getElementById('archive-days-badge');
+
+            if (archiveState.loading) {
+                contentEl.innerHTML = `<div class="py-12 text-center text-xs text-slate-400">📈 차트 아카이브 데이터를 불러오는 중입니다...</div>`;
+                return;
+            }
+            const data = archiveState.data;
+            if (!data || !data.countries) {
+                badgeEl.textContent = '데이터 없음';
+                contentEl.innerHTML = `<div class="py-12 text-center text-xs text-slate-500">아직 누적된 차트 기록이 없습니다. 깃허브 액션이 1회 실행되면 자동으로 채워집니다.</div>`;
+                return;
+            }
+
+            badgeEl.textContent = `누적 ${data.totalDays}일 · ${data.date}`;
+            descEl.textContent = `최근 갱신: ${data.updatedAt}${data.prevDate ? ` (비교 기준: ${data.prevDate})` : ''}`;
+
+            const cData = data.countries[archiveState.country];
+            if (!cData) {
+                contentEl.innerHTML = `<div class="py-10 text-center text-xs text-slate-500">해당 국가 데이터가 없습니다.</div>`;
+                return;
+            }
+
+            if (archiveState.period === 'daily') {
+                if (!data.prevDate) {
+                    contentEl.innerHTML = `<div class="py-10 text-center text-xs text-slate-400 rounded-2xl bg-lb-bg border border-lb-border">🌱 오늘이 첫 기록일입니다! 내일 갱신부터 신규 진입(+)과 이탈(-) 곡이 표시됩니다.<br><span class="text-slate-500">위에서 주간/월간 탭을 누르면 오늘 누적된 랭킹을 바로 볼 수 있어요.</span></div>`;
+                    return;
+                }
+                const entered = (cData.daily && cData.daily.entered) || [];
+                const exited = (cData.daily && cData.daily.exited) || [];
+
+                const renderDiffList = (items, isEnter) => {
+                    if (items.length === 0) {
+                        return `<p class="text-xs text-slate-500 py-6 text-center">${isEnter ? '신규 진입한 곡이 없습니다.' : '차트에서 빠진 곡이 없습니다.'}</p>`;
+                    }
+                    return items.map(it => {
+                        const url = getYouTubeMusicWatchURL(it.videoId, it.artist, it.track);
+                        const rankBadge = isEnter
+                            ? `<span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[11px] font-extrabold shrink-0">#${it.rank}</span>`
+                            : `<span class="px-2 py-0.5 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30 text-[11px] font-extrabold shrink-0">전일 #${it.prevRank}</span>`;
+                        return `
+                            <a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer"
+                               class="group flex items-center justify-between gap-2.5 p-2.5 rounded-2xl bg-lb-bg/80 hover:bg-lb-elevated border border-lb-border transition">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    ${rankBadge}
+                                    <div class="min-w-0">
+                                        <p class="text-sm font-bold text-white truncate group-hover:text-lb-orange transition">${escapeHTML(it.track)}</p>
+                                        <p class="text-xs text-slate-400 truncate">${escapeHTML(it.artist)}</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    ${buildBookmarkBtnHTML({ track: it.track, artist: it.artist, genre: '', artworkUrl: null })}
+                                    <span class="w-8 h-8 rounded-xl bg-rose-600/20 group-hover:bg-rose-600 text-rose-400 group-hover:text-white flex items-center justify-center transition">
+                                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                                    </span>
+                                </div>
+                            </a>
+                        `;
+                    }).join('');
+                };
+
+                contentEl.innerHTML = `
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <div class="space-y-2.5">
+                            <div class="flex items-center justify-between px-1">
+                                <h4 class="text-xs font-extrabold text-emerald-300">➕ 신규 진입 (${entered.length}곡)</h4>
+                            </div>
+                            <div class="space-y-2">${renderDiffList(entered, true)}</div>
+                        </div>
+                        <div class="space-y-2.5">
+                            <div class="flex items-center justify-between px-1">
+                                <h4 class="text-xs font-extrabold text-rose-300">➖ 차트 아웃 (${exited.length}곡)</h4>
+                            </div>
+                            <div class="space-y-2">${renderDiffList(exited, false)}</div>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            const pData = (cData.periods && cData.periods[archiveState.period]) || { daysCount: 0, tracks: [] };
+            if (!pData.tracks || pData.tracks.length === 0) {
+                contentEl.innerHTML = `<div class="py-10 text-center text-xs text-slate-500">해당 기간에 누적된 기록이 없습니다.</div>`;
+                return;
+            }
+
+            contentEl.innerHTML = `
+                <div class="text-[11px] text-slate-400 px-1">최근 <strong class="text-white">${pData.daysCount}일</strong> 누적 순위 점수 합산 TOP ${pData.tracks.length}</div>
+                <div class="divide-y divide-lb-border/60">
+                    ${pData.tracks.map(it => {
+                        const url = getYouTubeMusicWatchURL(it.videoId, it.artist, it.track);
+                        const rankCls = it.rank <= 3
+                            ? 'text-lb-orange font-black'
+                            : it.rank <= 10 ? 'text-lb-lavender font-extrabold' : 'text-slate-500 font-bold';
+                        return `
+                            <a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer"
+                               class="group flex items-center justify-between gap-2.5 py-2.5 px-2 -mx-2 rounded-2xl hover:bg-white/[0.04] transition">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <span class="w-7 text-center text-sm shrink-0 ${rankCls}">${it.rank}</span>
+                                    <div class="min-w-0">
+                                        <p class="text-sm font-bold text-white truncate group-hover:text-lb-orange transition">${escapeHTML(it.track)}</p>
+                                        <p class="text-xs text-slate-400 truncate">${escapeHTML(it.artist)} · <span class="text-lb-lavender font-semibold">최고 #${it.peak}</span> · <span class="text-slate-500">${it.days}일 차트인 · ${it.score.toLocaleString()}점</span></p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    ${buildBookmarkBtnHTML({ track: it.track, artist: it.artist, genre: '', artworkUrl: null })}
+                                    <span class="px-2.5 py-1.5 rounded-xl bg-white/5 group-hover:bg-rose-600 text-slate-300 group-hover:text-white text-[11px] font-bold shrink-0 transition">▶ 재생</span>
+                                </div>
+                            </a>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        }
+
         function switchDiscoverSub(sub) {
             state.discoverSub = sub;
-            ['recs', 'radar', 'kr', 'us', 'jp', 'bookmarks'].forEach(s => {
+            ['recs', 'radar', 'kr', 'us', 'jp', 'bookmarks', 'archive'].forEach(s => {
                 document.getElementById(`discover-panel-${s}`).classList.toggle('hidden', s !== sub);
             });
             document.querySelectorAll('.discover-sub-btn').forEach(btn => {
@@ -1934,14 +2099,10 @@
             if (sub === 'recs') loadRecommendations(false);
             else if (sub === 'radar') loadRadar(false);
             else if (sub === 'bookmarks') renderBookmarks();
+            else if (sub === 'archive') loadChartArchive(false);
             else loadTopChart(sub, false);
         }
 
-        /**
-         * ====================================================================
-         * 친구와 음악 취향 궁합 비교
-         * ====================================================================
-         */
         async function runFriendCompatibility(friendName) {
             const resultEl = document.getElementById('compat-result');
             const myListens = (state.computed && state.computed.recentListens) || [];
@@ -2025,11 +2186,6 @@
             }
         }
 
-        /**
-         * ====================================================================
-         * 실시간 데이터 분석 엔진
-         * ====================================================================
-         */
         function buildLiveAnalytics(period) {
             const rawListens = state.liveData.listens || [];
             const official = state.liveData.officialStats[period] || null;
@@ -2100,13 +2256,11 @@
                 .sort((a, b) => b.count - a.count)
                 .slice(0, 8);
 
-            // 잊고 있던 최애곡: 15회 이상 재생 + 최근 2주 미재생
             const rediscover = Array.from(allTrackStats.values())
                 .filter(t => t.count >= 15 && t.lastPlayed < fourteenDaysAgo)
                 .sort((a, b) => b.count - a.count)
                 .slice(0, 8);
 
-            // 지난주 대비 증감률
             let wowPct = null;
             if (prev7Count > 0) {
                 wowPct = Math.round(((last7Count - prev7Count) / prev7Count) * 100);
@@ -2327,11 +2481,6 @@
             };
         }
 
-        /**
-         * ====================================================================
-         * 전체 UI 렌더링
-         * ====================================================================
-         */
         function renderAll() {
             const data = buildLiveAnalytics(state.period);
             state.computed = data;
@@ -2870,11 +3019,6 @@
             });
         }
 
-        /**
-         * ====================================================================
-         * 스튜디오 캔버스 엔진
-         * ====================================================================
-         */
         function drawRoundedRect(ctx, x, y, w, h, r) {
             ctx.beginPath();
             ctx.moveTo(x + r, y);
@@ -3123,11 +3267,6 @@
             }
         }
 
-        /**
-         * ====================================================================
-         * 백업 내보내기 & 요약 복사
-         * ====================================================================
-         */
         function exportLogs(format) {
             const logs = state.computed ? state.computed.recentListens : [];
             if (logs.length === 0) {
@@ -3188,11 +3327,6 @@
             copyTextToClipboard(text, '요약 텍스트를 클립보드에 복사했습니다!');
         }
 
-        /**
-         * ====================================================================
-         * 모달 & 탭 네비게이션
-         * ====================================================================
-         */
         function switchTab(tabName) {
             state.activeTab = tabName;
 
@@ -3299,17 +3433,11 @@
             }
         }
 
-        /**
-         * ====================================================================
-         * 앱 초기화 및 이벤트 바인딩
-         * ====================================================================
-         */
         function init() {
             document.querySelectorAll('.nav-tab-btn, .mobile-nav-btn').forEach(btn => {
                 btn.addEventListener('click', () => switchTab(btn.dataset.tab));
             });
 
-            // 발견 서브 탭 & 새로고침 & 차트 검색/필터
             document.querySelectorAll('.discover-sub-btn').forEach(btn => {
                 btn.addEventListener('click', () => switchDiscoverSub(btn.dataset.sub));
             });
@@ -3317,7 +3445,34 @@
                 if (state.discoverSub === 'recs') loadRecommendations(true);
                 else if (state.discoverSub === 'radar') loadRadar(true);
                 else if (state.discoverSub === 'bookmarks') renderBookmarks();
+                else if (state.discoverSub === 'archive') loadChartArchive(true);
                 else loadTopChart(state.discoverSub, true);
+            });
+
+            // 아카이브 국가/기간 버튼 이벤트
+            document.querySelectorAll('.archive-country-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    archiveState.country = btn.dataset.ac;
+                    document.querySelectorAll('.archive-country-btn').forEach(b => {
+                        const active = b.dataset.ac === archiveState.country;
+                        b.className = active
+                            ? 'archive-country-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-lb-purple text-white transition'
+                            : 'archive-country-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-lb-bg border border-lb-border text-slate-300 hover:bg-lb-elevated transition';
+                    });
+                    renderChartArchive();
+                });
+            });
+            document.querySelectorAll('.archive-period-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    archiveState.period = btn.dataset.ap;
+                    document.querySelectorAll('.archive-period-btn').forEach(b => {
+                        const active = b.dataset.ap === archiveState.period;
+                        b.className = active
+                            ? 'archive-period-btn px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 bg-white text-lb-bg transition'
+                            : 'archive-period-btn px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 bg-lb-bg border border-lb-border text-slate-300 hover:bg-lb-elevated transition';
+                    });
+                    renderChartArchive();
+                });
             });
 
             ['kr', 'us', 'jp'].forEach(c => {
@@ -3331,7 +3486,6 @@
                 });
             });
 
-            // 북마크 버튼 이벤트 위임 (발견 탭 전체)
             document.getElementById('tab-discover').addEventListener('click', (e) => {
                 const btn = e.target.closest('.bm-toggle-btn');
                 if (!btn) return;
@@ -3350,14 +3504,12 @@
                 showToast('찜 목록을 비웠습니다.', 'info');
             });
 
-            // 친구 궁합 비교 폼
             document.getElementById('compat-form').addEventListener('submit', (e) => {
                 e.preventDefault();
                 const friend = document.getElementById('compat-friend-input').value.trim();
                 if (friend) runFriendCompatibility(friend);
             });
 
-            // 프로필 링크 공유 버튼
             document.getElementById('btn-share-profile').addEventListener('click', () => {
                 const user = getActiveUsername();
                 const baseUrl = `${window.location.origin}${window.location.pathname}`;
@@ -3368,7 +3520,6 @@
                 );
             });
 
-            // 공유 프로필 나가기
             document.getElementById('btn-exit-shared').addEventListener('click', () => {
                 state.sharedUser = '';
                 window.history.replaceState({}, '', window.location.pathname);
@@ -3381,7 +3532,6 @@
                 }
             });
 
-            // 기간 필터 탭
             document.querySelectorAll('.period-btn').forEach(btn => {
                 btn.addEventListener('click', async () => {
                     state.period = btn.dataset.period;
@@ -3398,7 +3548,6 @@
                 });
             });
 
-            // 수동 새로고침
             document.getElementById('btn-sync-now').addEventListener('click', () => {
                 if (!getActiveUsername()) {
                     openSettingsModal();
@@ -3407,7 +3556,6 @@
                 syncLiveListenBrainz({ silent: false });
             });
 
-            // 차트 뷰 토글
             const tabH = document.getElementById('chart-tab-hourly');
             const tabD = document.getElementById('chart-tab-daily');
             tabH.addEventListener('click', () => {
@@ -3423,7 +3571,6 @@
                 renderChart(state.computed);
             });
 
-            // 타임라인 검색 & 더 불러오기
             const searchInput = document.getElementById('track-search-input');
             searchInput.addEventListener('input', (e) => {
                 state.searchQuery = e.target.value;
@@ -3438,11 +3585,9 @@
                 syncLiveListenBrainz({ silent: false, loadMore: true });
             });
 
-            // 백업
             document.getElementById('btn-export-csv').addEventListener('click', () => exportLogs('csv'));
             document.getElementById('btn-export-json').addEventListener('click', () => exportLogs('json'));
 
-            // 스튜디오
             document.getElementById('btn-redraw-recap').addEventListener('click', () => {
                 if (state.computed) renderRecapCanvas(state.computed);
                 showToast('결산 카드를 최신 데이터로 다시 그렸습니다.', 'info');
@@ -3462,7 +3607,6 @@
                 downloadCanvasAsPNG('collage-canvas', `music_collage_3x3_${getActiveUsername() || 'user'}.png`);
             });
 
-            // 온보딩 모달 이벤트
             document.getElementById('onboarding-form').addEventListener('submit', (e) => {
                 e.preventDefault();
                 const name = document.getElementById('onboarding-username').value.trim();
@@ -3479,7 +3623,6 @@
                 switchDiscoverSub('kr');
             });
 
-            // 설정 모달
             document.getElementById('btn-open-settings').addEventListener('click', openSettingsModal);
             document.getElementById('btn-edit-goal').addEventListener('click', openSettingsModal);
             document.getElementById('btn-close-settings').addEventListener('click', closeSettingsModal);
@@ -3522,19 +3665,23 @@
                 syncLiveListenBrainz({ silent: false });
             });
 
-            // 상세 모달
             document.getElementById('btn-close-detail').addEventListener('click', closeDetailModal);
             document.getElementById('detail-modal').addEventListener('click', (e) => {
                 if (e.target.id === 'detail-modal') closeDetailModal();
             });
 
-            // 최초 진입 로직
+            // 최초 진입 로직 (?tab=archive 파라미터 지원)
             renderAll();
+            const startTabParam = (urlParams.get('tab') || '').trim();
             if (getActiveUsername()) {
                 syncLiveListenBrainz({ silent: true });
                 setupAutoRefresh();
-            } else {
+            } else if (startTabParam !== 'archive') {
                 openOnboardingModal();
+            }
+            if (startTabParam === 'archive') {
+                switchTab('discover');
+                switchDiscoverSub('archive');
             }
         }
 
