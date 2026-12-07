@@ -30,24 +30,25 @@
                     },
                     colors: {
                         lb: {
-                            bg: '#000000',
-                            card: '#121212',
-                            elevated: '#1f1f1f',
-                            border: '#262626',
-                            orange: '#1DB954',
-                            purple: '#1DB954',
-                            lavender: '#1ed760',
-                            mint: '#1DB954',
+                            bg: 'rgb(var(--c-bg) / <alpha-value>)',
+                            card: 'rgb(var(--c-card) / <alpha-value>)',
+                            elevated: 'rgb(var(--c-elevated) / <alpha-value>)',
+                            border: 'rgb(var(--c-border) / <alpha-value>)',
+                            orange: 'rgb(var(--c-accent) / <alpha-value>)',
+                            purple: 'rgb(var(--c-accent) / <alpha-value>)',
+                            lavender: 'rgb(var(--c-accent-bright) / <alpha-value>)',
+                            mint: 'rgb(var(--c-accent) / <alpha-value>)',
                         },
                         sp: {
-                            black: '#000000',
-                            base: '#121212',
-                            elevated: '#181818',
-                            tile: '#242424',
-                            hover: '#2a2a2a',
-                            green: '#1DB954',
-                            greenBright: '#1ed760',
-                            subdued: '#b3b3b3',
+                            black: 'rgb(var(--c-bg) / <alpha-value>)',
+                            base: 'rgb(var(--c-card) / <alpha-value>)',
+                            elevated: 'rgb(var(--c-elevated) / <alpha-value>)',
+                            tile: 'rgb(var(--c-tile) / <alpha-value>)',
+                            hover: 'rgb(var(--c-hover) / <alpha-value>)',
+                            green: 'rgb(var(--c-accent) / <alpha-value>)',
+                            greenBright: 'rgb(var(--c-accent-bright) / <alpha-value>)',
+                            fg: 'rgb(var(--c-accent-fg) / <alpha-value>)',
+                            subdued: 'rgb(var(--c-text-sub) / <alpha-value>)',
                         }
                     }
                 }
@@ -56,23 +57,205 @@
     </script>
 
     <style>
+        :root,
+        html[data-skin="spotify"][data-mode="dark"] {
+            --c-bg: 0 0 0;
+            --c-card: 18 18 18;
+            --c-elevated: 31 31 31;
+            --c-tile: 36 36 36;
+            --c-hover: 48 48 48;
+            --c-border: 38 38 38;
+            --c-accent: 29 185 84;
+            --c-accent-bright: 30 215 96;
+            --c-accent-fg: 0 0 0;
+            --c-text-main: 255 255 255;
+            --c-text-sub: 179 179 179;
+            --ambient-rgba: rgba(29, 185, 84, 0.22);
+            --hero-bg: linear-gradient(90deg, #162a1e 0%, #141414 55%, #121212 100%);
+            --mini-bg: rgba(32, 32, 32, 0.94);
+            --nav-bg: rgba(0, 0, 0, 0.94);
+        }
+        html[data-skin="spotify"][data-mode="light"] {
+            --c-bg: 243 246 244;
+            --c-card: 255 255 255;
+            --c-elevated: 238 242 239;
+            --c-tile: 232 236 234;
+            --c-hover: 221 228 224;
+            --c-border: 220 226 222;
+            --c-accent: 21 156 70;
+            --c-accent-bright: 29 185 84;
+            --c-accent-fg: 255 255 255;
+            --c-text-main: 15 23 42;
+            --c-text-sub: 82 96 109;
+            --ambient-rgba: rgba(29, 185, 84, 0.14);
+            --hero-bg: linear-gradient(90deg, #e5f5eb 0%, #ffffff 60%, #f8faf9 100%);
+            --mini-bg: rgba(255, 255, 255, 0.94);
+            --nav-bg: rgba(255, 255, 255, 0.94);
+        }
+
+        /* Apple Music Skin */
+        html[data-skin="apple"][data-mode="dark"] {
+            --c-bg: 11 11 15;
+            --c-card: 26 26 32;
+            --c-elevated: 38 38 46;
+            --c-tile: 40 40 48;
+            --c-hover: 54 54 64;
+            --c-border: 52 52 64;
+            --c-accent: 250 36 60;
+            --c-accent-bright: 255 77 98;
+            --c-accent-fg: 255 255 255;
+            --c-text-main: 255 255 255;
+            --c-text-sub: 174 174 184;
+            --ambient-rgba: rgba(250, 36, 60, 0.20);
+            --hero-bg: linear-gradient(135deg, rgba(250, 36, 60, 0.22) 0%, rgba(28, 28, 36, 0.85) 55%, rgba(22, 22, 28, 0.92) 100%);
+            --mini-bg: rgba(34, 34, 42, 0.86);
+            --nav-bg: rgba(16, 16, 22, 0.88);
+        }
+        html[data-skin="apple"][data-mode="light"] {
+            --c-bg: 245 245 247;
+            --c-card: 255 255 255;
+            --c-elevated: 240 240 245;
+            --c-tile: 234 234 240;
+            --c-hover: 224 224 232;
+            --c-border: 224 224 230;
+            --c-accent: 250 36 60;
+            --c-accent-bright: 224 24 48;
+            --c-accent-fg: 255 255 255;
+            --c-text-main: 29 29 31;
+            --c-text-sub: 110 110 115;
+            --ambient-rgba: rgba(250, 36, 60, 0.11);
+            --hero-bg: linear-gradient(135deg, #ffeef0 0%, #ffffff 60%, #fafafc 100%);
+            --mini-bg: rgba(255, 255, 255, 0.88);
+            --nav-bg: rgba(248, 248, 250, 0.90);
+        }
+
+        /* YouTube Music Skin */
+        html[data-skin="ytm"][data-mode="dark"] {
+            --c-bg: 3 3 3;
+            --c-card: 17 17 17;
+            --c-elevated: 30 30 30;
+            --c-tile: 33 33 33;
+            --c-hover: 46 46 46;
+            --c-border: 38 38 38;
+            --c-accent: 255 0 51;
+            --c-accent-bright: 255 61 97;
+            --c-accent-fg: 255 255 255;
+            --c-text-main: 255 255 255;
+            --c-text-sub: 170 170 170;
+            --ambient-rgba: rgba(255, 0, 51, 0.18);
+            --hero-bg: linear-gradient(90deg, #2b0a12 0%, #141414 55%, #111111 100%);
+            --mini-bg: rgba(28, 28, 28, 0.96);
+            --nav-bg: rgba(3, 3, 3, 0.96);
+        }
+        html[data-skin="ytm"][data-mode="light"] {
+            --c-bg: 255 255 255;
+            --c-card: 248 248 248;
+            --c-elevated: 240 240 240;
+            --c-tile: 238 238 238;
+            --c-hover: 226 226 226;
+            --c-border: 229 229 229;
+            --c-accent: 230 0 46;
+            --c-accent-bright: 255 0 51;
+            --c-accent-fg: 255 255 255;
+            --c-text-main: 15 15 15;
+            --c-text-sub: 96 96 96;
+            --ambient-rgba: rgba(255, 0, 51, 0.08);
+            --hero-bg: linear-gradient(90deg, #fff0f3 0%, #f8f8f8 60%, #ffffff 100%);
+            --mini-bg: rgba(255, 255, 255, 0.96);
+            --nav-bg: rgba(255, 255, 255, 0.96);
+        }
+
         body {
-            background-color: #000000;
-            color: #ffffff;
+            background-color: rgb(var(--c-bg));
+            color: rgb(var(--c-text-main));
             -webkit-tap-highlight-color: transparent;
             padding-bottom: calc(9.5rem + env(safe-area-inset-bottom));
+            transition: background-color 0.25s ease, color 0.2s ease;
         }
         @media (min-width: 768px) {
             body {
                 padding-bottom: 6.5rem;
             }
         }
-        .sp-surface {
-            background-color: #121212;
-            border: 1px solid rgba(255, 255, 255, 0.05);
-        }
         .sp-ambient-top {
-            background: radial-gradient(ellipse 90% 45% at 20% 0%, rgba(29, 185, 84, 0.22) 0%, rgba(18, 18, 18, 0.0) 70%);
+            background: radial-gradient(ellipse 90% 45% at 20% 0%, var(--ambient-rgba) 0%, transparent 70%);
+        }
+        .hero-surface {
+            background: var(--hero-bg);
+        }
+        .mini-surface {
+            background-color: var(--mini-bg);
+        }
+        .mobile-nav-surface {
+            background-color: var(--nav-bg);
+        }
+
+        /* Apple Music 글래스 질감 */
+        html[data-skin="apple"] .bg-lb-card {
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+        }
+        /* YouTube Music 슬림 모서리 톤 */
+        html[data-skin="ytm"] .rounded-3xl {
+            border-radius: 1rem;
+        }
+        html[data-skin="ytm"] .period-btn,
+        html[data-skin="ytm"] .discover-group-btn {
+            border-radius: 0.65rem;
+        }
+
+        /* 라이트 모드 시인성 자동 보정 */
+        html[data-mode="light"] .text-white {
+            color: rgb(var(--c-text-main));
+        }
+        html[data-mode="light"] .keep-white,
+        html[data-mode="light"] .keep-white * {
+            color: #ffffff;
+        }
+        html[data-mode="light"] .text-slate-200 {
+            color: #334155;
+        }
+        html[data-mode="light"] .text-slate-300 {
+            color: #475569;
+        }
+        html[data-mode="light"] .text-slate-400 {
+            color: rgb(var(--c-text-sub));
+        }
+        html[data-mode="light"] .text-slate-500 {
+            color: #64748b;
+        }
+        html[data-mode="light"] .border-white\/10,
+        html[data-mode="light"] .border-white\/5 {
+            border-color: rgba(15, 23, 42, 0.09);
+        }
+        html[data-mode="light"] .bg-white\/5 {
+            background-color: rgba(15, 23, 42, 0.05);
+        }
+        html[data-mode="light"] .bg-white\/10 {
+            background-color: rgba(15, 23, 42, 0.07);
+        }
+        html[data-mode="light"] .hover\:bg-white\/\[0\.04\]:hover,
+        html[data-mode="light"] .hover\:bg-white\/\[0\.03\]:hover {
+            background-color: rgba(15, 23, 42, 0.045);
+        }
+        html[data-mode="light"] .bg-white.text-lb-bg {
+            background-color: rgb(var(--c-accent));
+            color: rgb(var(--c-accent-fg));
+        }
+        html[data-mode="light"] .bg-emerald-500\/15 {
+            background-color: rgba(16, 185, 129, 0.14);
+        }
+        html[data-mode="light"] .text-emerald-300 {
+            color: #047857;
+        }
+        html[data-mode="light"] .text-rose-300 {
+            color: #be123c;
+        }
+        html[data-mode="light"] .text-amber-300 {
+            color: #b45309;
+        }
+        html[data-mode="light"] .bg-lb-card {
+            box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
         }
 
         @keyframes eqBounce {
@@ -128,7 +311,7 @@
             <!-- 브랜드 로고 & 상태 표시 -->
             <div class="flex items-center gap-2.5 min-w-0">
                 <div class="w-9 h-9 rounded-full bg-sp-green flex items-center justify-center shadow-lg shadow-sp-green/25 shrink-0">
-                    <svg class="w-5 h-5 text-black" viewBox="0 0 24 24" fill="currentColor">
+                    <svg class="w-5 h-5 text-sp-fg" viewBox="0 0 24 24" fill="currentColor">
                         <path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.586 14.424a.622.622 0 01-.857.207c-2.348-1.435-5.304-1.76-8.785-.964a.623.623 0 01-.277-1.215c3.809-.87 7.076-.496 9.713 1.115a.623.623 0 01.206.857zm1.224-2.723a.78.78 0 01-1.072.257c-2.687-1.652-6.785-2.131-9.965-1.166a.78.78 0 01-.973-.519.781.781 0 01.52-.972c3.632-1.102 8.147-.568 11.234 1.328a.78.78 0 01.256 1.072zm.105-2.835C14.692 8.95 9.375 8.775 6.297 9.71a.937.937 0 11-.543-1.793c3.532-1.072 9.404-.865 13.115 1.338a.937.937 0 01-.954 1.611z"/>
                     </svg>
                 </div>
@@ -143,7 +326,7 @@
 
             <!-- 데스크톱 전용 중앙 내비게이션 탭 (5개) -->
             <nav class="hidden md:flex items-center gap-1 bg-sp-elevated p-1 rounded-full border border-white/5">
-                <button data-tab="home" class="nav-tab-btn px-4 py-1.5 rounded-full text-xs font-extrabold transition bg-sp-green text-black">홈</button>
+                <button data-tab="home" class="nav-tab-btn px-4 py-1.5 rounded-full text-xs font-extrabold transition bg-sp-green text-sp-fg">홈</button>
                 <button data-tab="discover" class="nav-tab-btn px-4 py-1.5 rounded-full text-xs font-bold transition text-sp-subdued hover:text-white">발견</button>
                 <button data-tab="rankings" class="nav-tab-btn px-4 py-1.5 rounded-full text-xs font-bold transition text-sp-subdued hover:text-white">랭킹</button>
                 <button data-tab="timeline" class="nav-tab-btn px-4 py-1.5 rounded-full text-xs font-bold transition text-sp-subdued hover:text-white">타임라인</button>
@@ -151,7 +334,43 @@
             </nav>
 
             <!-- 우측 빠른 액션 버튼 -->
-            <div class="flex items-center gap-1.5 shrink-0">
+            <div class="relative flex items-center gap-1.5 shrink-0">
+                <button id="btn-open-theme" title="테마 & UI 스타일"
+                    class="w-9 h-9 rounded-xl bg-lb-card hover:bg-lb-elevated border border-lb-border flex items-center justify-center text-slate-200 transition active:scale-95">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/>
+                    </svg>
+                </button>
+
+                <!-- 깔끔한 플로팅 테마·스킨 드롭다운 팝오버 -->
+                <div id="theme-popover" class="hidden absolute right-0 top-12 w-64 rounded-2xl bg-lb-card border border-lb-border shadow-2xl p-3.5 space-y-3.5 z-50">
+                    <div class="space-y-1.5">
+                        <p class="text-[11px] font-extrabold text-slate-400 px-0.5">화면 모드</p>
+                        <div class="grid grid-cols-3 gap-1 bg-lb-bg p-1 rounded-xl border border-lb-border">
+                            <button type="button" data-theme-mode="system" class="theme-mode-btn py-1.5 rounded-lg text-[11px] font-bold transition">자동</button>
+                            <button type="button" data-theme-mode="dark" class="theme-mode-btn py-1.5 rounded-lg text-[11px] font-bold transition">다크</button>
+                            <button type="button" data-theme-mode="light" class="theme-mode-btn py-1.5 rounded-lg text-[11px] font-bold transition">라이트</button>
+                        </div>
+                    </div>
+                    <div class="space-y-1.5">
+                        <p class="text-[11px] font-extrabold text-slate-400 px-0.5">UI 스타일</p>
+                        <div class="space-y-1">
+                            <button type="button" data-ui-skin="spotify" class="ui-skin-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition">
+                                <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-[#1DB954]"></span>Spotify</span>
+                                <span class="skin-check text-[11px]"></span>
+                            </button>
+                            <button type="button" data-ui-skin="apple" class="ui-skin-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition">
+                                <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-[#FA243C]"></span>Apple Music</span>
+                                <span class="skin-check text-[11px]"></span>
+                            </button>
+                            <button type="button" data-ui-skin="ytm" class="ui-skin-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition">
+                                <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-[#FF0033]"></span>YouTube Music</span>
+                                <span class="skin-check text-[11px]"></span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
                 <button id="btn-share-profile" title="내 프로필 링크 공유"
                     class="w-9 h-9 rounded-xl bg-lb-card hover:bg-lb-elevated border border-lb-border flex items-center justify-center text-slate-200 transition active:scale-95">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -183,7 +402,7 @@
         <!-- 기간 선택 바 + 데이터 소스 상태 배지 (발견 탭에서는 숨김) -->
         <div id="period-bar-wrapper" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div id="period-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                <button data-period="this_week" class="period-btn px-4 py-1.5 rounded-full text-xs font-extrabold transition shrink-0 bg-sp-green text-black shadow">이번 주</button>
+                <button data-period="this_week" class="period-btn px-4 py-1.5 rounded-full text-xs font-extrabold transition shrink-0 bg-sp-green text-sp-fg shadow">이번 주</button>
                 <button data-period="this_month" class="period-btn px-4 py-1.5 rounded-full text-xs font-bold transition shrink-0 bg-sp-tile text-white hover:bg-sp-hover">이번 달</button>
                 <button data-period="this_year" class="period-btn px-4 py-1.5 rounded-full text-xs font-bold transition shrink-0 bg-sp-tile text-white hover:bg-sp-hover">올해</button>
                 <button data-period="all_time" class="period-btn px-4 py-1.5 rounded-full text-xs font-bold transition shrink-0 bg-sp-tile text-white hover:bg-sp-hover">전체 누적</button>
@@ -214,7 +433,7 @@
             </div>
 
             <!-- 1-1. 현재 재생 중 (Now Playing) 스포티파이 스타일 히어로 카드 -->
-            <div id="now-playing-card" class="relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-r from-[#1a2e22] via-[#141414] to-[#121212] p-4 sm:p-5 shadow-2xl">
+            <div id="now-playing-card" class="relative overflow-hidden rounded-2xl border border-lb-border hero-surface p-4 sm:p-5 shadow-xl">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div class="flex items-center gap-4 min-w-0">
                         <div id="np-cover-wrapper" class="relative w-16 h-16 sm:w-20 sm:h-20 shrink-0 rounded-2xl overflow-hidden bg-lb-elevated border border-white/10 shadow-lg flex items-center justify-center">
@@ -421,9 +640,9 @@
                 <div class="flex items-center justify-end gap-1.5 text-[10px] text-slate-500">
                     <span>적음</span>
                     <span class="w-3 h-3 rounded bg-sp-tile border border-white/10"></span>
-                    <span class="w-3 h-3 rounded bg-[#1DB954]/25"></span>
-                    <span class="w-3 h-3 rounded bg-[#1DB954]/60"></span>
-                    <span class="w-3 h-3 rounded bg-[#1DB954]"></span>
+                    <span class="w-3 h-3 rounded bg-sp-green/25"></span>
+                    <span class="w-3 h-3 rounded bg-sp-green/60"></span>
+                    <span class="w-3 h-3 rounded bg-sp-green"></span>
                     <span>많음</span>
                 </div>
             </div>
@@ -460,7 +679,7 @@
             <!-- 발견 메인 4분할 탭 (모바일 가로 스크롤 없이 한눈에 표시) -->
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <div class="grid grid-cols-4 gap-1.5 flex-1">
-                    <button data-group="recs_group" class="discover-group-btn py-2 px-2 rounded-full text-[11px] sm:text-xs font-extrabold transition text-center bg-sp-green text-black shadow truncate">✨ 추천</button>
+                    <button data-group="recs_group" class="discover-group-btn py-2 px-2 rounded-full text-[11px] sm:text-xs font-extrabold transition text-center bg-sp-green text-sp-fg shadow truncate">✨ 추천</button>
                     <button data-group="live_chart" class="discover-group-btn py-2 px-2 rounded-full text-[11px] sm:text-xs font-bold transition text-center bg-sp-tile text-white hover:bg-sp-hover truncate">🔥 차트</button>
                     <button data-group="archive" class="discover-group-btn py-2 px-2 rounded-full text-[11px] sm:text-xs font-bold transition text-center bg-sp-tile text-white hover:bg-sp-hover truncate">📈 아카이브</button>
                     <button data-group="bookmarks" class="discover-group-btn py-2 px-2 rounded-full text-[11px] sm:text-xs font-bold transition text-center bg-sp-tile text-white hover:bg-sp-hover truncate">⭐ 찜 <span id="bookmark-count-pill" class="text-[10px] opacity-80">0</span></button>
@@ -474,7 +693,7 @@
             <!-- 2-A. 추천·신곡 레이더 통합 패널 -->
             <div id="discover-group-recs_group" class="space-y-4">
                 <div class="grid grid-cols-2 gap-1.5 bg-sp-elevated p-1 rounded-full border border-white/5">
-                    <button data-sub="recs" class="recs-toggle-btn py-2 rounded-xl text-xs font-extrabold bg-sp-green text-black transition">✨ 맞춤 추천</button>
+                    <button data-sub="recs" class="recs-toggle-btn py-2 rounded-xl text-xs font-extrabold bg-sp-green text-sp-fg transition">✨ 맞춤 추천</button>
                     <button data-sub="radar" class="recs-toggle-btn py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition">📡 신곡 레이더</button>
                 </div>
 
@@ -640,7 +859,7 @@
                     <input id="compat-friend-input" type="text" required placeholder="친구 ListenBrainz 아이디 (대소문자 구분)"
                         class="flex-1 bg-lb-bg border border-lb-border focus:border-lb-purple rounded-2xl px-4 py-2.5 text-xs sm:text-sm text-white placeholder-slate-500 outline-none transition">
                     <button id="btn-run-compat" type="submit"
-                        class="px-5 py-2.5 rounded-2xl bg-sp-green hover:bg-sp-greenBright text-black text-xs font-extrabold shadow-lg active:scale-95 transition shrink-0">
+                        class="px-5 py-2.5 rounded-2xl bg-sp-green hover:bg-sp-greenBright text-sp-fg text-xs font-extrabold shadow-lg active:scale-95 transition shrink-0">
                         궁합 분석하기
                     </button>
                 </form>
@@ -710,7 +929,7 @@
                     </div>
 
                     <div class="grid grid-cols-2 gap-2.5">
-                        <button id="btn-download-recap" class="py-3 rounded-2xl bg-sp-green hover:bg-sp-greenBright text-black text-xs font-extrabold shadow-lg active:scale-95 transition">
+                        <button id="btn-download-recap" class="py-3 rounded-2xl bg-sp-green hover:bg-sp-greenBright text-sp-fg text-xs font-extrabold shadow-lg active:scale-95 transition">
                             💾 PNG 이미지 저장
                         </button>
                         <button id="btn-copy-recap-text" class="py-3 rounded-2xl bg-lb-elevated hover:bg-lb-border border border-lb-border text-white text-xs font-extrabold active:scale-95 transition">
@@ -752,7 +971,7 @@
          Spotify 스타일 하단 플로팅 미니 플레이어 바 (전 탭 고정)
          ========================================================= -->
     <div id="mini-player-bar" class="fixed bottom-[calc(4.1rem+env(safe-area-inset-bottom))] md:bottom-4 inset-x-2.5 md:left-auto md:right-6 md:w-96 z-40">
-        <div class="rounded-xl bg-[#202020]/95 backdrop-blur-xl border border-white/10 px-3 py-2 shadow-2xl flex items-center justify-between gap-3">
+        <div class="rounded-xl mini-surface backdrop-blur-xl border border-lb-border px-3 py-2 shadow-2xl flex items-center justify-between gap-3">
             <div class="flex items-center gap-2.5 min-w-0 flex-1">
                 <div class="relative w-10 h-10 rounded-lg overflow-hidden bg-sp-tile shrink-0 flex items-center justify-center border border-white/10">
                     <span id="mini-art-fallback" class="text-sm font-black text-sp-green">♪</span>
@@ -771,7 +990,7 @@
                 </div>
             </div>
             <a id="mini-ytm-btn" href="https://music.youtube.com" target="_blank" rel="noopener noreferrer" title="YT Music / 모르페에서 열기"
-               class="w-9 h-9 rounded-full bg-sp-green hover:bg-sp-greenBright text-black flex items-center justify-center shrink-0 shadow-lg active:scale-95 transition">
+               class="w-9 h-9 rounded-full bg-sp-green hover:bg-sp-greenBright text-sp-fg flex items-center justify-center shrink-0 shadow-lg active:scale-95 transition">
                 <svg class="w-4 h-4 translate-x-[1px]" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
             </a>
         </div>
@@ -780,7 +999,7 @@
     <!-- =========================================================
          모바일 전용 하단 고정 네비게이션 바 (5탭)
          ========================================================= -->
-    <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-black/95 backdrop-blur-xl border-t border-white/10 px-1.5 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 mobile-nav-surface backdrop-blur-xl border-t border-lb-border px-1.5 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
         <div class="grid grid-cols-5 gap-1 max-w-md mx-auto">
             <button data-tab="home" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-lb-orange transition">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -834,7 +1053,7 @@
             <form id="onboarding-form" class="space-y-3">
                 <input id="onboarding-username" type="text" required placeholder="ListenBrainz 아이디 입력 (대소문자 구분)"
                     class="w-full bg-lb-bg border border-lb-border focus:border-lb-purple rounded-2xl px-4 py-3.5 text-sm text-white placeholder-slate-500 outline-none transition">
-                <button type="submit" class="w-full py-3.5 rounded-2xl bg-sp-green hover:bg-sp-greenBright text-black text-sm font-extrabold shadow-lg active:scale-95 transition">
+                <button type="submit" class="w-full py-3.5 rounded-2xl bg-sp-green hover:bg-sp-greenBright text-sp-fg text-sm font-extrabold shadow-lg active:scale-95 transition">
                     내 계정 연동하고 시작하기
                 </button>
             </form>
@@ -901,7 +1120,7 @@
                     <button type="button" id="btn-clear-cache" class="px-4 py-3 rounded-2xl bg-lb-elevated hover:bg-lb-border text-xs font-bold text-slate-300 transition">
                         캐시 초기화
                     </button>
-                    <button type="submit" class="flex-1 py-3 rounded-2xl bg-sp-green hover:bg-sp-greenBright text-black text-xs font-extrabold shadow-lg active:scale-95 transition">
+                    <button type="submit" class="flex-1 py-3 rounded-2xl bg-sp-green hover:bg-sp-greenBright text-sp-fg text-xs font-extrabold shadow-lg active:scale-95 transition">
                         설정 저장 및 적용
                     </button>
                 </div>
@@ -927,7 +1146,7 @@
 
             <div class="grid grid-cols-2 gap-2">
                 <a id="detail-ytm-link" href="#" target="_blank" rel="noopener noreferrer"
-                   class="py-3 rounded-2xl bg-sp-green hover:bg-sp-greenBright text-black text-xs font-extrabold text-center transition">
+                   class="py-3 rounded-2xl bg-sp-green hover:bg-sp-greenBright text-sp-fg text-xs font-extrabold text-center transition">
                     ▶ 모르페 / YTM
                 </a>
                 <button id="detail-filter-btn"
@@ -967,6 +1186,8 @@
             autoRefresh: true,
             fetchArtwork: true,
             ytmPackage: '',
+            themeMode: 'system', // 'system' | 'dark' | 'light'
+            uiSkin: 'spotify',   // 'spotify' | 'apple' | 'ytm'
         };
 
         const settings = Object.assign({}, DEFAULT_SETTINGS, safeStorage.get('lbkr_settings_v2', {}));
@@ -1013,6 +1234,56 @@
             },
             computed: null,
         };
+
+        const systemDarkMql = window.matchMedia('(prefers-color-scheme: dark)');
+
+        function getResolvedMode() {
+            if (settings.themeMode === 'light') return 'light';
+            if (settings.themeMode === 'dark') return 'dark';
+            return systemDarkMql.matches ? 'dark' : 'light';
+        }
+
+        function applyThemeAndSkin() {
+            const mode = getResolvedMode();
+            const skin = ['spotify', 'apple', 'ytm'].includes(settings.uiSkin) ? settings.uiSkin : 'spotify';
+            const root = document.documentElement;
+            root.dataset.mode = mode;
+            root.dataset.skin = skin;
+            root.classList.toggle('dark', mode === 'dark');
+
+            const metaColors = {
+                spotify: { dark: '#000000', light: '#f3f6f4' },
+                apple: { dark: '#0b0b0f', light: '#f5f5f7' },
+                ytm: { dark: '#030303', light: '#ffffff' },
+            };
+            const metaEl = document.querySelector('meta[name="theme-color"]');
+            if (metaEl) metaEl.setAttribute('content', metaColors[skin][mode]);
+
+            // 팝오버 버튼 활성 상태 갱신
+            document.querySelectorAll('.theme-mode-btn').forEach(btn => {
+                const active = btn.dataset.themeMode === settings.themeMode;
+                btn.className = active
+                    ? 'theme-mode-btn py-1.5 rounded-lg text-[11px] font-extrabold bg-sp-green text-sp-fg shadow transition'
+                    : 'theme-mode-btn py-1.5 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white transition';
+            });
+
+            document.querySelectorAll('.ui-skin-btn').forEach(btn => {
+                const active = btn.dataset.uiSkin === skin;
+                btn.className = active
+                    ? 'ui-skin-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-extrabold bg-sp-tile text-white border border-sp-green/50 transition'
+                    : 'ui-skin-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold text-slate-400 hover:bg-sp-tile/60 hover:text-white border border-transparent transition';
+                const chk = btn.querySelector('.skin-check');
+                if (chk) chk.textContent = active ? '✓' : '';
+            });
+
+            if (state.computed && state.activeTab === 'studio') {
+                renderRecapCanvas(state.computed);
+            }
+        }
+
+        systemDarkMql.addEventListener('change', () => {
+            if (settings.themeMode === 'system') applyThemeAndSkin();
+        });
 
         function getActiveUsername() {
             return state.sharedUser || settings.username || '';
@@ -1793,7 +2064,7 @@
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
                             ${buildBookmarkBtnHTML(item)}
-                            <span class="w-8 h-8 rounded-xl bg-sp-green/15 group-hover:bg-sp-green text-sp-green group-hover:text-black flex items-center justify-center transition" title="모르페 / YT Music에서 열기">
+                            <span class="w-8 h-8 rounded-xl bg-sp-green/15 group-hover:bg-sp-green text-sp-green group-hover:text-sp-fg flex items-center justify-center transition" title="모르페 / YT Music에서 열기">
                                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
                             </span>
                         </div>
@@ -1843,7 +2114,7 @@
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
                             ${buildBookmarkBtnHTML(item)}
-                            <span class="w-8 h-8 rounded-xl bg-sp-green/15 group-hover:bg-sp-green text-sp-green group-hover:text-black flex items-center justify-center transition">
+                            <span class="w-8 h-8 rounded-xl bg-sp-green/15 group-hover:bg-sp-green text-sp-green group-hover:text-sp-fg flex items-center justify-center transition">
                                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
                             </span>
                         </div>
@@ -1876,7 +2147,7 @@
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
                             ${buildBookmarkBtnHTML(item)}
-                            <span class="w-8 h-8 rounded-xl bg-sp-green/15 group-hover:bg-sp-green text-sp-green group-hover:text-black flex items-center justify-center transition">
+                            <span class="w-8 h-8 rounded-xl bg-sp-green/15 group-hover:bg-sp-green text-sp-green group-hover:text-sp-fg flex items-center justify-center transition">
                                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
                             </span>
                         </div>
@@ -1983,7 +2254,7 @@
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
                             ${buildBookmarkBtnHTML(item)}
-                            <span class="px-2.5 py-1.5 rounded-xl bg-sp-tile group-hover:bg-sp-green text-white group-hover:text-black text-[11px] font-bold shrink-0 transition">
+                            <span class="px-2.5 py-1.5 rounded-xl bg-sp-tile group-hover:bg-sp-green text-white group-hover:text-sp-fg text-[11px] font-bold shrink-0 transition">
                                 ▶ 재생
                             </span>
                         </div>
@@ -2071,7 +2342,7 @@
                                 <span>📂 ${y}년</span>
                                 <span class="text-[10px] font-semibold text-slate-500">(${monthsForYear.length}개월)</span>
                             </button>
-                            <button type="button" data-tree-year="${y}" class="tree-year-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${isYearSelected ? 'bg-sp-green text-black font-extrabold' : 'bg-sp-tile text-slate-200 hover:text-white'}">
+                            <button type="button" data-tree-year="${y}" class="tree-year-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${isYearSelected ? 'bg-sp-green text-sp-fg font-extrabold' : 'bg-sp-tile text-slate-200 hover:text-white'}">
                                 연간 전체
                             </button>
                         </div>
@@ -2183,7 +2454,7 @@
                                     </div>
                                     <div class="flex items-center gap-1.5 shrink-0">
                                         ${buildBookmarkBtnHTML({ track: it.track, artist: it.artist, genre: '', artworkUrl: null })}
-                                        <span class="px-2.5 py-1.5 rounded-xl bg-sp-tile group-hover:bg-sp-green text-white group-hover:text-black text-[11px] font-bold shrink-0 transition">▶ 재생</span>
+                                        <span class="px-2.5 py-1.5 rounded-xl bg-sp-tile group-hover:bg-sp-green text-white group-hover:text-sp-fg text-[11px] font-bold shrink-0 transition">▶ 재생</span>
                                     </div>
                                 </a>
                             `;
@@ -2222,7 +2493,7 @@
                                 </div>
                                 <div class="flex items-center gap-1.5 shrink-0">
                                     ${buildBookmarkBtnHTML({ track: it.track, artist: it.artist, genre: '', artworkUrl: null })}
-                                    <span class="w-8 h-8 rounded-xl bg-sp-green/15 group-hover:bg-sp-green text-sp-green group-hover:text-black flex items-center justify-center transition">
+                                    <span class="w-8 h-8 rounded-xl bg-sp-green/15 group-hover:bg-sp-green text-sp-green group-hover:text-sp-fg flex items-center justify-center transition">
                                         <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
                                     </span>
                                 </div>
@@ -2292,7 +2563,7 @@
                                 </div>
                                 <div class="flex items-center gap-1.5 shrink-0">
                                     ${buildBookmarkBtnHTML({ track: it.track, artist: it.artist, genre: '', artworkUrl: null })}
-                                    <span class="px-2.5 py-1.5 rounded-xl bg-sp-tile group-hover:bg-sp-green text-white group-hover:text-black text-[11px] font-bold shrink-0 transition">▶ 재생</span>
+                                    <span class="px-2.5 py-1.5 rounded-xl bg-sp-tile group-hover:bg-sp-green text-white group-hover:text-sp-fg text-[11px] font-bold shrink-0 transition">▶ 재생</span>
                                 </div>
                             </a>
                         `;
@@ -2308,7 +2579,7 @@
             document.querySelectorAll('.discover-group-btn').forEach(btn => {
                 const active = btn.dataset.group === group;
                 btn.className = active
-                    ? 'discover-group-btn py-2 px-2 rounded-full text-[11px] sm:text-xs font-extrabold transition text-center bg-sp-green text-black shadow truncate'
+                    ? 'discover-group-btn py-2 px-2 rounded-full text-[11px] sm:text-xs font-extrabold transition text-center bg-sp-green text-sp-fg shadow truncate'
                     : 'discover-group-btn py-2 px-2 rounded-full text-[11px] sm:text-xs font-bold transition text-center bg-sp-tile text-white hover:bg-sp-hover truncate';
             });
         }
@@ -2323,7 +2594,7 @@
                 document.querySelectorAll('.recs-toggle-btn').forEach(btn => {
                     const active = btn.dataset.sub === sub;
                     btn.className = active
-                        ? 'recs-toggle-btn py-2 rounded-xl text-xs font-extrabold bg-sp-green text-black transition'
+                        ? 'recs-toggle-btn py-2 rounded-xl text-xs font-extrabold bg-sp-green text-sp-fg transition'
                         : 'recs-toggle-btn py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition';
                 });
                 if (sub === 'recs') loadRecommendations(false);
@@ -2410,7 +2681,7 @@
                             <p class="text-xs font-bold text-slate-400">@${escapeHTML(getActiveUsername())} × @${escapeHTML(friendName)}</p>
                             <p class="text-sm font-extrabold text-white mt-0.5">${verdict}</p>
                         </div>
-                        <div class="px-3.5 py-2 rounded-2xl bg-sp-green hover:bg-sp-greenBright text-black text-lg font-black">
+                        <div class="px-3.5 py-2 rounded-2xl bg-sp-green hover:bg-sp-greenBright text-sp-fg text-lg font-black">
                             ${score}%
                         </div>
                     </div>
@@ -2885,12 +3156,12 @@
 
                 grid.innerHTML = cards.map(card => `
                     <a href="${escapeHTML(card.url)}" target="_blank" rel="noopener noreferrer"
-                       class="group flex items-center gap-2.5 rounded-lg bg-[#242424] hover:bg-[#303030] overflow-hidden pr-2.5 transition active:scale-[0.98] shadow-md">
+                       class="group flex items-center gap-2.5 rounded-lg bg-sp-tile hover:bg-sp-hover border border-lb-border/60 overflow-hidden pr-2.5 transition active:scale-[0.98] shadow-sm">
                         <div class="w-12 h-12 shrink-0 bg-gradient-to-br ${card.bg} flex items-center justify-center text-lg shadow-inner">
                             ${escapeHTML(card.emoji)}
                         </div>
                         <span class="text-[11px] sm:text-xs font-extrabold text-white leading-tight line-clamp-2 flex-1">${escapeHTML(card.title)}</span>
-                        <span class="w-7 h-7 rounded-full bg-sp-green text-black hidden sm:flex items-center justify-center opacity-0 group-hover:opacity-100 translate-y-1 group-hover:translate-y-0 transition shadow-lg shrink-0">
+                        <span class="w-7 h-7 rounded-full bg-sp-green text-sp-fg hidden sm:flex items-center justify-center opacity-0 group-hover:opacity-100 translate-y-1 group-hover:translate-y-0 transition shadow-lg shrink-0">
                             <svg class="w-3.5 h-3.5 translate-x-[1px]" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
                         </span>
                     </a>
@@ -3023,7 +3294,7 @@
                            class="group w-28 shrink-0 space-y-1.5 focus:outline-none">
                             <div class="relative w-28 h-28 rounded-2xl overflow-hidden border border-white/10 shadow-md group-hover:scale-[1.03] transition">
                                 ${buildArtworkThumbHTML(item.artist, item.track, item.caaReleaseMbid, item.caaId, 'w-full h-full rounded-none border-0')}
-                                <span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded-md bg-black/75 text-[10px] font-extrabold text-white backdrop-blur-sm">${item.count}회</span>
+                                <span class="keep-white absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded-md bg-black/75 text-[10px] font-extrabold text-white backdrop-blur-sm">${item.count}회</span>
                             </div>
                             <p class="text-xs font-bold text-white truncate group-hover:text-lb-orange transition">${escapeHTML(item.track)}</p>
                             <p class="text-[10px] text-slate-400 truncate">${escapeHTML(item.artist)}</p>
@@ -3084,9 +3355,9 @@
                 let colorCls = 'bg-lb-elevated/80 border-lb-border text-slate-500';
                 if (cell.count > 0) {
                     const ratio = cell.count / maxVal;
-                    if (ratio >= 0.75) colorCls = 'bg-[#1DB954] border-[#1ed760] text-black shadow-md shadow-[#1DB954]/25';
-                    else if (ratio >= 0.45) colorCls = 'bg-[#1DB954]/60 border-[#1DB954]/50 text-white';
-                    else colorCls = 'bg-[#1DB954]/25 border-[#1DB954]/30 text-[#1ed760]';
+                    if (ratio >= 0.75) colorCls = 'bg-sp-green border-sp-greenBright text-sp-fg shadow-md shadow-sp-green/25';
+                    else if (ratio >= 0.45) colorCls = 'bg-sp-green/60 border-sp-green/50 keep-white text-white';
+                    else colorCls = 'bg-sp-green/25 border-sp-green/30 text-sp-greenBright';
                 }
 
                 const btn = document.createElement('button');
@@ -3172,7 +3443,7 @@
 
             return `
                 <div class="relative ${sizeCls} overflow-hidden shrink-0 border border-white/10" style="background: linear-gradient(135deg, ${c1}, ${c2});">
-                    <div class="${cached ? 'hidden' : ''} w-full h-full flex items-center justify-center font-black text-white/90 text-sm select-none">${initial}</div>
+                    <div class="${cached ? 'hidden' : ''} w-full h-full flex items-center justify-center keep-white font-black text-white/95 text-sm select-none">${initial}</div>
                     <img data-art-key="${escapeHTML(artKey)}" src="${cached ? escapeHTML(cached) : ''}" alt="" loading="lazy"
                          class="${cached ? '' : 'hidden'} w-full h-full object-cover"
                          onerror="this.classList.add('hidden'); this.previousElementSibling.classList.remove('hidden');">
@@ -3429,40 +3700,47 @@
             const W = canvas.width;
             const H = canvas.height;
 
+            const skinPalettes = {
+                spotify: { c0: '#0c2918', c1: '#121212', c2: '#07140d', accent: '#1DB954', bright: '#1ed760', rgb: '29, 185, 84' },
+                apple:   { c0: '#2d0c14', c1: '#13131a', c2: '#1a0b12', accent: '#FA243C', bright: '#ff4d62', rgb: '250, 36, 60' },
+                ytm:     { c0: '#2b090f', c1: '#0f0f0f', c2: '#14080a', accent: '#FF0033', bright: '#ff4d6d', rgb: '255, 0, 51' },
+            };
+            const pal = skinPalettes[settings.uiSkin] || skinPalettes.spotify;
+
             const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-            bgGrad.addColorStop(0, '#0c2918');
-            bgGrad.addColorStop(0.5, '#121212');
-            bgGrad.addColorStop(1, '#07140d');
+            bgGrad.addColorStop(0, pal.c0);
+            bgGrad.addColorStop(0.5, pal.c1);
+            bgGrad.addColorStop(1, pal.c2);
             ctx.fillStyle = bgGrad;
             ctx.fillRect(0, 0, W, H);
 
             const glow1 = ctx.createRadialGradient(140, 140, 10, 140, 140, 320);
-            glow1.addColorStop(0, 'rgba(29, 185, 84, 0.32)');
-            glow1.addColorStop(1, 'rgba(29, 185, 84, 0)');
+            glow1.addColorStop(0, `rgba(${pal.rgb}, 0.32)`);
+            glow1.addColorStop(1, `rgba(${pal.rgb}, 0)`);
             ctx.fillStyle = glow1;
             ctx.fillRect(0, 0, W, H);
 
             const glow2 = ctx.createRadialGradient(W - 120, H - 160, 10, W - 120, H - 160, 340);
-            glow2.addColorStop(0, 'rgba(30, 215, 96, 0.22)');
-            glow2.addColorStop(1, 'rgba(30, 215, 96, 0)');
+            glow2.addColorStop(0, `rgba(${pal.rgb}, 0.22)`);
+            glow2.addColorStop(1, `rgba(${pal.rgb}, 0)`);
             ctx.fillStyle = glow2;
             ctx.fillRect(0, 0, W, H);
 
             drawRoundedRect(ctx, 64, 68, 250, 46, 23);
-            ctx.fillStyle = 'rgba(29, 185, 84, 0.2)';
+            ctx.fillStyle = `rgba(${pal.rgb}, 0.2)`;
             ctx.fill();
-            ctx.strokeStyle = 'rgba(29, 185, 84, 0.6)';
+            ctx.strokeStyle = `rgba(${pal.rgb}, 0.6)`;
             ctx.lineWidth = 2;
             ctx.stroke();
 
-            ctx.fillStyle = '#1ed760';
+            ctx.fillStyle = pal.bright;
             ctx.font = '800 21px "Noto Sans KR", Inter, sans-serif';
             ctx.fillText('LISTENBRAINZ RECAP', 88, 98);
 
             ctx.fillStyle = '#ffffff';
             ctx.font = '900 50px "Noto Sans KR", Inter, sans-serif';
             ctx.fillText(truncateCanvasText(ctx, `${data.username || '나'}의`, W - 128), 64, 190);
-            ctx.fillStyle = '#1DB954';
+            ctx.fillStyle = pal.accent;
             ctx.fillText(`${PERIOD_LABELS[state.period]} 음악 결산`, 64, 255);
 
             const drawStatBox = (x, y, w, h, label, value, accent) => {
@@ -3723,7 +4001,7 @@
             document.querySelectorAll('.nav-tab-btn').forEach(btn => {
                 const active = btn.dataset.tab === tabName;
                 btn.className = active
-                    ? 'nav-tab-btn px-4 py-1.5 rounded-full text-xs font-extrabold transition bg-sp-green text-black shadow'
+                    ? 'nav-tab-btn px-4 py-1.5 rounded-full text-xs font-extrabold transition bg-sp-green text-sp-fg shadow'
                     : 'nav-tab-btn px-4 py-1.5 rounded-full text-xs font-bold transition text-sp-subdued hover:text-white';
             });
 
@@ -3818,6 +4096,33 @@
         }
 
         function init() {
+            applyThemeAndSkin();
+
+            // 테마·UI 스타일 팝오버 토글
+            const themeBtn = document.getElementById('btn-open-theme');
+            const themePopover = document.getElementById('theme-popover');
+            themeBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                themePopover.classList.toggle('hidden');
+            });
+            themePopover.addEventListener('click', (e) => e.stopPropagation());
+            document.addEventListener('click', () => themePopover.classList.add('hidden'));
+
+            document.querySelectorAll('.theme-mode-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    settings.themeMode = btn.dataset.themeMode;
+                    safeStorage.set('lbkr_settings_v2', settings);
+                    applyThemeAndSkin();
+                });
+            });
+            document.querySelectorAll('.ui-skin-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    settings.uiSkin = btn.dataset.uiSkin;
+                    safeStorage.set('lbkr_settings_v2', settings);
+                    applyThemeAndSkin();
+                });
+            });
+
             document.querySelectorAll('.nav-tab-btn, .mobile-nav-btn').forEach(btn => {
                 btn.addEventListener('click', () => switchTab(btn.dataset.tab));
             });
@@ -3936,7 +4241,7 @@
                     document.querySelectorAll('.period-btn').forEach(b => {
                         b.className = 'period-btn px-4 py-1.5 rounded-full text-xs font-bold transition shrink-0 bg-sp-tile text-white hover:bg-sp-hover';
                     });
-                    btn.className = 'period-btn px-4 py-1.5 rounded-full text-xs font-extrabold transition shrink-0 bg-sp-green text-black shadow';
+                    btn.className = 'period-btn px-4 py-1.5 rounded-full text-xs font-extrabold transition shrink-0 bg-sp-green text-sp-fg shadow';
 
                     const activeUser = getActiveUsername();
                     if (activeUser && !state.liveData.officialStats[state.period]) {
