@@ -20,51 +20,6 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
-    <!-- =========================================================
-         풀스크린 유튜브 뮤직 스타일 리캡 스토리 뷰어 모달
-         ========================================================= -->
-    <div id="recap-story-modal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-black/95 backdrop-blur-md">
-        <div class="relative w-full h-full sm:h-[92vh] sm:max-w-[430px] sm:rounded-[32px] overflow-hidden flex flex-col bg-black shadow-2xl border border-white/10">
-            <!-- 상단 진행 바 + 헤더 -->
-            <div class="absolute top-0 inset-x-0 z-20 px-3 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-2 bg-gradient-to-b from-black/50 to-transparent">
-                <div id="story-progress-bars" class="flex items-center gap-1 mb-2.5"></div>
-                <div class="flex items-center justify-between px-1">
-                    <div class="flex items-center gap-2">
-                        <span class="keep-white px-2.5 py-0.5 rounded-full bg-black/60 text-white text-[11px] font-black tracking-tight">▶ Music Recap</span>
-                        <span id="story-period-badge" class="keep-white text-xs font-extrabold text-white drop-shadow">2026년</span>
-                    </div>
-                    <button id="btn-close-story" type="button"
-                        class="keep-white w-8 h-8 rounded-full bg-black/55 hover:bg-black/80 text-white flex items-center justify-center text-sm font-bold transition">✕</button>
-                </div>
-            </div>
-
-            <!-- 슬라이드 본문 (좌우 탭 & 스와이프 지원) -->
-            <div id="story-stage" class="relative flex-1 w-full overflow-hidden select-none cursor-pointer">
-                <!-- JS renderStorySlide() -->
-            </div>
-
-            <!-- 하단 액션 바 (PNG 저장 / 공유 / 이전·다음) -->
-            <div class="relative z-20 bg-black px-4 pt-3 pb-[calc(0.9rem+env(safe-area-inset-bottom))] flex items-center gap-2.5 border-t border-white/10">
-                <button id="btn-story-save-png" type="button" title="리캡 요약 PNG 저장"
-                    class="keep-white w-11 h-11 rounded-full border border-white/25 hover:bg-white/10 text-white flex items-center justify-center shrink-0 transition active:scale-95">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/>
-                    </svg>
-                </button>
-                <button id="btn-story-share" type="button"
-                    class="keep-white flex-1 h-11 rounded-full border border-white/25 hover:bg-white/10 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition active:scale-95">
-                    <span>↗</span>
-                    <span>공유하기</span>
-                </button>
-                <button id="btn-story-prev" type="button"
-                    class="keep-white w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 text-white text-sm font-black shrink-0 transition active:scale-95">‹</button>
-                <button id="btn-story-next" type="button"
-                    class="keep-white w-11 h-11 rounded-full bg-white/20 hover:bg-white/30 text-white text-sm font-black shrink-0 transition active:scale-95">›</button>
-            </div>
-        </div>
-        <canvas id="story-export-canvas" width="900" height="1600" class="hidden"></canvas>
-    </div>
-
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -223,7 +178,8 @@
             }
         }
         .sp-ambient-top {
-            background: radial-gradient(ellipse 90% 45% at 20% 0%, var(--ambient-rgba) 0%, transparent 70%);
+            background: radial-gradient(ellipse 90% 48% at 22% 0%, var(--dynamic-ambient, var(--ambient-rgba)) 0%, transparent 72%);
+            transition: background 0.8s ease;
         }
         .hero-surface {
             background: var(--hero-bg);
@@ -361,15 +317,31 @@
             border: 2px solid #111111;
             box-shadow: 0 6px 0 rgba(17,17,17,0.18);
         }
+        @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+        .skeleton-box {
+            background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.11) 50%, rgba(255,255,255,0.04) 75%);
+            background-size: 200% 100%; animation: shimmer 1.35s ease-in-out infinite;
+        }
+        html[data-mode="light"] .skeleton-box {
+            background: linear-gradient(90deg, rgba(15,23,42,0.05) 25%, rgba(15,23,42,0.12) 50%, rgba(15,23,42,0.05) 75%);
+            background-size: 200% 100%;
+        }
+        .story-pattern-dots { background-image: radial-gradient(rgba(255,255,255,0.28) 1.5px, transparent 1.5px); background-size: 22px 22px; }
+        .story-pattern-grid { background-image: linear-gradient(rgba(255,255,255,0.15) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.15) 1px, transparent 1px); background-size: 28px 28px; }
+        .story-pattern-diag { background-image: repeating-linear-gradient(-45deg, rgba(255,255,255,0.11) 0, rgba(255,255,255,0.11) 2px, transparent 2px, transparent 14px); }
+        .story-pattern-rings { background-image: radial-gradient(circle at 80% 18%, rgba(255,255,255,0.22) 0, rgba(255,255,255,0.22) 2px, transparent 2px), radial-gradient(circle at 20% 82%, rgba(255,255,255,0.18) 0, rgba(255,255,255,0.18) 3px, transparent 3px); background-size: 44px 44px; }
+        @keyframes storyProgressFill { from { width: 0%; } to { width: 100%; } }
+        .story-bar-active { animation: storyProgressFill 6s linear forwards; }
+        .story-bar-paused { animation-play-state: paused !important; }
     </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-lb-purple/40 selection:text-white overflow-x-hidden">
 
     <!-- Spotify 스타일 상단 앰비언트 그라데이션 -->
-    <div class="fixed inset-x-0 top-0 h-80 pointer-events-none -z-10 sp-ambient-top"></div>
+    <div id="ambient-backdrop" class="fixed inset-x-0 top-0 h-80 pointer-events-none -z-10 sp-ambient-top"></div>
 
     <!-- 커스텀 토스트 알림 컨테이너 -->
-    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[70] w-[92%] max-w-sm pointer-events-none flex flex-col gap-2 items-center"></div>
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[95] w-[92%] max-w-sm pointer-events-none flex flex-col gap-2 items-center"></div>
 
     <!-- 공유 프로필 열람 배너 (?user= 파라미터 접속 시 표시) -->
     <div id="shared-profile-banner" class="hidden bg-lb-purple/20 border-b border-lb-purple/40 px-4 py-2 text-center text-xs text-lb-lavender">
@@ -409,6 +381,7 @@
 
             <!-- 우측 빠른 액션 버튼 -->
             <div class="relative flex items-center gap-1.5 shrink-0">
+                <button id="btn-open-global-search" title="통합 검색 (내 기록 · 멜론 역대 · 한미일 차트)" class="w-9 h-9 rounded-xl bg-lb-card hover:bg-lb-elevated border border-lb-border flex items-center justify-center text-slate-200 transition active:scale-95"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg></button>
                 <button id="btn-open-theme" title="테마 & UI 스타일"
                     class="w-9 h-9 rounded-xl bg-lb-card hover:bg-lb-elevated border border-lb-border flex items-center justify-center text-slate-200 transition active:scale-95">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -496,13 +469,42 @@
         <section id="tab-home" class="tab-panel space-y-5">
 
             <!-- 1-0. Spotify 스타일 인사말 & 자동 재생목록 2열 퀵 플레이 그리드 -->
-            <div class="space-y-3">
+            <div data-widget="quickPlaylists" class="space-y-3">
                 <div class="flex items-center justify-between gap-2">
                     <h2 id="home-greeting" class="text-xl sm:text-2xl font-black tracking-tight text-white">좋은 저녁이에요</h2>
                     <span id="quick-playlists-badge" class="hidden text-[11px] font-bold text-sp-green">자동 동기화됨</span>
                 </div>
                 <div id="quick-playlists-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     <!-- ytm-playlists.json에서 자동 로드 -->
+                </div>
+            </div>
+
+            <!-- 1-0.5. 드라이브 랜덤 주크박스 -->
+            <div data-widget="jukebox" class="bg-lb-card border border-lb-border rounded-3xl p-4 sm:p-5 space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="space-y-0.5 min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h3 class="text-sm sm:text-base font-extrabold text-white">🚗 드라이브 랜덤 주크박스</h3>
+                            <span id="jukebox-pool-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sp-green/15 text-sp-green border border-sp-green/30">플리 불러오는 중...</span>
+                        </div>
+                        <p id="jukebox-last-picked" class="text-[11px] text-slate-400 truncate">버튼 한 번으로 운전할 때 들을 플레이리스트를 바로 켭니다</p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button id="btn-jukebox-toggle-opt" type="button" class="px-3 py-2.5 rounded-2xl bg-lb-bg hover:bg-lb-elevated border border-lb-border text-xs font-bold text-slate-300 transition active:scale-95">🎛️ 연도 설정</button>
+                        <button id="btn-jukebox-play" type="button" class="px-4 py-2.5 rounded-2xl bg-sp-green hover:bg-sp-greenBright text-sp-fg text-xs font-extrabold shadow-lg active:scale-95 transition flex items-center gap-1.5"><span>🎲</span><span>랜덤 플리 재생</span></button>
+                    </div>
+                </div>
+                <div id="jukebox-options-panel" class="hidden pt-3 border-t border-lb-border/70 flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="font-bold text-slate-400">멜론 연도 범위:</span>
+                        <select id="jukebox-min-year" class="bg-lb-bg border border-lb-border rounded-xl px-2.5 py-1.5 text-xs font-bold text-white outline-none"></select>
+                        <span class="text-slate-500">~</span>
+                        <select id="jukebox-max-year" class="bg-lb-bg border border-lb-border rounded-xl px-2.5 py-1.5 text-xs font-bold text-white outline-none"></select>
+                    </div>
+                    <div class="flex items-center gap-3 flex-wrap">
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-300 font-bold"><input id="jukebox-inc-daily" type="checkbox" class="w-3.5 h-3.5 accent-lb-purple rounded"><span>일간·맞춤 플리 포함</span></label>
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-300 font-bold"><input id="jukebox-inc-melon" type="checkbox" class="w-3.5 h-3.5 accent-lb-purple rounded"><span>멜론 연간 플리 포함</span></label>
+                    </div>
                 </div>
             </div>
 
@@ -516,7 +518,7 @@
                                     <div class="w-2 h-2 rounded-full bg-lb-bg"></div>
                                 </div>
                             </div>
-                            <img id="np-cover-img" alt="앨범 커버" class="hidden w-full h-full object-cover">
+                            <img id="np-cover-img" alt="앨범 커버" crossorigin="anonymous" class="hidden w-full h-full object-cover">
                         </div>
 
                         <div class="min-w-0 flex-1 space-y-1">
@@ -555,7 +557,7 @@
             </div>
 
             <!-- 1-2. 오늘의 청취 목표 + 연속 스트릭 + 취향 DNA 카드 -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
+            <div data-widget="goalStreak" class="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
                 <div class="bg-lb-card border border-lb-border rounded-3xl p-4 sm:p-5 flex items-center gap-4">
                     <div class="relative w-16 h-16 shrink-0">
                         <svg class="w-full h-full -rotate-90" viewBox="0 0 64 64">
@@ -606,7 +608,7 @@
             </div>
 
             <!-- 1-2.5. 신규: 누적 청취 마일스톤 진행 바 -->
-            <div class="bg-lb-card border border-lb-border rounded-3xl p-4 sm:p-5 space-y-2.5">
+            <div data-widget="milestone" class="bg-lb-card border border-lb-border rounded-3xl p-4 sm:p-5 space-y-2.5">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
                     <div class="flex items-center gap-2">
                         <span class="text-sm">🏁</span>
@@ -625,7 +627,7 @@
             </div>
 
             <!-- 1-3. Spotify 스타일: 요즘 꽂힌 곡 (On Repeat) & 잊고 있던 최애곡 -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div data-widget="shelves" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <!-- 요즘 꽂힌 곡 (최근 7일 집중 반복) -->
                 <div class="bg-lb-card border border-lb-border rounded-3xl p-5 space-y-3.5">
                     <div class="flex items-center justify-between">
@@ -650,7 +652,7 @@
             </div>
 
             <!-- 1-4. 핵심 요약 KPI 벤토 그리드 (지난주 대비 증감 배지 포함) -->
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div data-widget="kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                 <div class="bg-lb-card border border-lb-border rounded-3xl p-4 sm:p-5 space-y-2 hover:border-lb-purple/40 transition">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-semibold text-slate-400">기간 재생 곡수</span>
@@ -700,7 +702,7 @@
             </div>
 
             <!-- 1-5. 최근 28일 청취 잔디 히트맵 -->
-            <div class="bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
+            <div data-widget="heatmap" class="bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
                         <h3 class="text-base font-extrabold text-white flex items-center gap-2">🟩 최근 28일 청취 잔디</h3>
@@ -722,7 +724,7 @@
             </div>
 
             <!-- 1-6. 시간대 · 요일별 청취 리듬 차트 -->
-            <div class="bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
+            <div data-widget="rhythm" class="bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                         <h3 class="text-base font-extrabold text-white">📊 시간대 · 요일별 청취 리듬</h3>
@@ -1069,9 +1071,10 @@
                             <h3 class="text-base sm:text-lg font-extrabold text-white">🎨 결산 리포트 카드</h3>
                             <p class="text-xs text-slate-400 mt-0.5">카톡·SNS 공유용 고화질 PNG 이미지를 바로 저장합니다</p>
                         </div>
-                        <button id="btn-redraw-recap" class="px-3 py-1.5 rounded-xl bg-lb-elevated hover:bg-lb-border text-xs font-bold text-slate-200 transition active:scale-95">
-                            다시 그리기
-                        </button>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button id="btn-cycle-recap-bg" type="button" class="px-3 py-1.5 rounded-xl bg-sp-green/15 hover:bg-sp-green/25 border border-sp-green/35 text-xs font-extrabold text-sp-green transition active:scale-95">🎨 배경 변경</button>
+                            <button id="btn-redraw-recap" type="button" class="px-3 py-1.5 rounded-xl bg-lb-elevated hover:bg-lb-border text-xs font-bold text-slate-200 transition active:scale-95">다시 그리기</button>
+                        </div>
                     </div>
 
                     <div class="w-full max-w-[340px] mx-auto rounded-2xl overflow-hidden border border-white/10 shadow-2xl bg-lb-bg">
@@ -1248,6 +1251,20 @@
                     <p class="text-[10px] text-slate-500">안드로이드에서 브라우저로만 열릴 때 패키지명(예: com.google.android.apps.youtube.music)을 입력하면 앱을 직접 호출합니다.</p>
                 </div>
 
+                <div class="space-y-2 p-3.5 rounded-2xl bg-lb-bg border border-lb-border">
+                    <span class="text-xs font-extrabold text-white block">🧩 홈 화면 위젯 표시</span>
+                    <div class="grid grid-cols-2 gap-2 text-xs text-slate-300">
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" data-wkey="quickPlaylists" class="widget-toggle-chk w-4 h-4 accent-lb-purple rounded"> 퀵 플레이리스트</label>
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" data-wkey="jukebox" class="widget-toggle-chk w-4 h-4 accent-lb-purple rounded"> 랜덤 주크박스</label>
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" data-wkey="goalStreak" class="widget-toggle-chk w-4 h-4 accent-lb-purple rounded"> 목표·스트릭·DNA</label>
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" data-wkey="milestone" class="widget-toggle-chk w-4 h-4 accent-lb-purple rounded"> 마일스톤 바</label>
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" data-wkey="shelves" class="widget-toggle-chk w-4 h-4 accent-lb-purple rounded"> 꽂힌 곡·최애곡</label>
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" data-wkey="kpis" class="widget-toggle-chk w-4 h-4 accent-lb-purple rounded"> 요약 KPI 4종</label>
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" data-wkey="heatmap" class="widget-toggle-chk w-4 h-4 accent-lb-purple rounded"> 28일 잔디</label>
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" data-wkey="rhythm" class="widget-toggle-chk w-4 h-4 accent-lb-purple rounded"> 시간·요일 리듬</label>
+                    </div>
+                </div>
+
                 <!-- GitHub Actions 원격 실행 설정 (선택) -->
                 <div class="space-y-2 p-3.5 rounded-2xl bg-lb-bg border border-lb-border">
                     <div class="flex items-center justify-between">
@@ -1321,6 +1338,62 @@
         </div>
     </div>
 
+    <div id="recap-story-modal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-black/95 backdrop-blur-md">
+        <div class="relative w-full h-full sm:h-[92vh] sm:max-w-[430px] sm:rounded-[32px] overflow-hidden flex flex-col bg-black shadow-2xl border border-white/10">
+            <div class="absolute top-0 inset-x-0 z-20 px-3 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-2 bg-gradient-to-b from-black/50 to-transparent">
+                <div id="story-progress-bars" class="flex items-center gap-1 mb-2.5"></div>
+                <div class="flex items-center justify-between px-1">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="keep-white px-2.5 py-0.5 rounded-full bg-black/60 text-white text-[11px] font-black tracking-tight shrink-0">▶ Music Recap</span>
+                        <span id="story-period-badge" class="keep-white text-xs font-extrabold text-white drop-shadow truncate">2026년</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button id="btn-story-theme-next" type="button" title="배경 테마 바꾸기" class="keep-white w-8 h-8 rounded-full bg-black/55 hover:bg-black/80 text-white flex items-center justify-center text-xs font-bold transition">🎨</button>
+                        <button id="btn-story-pause" type="button" title="자동 넘김 일시정지/재생" class="keep-white w-8 h-8 rounded-full bg-black/55 hover:bg-black/80 text-white flex items-center justify-center text-xs font-bold transition">⏸</button>
+                        <button id="btn-close-story" type="button" class="keep-white w-8 h-8 rounded-full bg-black/55 hover:bg-black/80 text-white flex items-center justify-center text-sm font-bold transition">✕</button>
+                    </div>
+                </div>
+            </div>
+            <div id="story-stage" class="relative flex-1 w-full overflow-hidden select-none cursor-pointer"></div>
+            <div class="relative z-20 bg-black px-4 pt-3 pb-[calc(0.9rem+env(safe-area-inset-bottom))] flex items-center gap-2.5 border-t border-white/10">
+                <button id="btn-story-save-png" type="button" title="리캡 요약 PNG 저장" class="keep-white w-11 h-11 rounded-full border border-white/25 hover:bg-white/10 text-white flex items-center justify-center shrink-0 transition active:scale-95">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
+                </button>
+                <button id="btn-story-share" type="button" class="keep-white flex-1 h-11 rounded-full border border-white/25 hover:bg-white/10 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition active:scale-95"><span>↗</span><span>공유하기</span></button>
+                <button id="btn-story-prev" type="button" class="keep-white w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 text-white text-sm font-black shrink-0 transition active:scale-95">‹</button>
+                <button id="btn-story-next" type="button" class="keep-white w-11 h-11 rounded-full bg-white/20 hover:bg-white/30 text-white text-sm font-black shrink-0 transition active:scale-95">›</button>
+            </div>
+        </div>
+        <canvas id="story-export-canvas" width="900" height="1600" class="hidden"></canvas>
+    </div>
+
+    <div id="global-search-modal" class="fixed inset-0 z-[75] hidden items-start justify-center p-3 sm:p-6 pt-10 sm:pt-16 bg-black/80 backdrop-blur-md">
+        <div class="w-full max-w-2xl max-h-[84vh] flex flex-col rounded-3xl bg-lb-card border border-lb-border shadow-2xl overflow-hidden">
+            <div class="p-4 border-b border-lb-border flex items-center gap-2.5">
+                <svg class="w-5 h-5 text-sp-green shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                <input id="global-search-input" type="text" placeholder="가수나 곡명 검색 (내 기록 · 멜론 1964~2025 · 한미일 차트)..." class="flex-1 bg-transparent text-sm text-white placeholder-slate-500 outline-none">
+                <button id="btn-close-global-search" type="button" class="w-8 h-8 rounded-full bg-lb-elevated hover:bg-lb-border text-slate-300 text-xs font-bold flex items-center justify-center transition">✕</button>
+            </div>
+            <div id="global-search-results" class="flex-1 overflow-y-auto p-4 space-y-4">
+                <div class="py-10 text-center text-xs text-slate-500">가수 이름이나 곡 제목을 입력하면 내 기록·멜론 역대·실시간 차트를 한 번에 찾아줍니다.</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="artist-history-modal" class="fixed inset-0 z-[78] hidden items-end sm:items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm">
+        <div class="w-full max-w-lg max-h-[84vh] flex flex-col rounded-3xl bg-lb-card border border-lb-border shadow-2xl overflow-hidden">
+            <div class="p-5 border-b border-lb-border flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-sp-green/15 text-sp-green">🏅 멜론 역대 연간 업적</span>
+                    <h3 id="ah-artist-name" class="text-lg font-black text-white truncate mt-1">아티스트</h3>
+                </div>
+                <button id="btn-close-ah" type="button" class="w-8 h-8 rounded-full bg-lb-elevated hover:bg-lb-border text-slate-300 text-xs font-bold flex items-center justify-center shrink-0">✕</button>
+            </div>
+            <div id="ah-summary-grid" class="grid grid-cols-3 gap-2 p-4 pb-2"></div>
+            <div id="ah-entries-list" class="flex-1 overflow-y-auto px-4 pb-5 divide-y divide-lb-border/60"></div>
+        </div>
+    </div>
+
     <script>
         /**
          * ====================================================================
@@ -1343,6 +1416,10 @@
             }
         };
 
+        const DEFAULT_WIDGETS = {
+            quickPlaylists: true, jukebox: true, goalStreak: true, milestone: true,
+            shelves: true, kpis: true, heatmap: true, rhythm: true,
+        };
         const DEFAULT_SETTINGS = {
             username: '',
             dailyGoal: 15,
@@ -1351,11 +1428,19 @@
             ytmPackage: '',
             ghRepo: '',
             ghToken: '',
-            themeMode: 'system', // 'system' | 'dark' | 'light'
-            uiSkin: 'spotify',   // 'spotify' | 'apple' | 'ytm'
+            themeMode: 'system',
+            uiSkin: 'spotify',
+            jukeboxMinYear: 2000,
+            jukeboxMaxYear: 2025,
+            jukeboxIncDaily: true,
+            jukeboxIncMelon: true,
+            homeWidgets: { ...DEFAULT_WIDGETS },
+            recapBgIndex: 0,
         };
-
-        const settings = Object.assign({}, DEFAULT_SETTINGS, safeStorage.get('lbkr_settings_v2', {}));
+        const _savedSettings = safeStorage.get('lbkr_settings_v2', {});
+        const settings = Object.assign({}, DEFAULT_SETTINGS, _savedSettings, {
+            homeWidgets: Object.assign({}, DEFAULT_WIDGETS, _savedSettings.homeWidgets || {})
+        });
         let artworkCache = safeStorage.get('lbkr_art_cache_v1', {});
         let genreCache = safeStorage.get('lbkr_genre_cache_v1', {});
         let bookmarks = safeStorage.get('lbkr_bookmarks_v1', []);
@@ -1506,6 +1591,48 @@
         };
         const DAY_NAMES = ['월', '화', '수', '목', '금', '토', '일'];
         const MILESTONES = [50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000];
+
+        function applyHomeWidgetVisibility() {
+            const w = settings.homeWidgets || DEFAULT_WIDGETS;
+            document.querySelectorAll('[data-widget]').forEach(el => {
+                el.classList.toggle('hidden', w[el.dataset.widget] === false);
+            });
+        }
+
+        function buildSkeletonRows(count = 6) {
+            return Array.from({ length: count }).map(() => `
+                <div class="flex items-center gap-3 py-2.5">
+                    <div class="w-11 h-11 rounded-xl skeleton-box shrink-0"></div>
+                    <div class="flex-1 space-y-2">
+                        <div class="h-3.5 w-3/5 rounded-md skeleton-box"></div>
+                        <div class="h-2.5 w-2/5 rounded-md skeleton-box"></div>
+                    </div>
+                    <div class="w-14 h-7 rounded-xl skeleton-box shrink-0"></div>
+                </div>
+            `).join('');
+        }
+
+        function applyDynamicAmbientFromImage(imgEl) {
+            const backdrop = document.getElementById('ambient-backdrop');
+            if (!backdrop || !imgEl || !imgEl.complete || !imgEl.naturalWidth) return;
+            try {
+                const c = document.createElement('canvas');
+                c.width = 16; c.height = 16;
+                const ctx = c.getContext('2d');
+                ctx.drawImage(imgEl, 0, 0, 16, 16);
+                const data = ctx.getImageData(0, 0, 16, 16).data;
+                let r = 0, g = 0, b = 0, cnt = 0;
+                for (let i = 0; i < data.length; i += 4) {
+                    const br = (data[i] + data[i + 1] + data[i + 2]) / 3;
+                    if (br > 25 && br < 235) { r += data[i]; g += data[i + 1]; b += data[i + 2]; cnt++; }
+                }
+                if (cnt > 0) {
+                    r = Math.round(r / cnt); g = Math.round(g / cnt); b = Math.round(b / cnt);
+                    const alpha = getResolvedMode() === 'light' ? 0.22 : 0.34;
+                    backdrop.style.setProperty('--dynamic-ambient', `rgba(${r}, ${g}, ${b}, ${alpha})`);
+                }
+            } catch {}
+        }
 
         function escapeHTML(str) {
             return String(str || '')
@@ -2250,7 +2377,7 @@
             `).join('');
 
             if (state.discoverData.recsLoading) {
-                listEl.innerHTML = `<div class="col-span-full py-12 text-center text-xs text-slate-400">✨ 취향에 맞는 비슷한 음악을 찾는 중입니다...</div>`;
+                listEl.innerHTML = `<div class="col-span-full">${buildSkeletonRows(6)}</div>`;
                 return;
             }
 
@@ -2293,7 +2420,7 @@
             `).join('');
 
             if (state.discoverData.radarLoading) {
-                listEl.innerHTML = `<div class="col-span-full py-12 text-center text-xs text-slate-400">📡 최애 아티스트들의 최신 발매곡을 스캔 중입니다...</div>`;
+                listEl.innerHTML = `<div class="col-span-full">${buildSkeletonRows(6)}</div>`;
                 return;
             }
 
@@ -2420,7 +2547,7 @@
             const listEl = document.getElementById(`chart-list-${country}`);
             if (state.discoverData.chartsLoading[country]) {
                 const countryName = { kr: '한국', us: '미국', jp: '일본' }[country] || country;
-                listEl.innerHTML = `<div class="py-12 text-center text-xs text-slate-400">📡 ${countryName} TOP 100 차트를 불러오는 중입니다...</div>`;
+                listEl.innerHTML = buildSkeletonRows(8);
                 return;
             }
 
@@ -2608,7 +2735,7 @@
             treeBar.classList.toggle('hidden', archiveState.mode !== 'tree');
 
             if (archiveState.loading) {
-                contentEl.innerHTML = `<div class="py-12 text-center text-xs text-slate-400">📈 차트 아카이브 데이터를 불러오는 중입니다...</div>`;
+                contentEl.innerHTML = buildSkeletonRows(6);
                 return;
             }
             const data = archiveState.data;
@@ -3303,7 +3430,9 @@
                 const res = await fetch(`./ytm-playlists.json?t=${Date.now()}`);
                 if (!res.ok) throw new Error('no playlists');
                 const data = await res.json();
+                state.quickPlaylistsRaw = data || {};
                 const entries = Object.entries(data || {}).filter(([, url]) => typeof url === 'string' && url.startsWith('http'));
+                updateJukeboxBadge();
                 if (entries.length === 0) throw new Error('empty');
 
                 const activeUser = (getActiveUsername() || '').trim();
@@ -3423,10 +3552,12 @@
             const artKey = makeArtKey(np.artist, np.track);
             img.dataset.artKey = artKey;
             const cachedUrl = getCachedArtwork(np.artist, np.track, np.caaReleaseMbid, np.caaId);
+            img.onload = () => applyDynamicAmbientFromImage(img);
             if (cachedUrl) {
                 img.src = cachedUrl;
                 img.classList.remove('hidden');
                 vinyl.classList.add('hidden');
+                if (img.complete) applyDynamicAmbientFromImage(img);
             } else {
                 img.classList.add('hidden');
                 vinyl.classList.remove('hidden');
@@ -3929,12 +4060,16 @@
             const W = canvas.width;
             const H = canvas.height;
 
-            const skinPalettes = {
-                spotify: { c0: '#0c2918', c1: '#121212', c2: '#07140d', accent: '#1DB954', bright: '#1ed760', rgb: '29, 185, 84' },
-                apple:   { c0: '#2d0c14', c1: '#13131a', c2: '#1a0b12', accent: '#FA243C', bright: '#ff4d62', rgb: '250, 36, 60' },
-                ytm:     { c0: '#1c1c1c', c1: '#080808', c2: '#121212', accent: '#ffffff', bright: '#FF0033', rgb: '255, 0, 51' },
-            };
-            const pal = skinPalettes[settings.uiSkin] || skinPalettes.spotify;
+            const recapCardPalettes = [
+                { name: '에메랄드 나이트', c0: '#0b2b1a', c1: '#101414', c2: '#061a11', accent: '#1DB954', bright: '#34d399', rgb: '29, 185, 84' },
+                { name: '선셋 바이브',     c0: '#3b0d24', c1: '#1b1024', c2: '#2e140d', accent: '#fb7185', bright: '#fdba74', rgb: '251, 113, 133' },
+                { name: '코발트 웨이브',   c0: '#0c1f3d', c1: '#0f172a', c2: '#1e1b4b', accent: '#38bdf8', bright: '#a78bfa', rgb: '56, 189, 248' },
+                { name: '레트로 앰버',     c0: '#2e1d09', c1: '#171412', c2: '#29150b', accent: '#fbbf24', bright: '#fde047', rgb: '251, 191, 36' },
+                { name: '사이버 라일락',   c0: '#2b0f3f', c1: '#131020', c2: '#0b2239', accent: '#c084fc', bright: '#2dd4bf', rgb: '192, 132, 252' },
+                { name: '모노 누아르',     c0: '#1f1f23', c1: '#09090b', c2: '#18181b', accent: '#f4f4f5', bright: '#ff4d62', rgb: '255, 77, 98' },
+            ];
+            const palIdx = ((settings.recapBgIndex || 0) % recapCardPalettes.length + recapCardPalettes.length) % recapCardPalettes.length;
+            const pal = recapCardPalettes[palIdx];
 
             const bgGrad = ctx.createLinearGradient(0, 0, W, H);
             bgGrad.addColorStop(0, pal.c0);
@@ -3954,7 +4089,12 @@
             glow2.addColorStop(1, `rgba(${pal.rgb}, 0)`);
             ctx.fillStyle = glow2;
             ctx.fillRect(0, 0, W, H);
-
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.045)';
+            for (let py = 36; py < H; py += 44) {
+                for (let px = 36; px < W; px += 44) {
+                    ctx.beginPath(); ctx.arc(px, py, 2, 0, Math.PI * 2); ctx.fill();
+                }
+            }
             drawRoundedRect(ctx, 64, 68, 250, 46, 23);
             ctx.fillStyle = `rgba(${pal.rgb}, 0.2)`;
             ctx.fill();
@@ -4275,7 +4415,7 @@
 
             if (melonExplorerState.loading) {
                 badgeEl.textContent = '불러오는 중...';
-                listEl.innerHTML = `<div class="py-12 text-center text-xs text-slate-400">🍈 멜론 역대 연간 랭킹을 불러오는 중입니다...</div>`;
+                listEl.innerHTML = buildSkeletonRows(8);
                 return;
             }
 
@@ -4450,7 +4590,10 @@
                                     <p class="text-sm font-bold text-white truncate group-hover:text-lb-orange transition">${escapeHTML(it.track)}</p>
                                     ${playCount > 0 ? `<span class="px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-extrabold text-emerald-300 shrink-0">🎧 ${playCount}회</span>` : ''}
                                 </div>
-                                <p class="text-xs text-slate-400 truncate">${escapeHTML(it.artist)}</p>
+                                <div class="flex items-center gap-1.5 min-w-0">
+                                    <p class="text-xs text-slate-400 truncate">${escapeHTML(it.artist)}</p>
+                                    <button type="button" data-ah-artist="${escapeHTML(it.artist)}" class="ah-open-btn px-1.5 py-0.5 rounded-md bg-white/5 hover:bg-sp-green/20 border border-white/10 text-[10px] font-bold text-slate-300 hover:text-sp-green shrink-0 transition" title="이 가수의 멜론 역대 업적 보기">🏅 업적</button>
+                                </div>
                             </div>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
@@ -4467,14 +4610,24 @@
         // 주간 · 월간 · 연간 영구 리캡 아카이브 & 풀스크린 스토리 뷰어
         // =====================================================================
         const recapArchiveState = {
-            data: null,
-            loading: false,
-            type: 'weekly', // 'weekly' | 'monthly' | 'yearly'
-            selectedYear: '',
-            activeStory: null,
-            slideIndex: 0,
-            slides: [],
+            data: null, loading: false, type: 'weekly', selectedYear: '',
+            activeStory: null, slideIndex: 0, slides: [],
+            themeIndex: 0, paused: false, autoTimer: null,
         };
+        const STORY_THEMES = [
+            { name: '네온 팝', pattern: 'story-pattern-dots', exportColors: ['#56ccf2', '#f0f9ff', '#fef08a'], bgs: ['linear-gradient(155deg,#38bdf8 0%,#c4b5fd 52%,#fbcfe8 100%)','linear-gradient(160deg,#f472b6 0%,#fde68a 52%,#a7f3d0 100%)','linear-gradient(155deg,#fb7185 0%,#f9a8d4 48%,#c7d2fe 100%)','linear-gradient(160deg,#60a5fa 0%,#a5f3fc 52%,#f0abfc 100%)','linear-gradient(155deg,#fda4af 0%,#fef3c7 50%,#bfdbfe 100%)'] },
+            { name: '선셋 바이브', pattern: 'story-pattern-diag', exportColors: ['#ff7e5f', '#feb47b', '#ffd1dc'], bgs: ['linear-gradient(160deg,#ff6b6b 0%,#ffa07a 52%,#ffe66d 100%)','linear-gradient(155deg,#f97316 0%,#fb7185 50%,#f5d0fe 100%)','linear-gradient(160deg,#fb923c 0%,#fde047 52%,#fca5a5 100%)','linear-gradient(155deg,#ec4899 0%,#f43f5e 48%,#fcd34d 100%)','linear-gradient(160deg,#fda4af 0%,#fdba74 52%,#fef08a 100%)'] },
+            { name: '오로라 민트', pattern: 'story-pattern-grid', exportColors: ['#34d399', '#a7f3d0', '#7dd3fc'], bgs: ['linear-gradient(160deg,#10b981 0%,#6ee7b7 48%,#93c5fd 100%)','linear-gradient(155deg,#06b6d4 0%,#67e8f9 50%,#bbf7d0 100%)','linear-gradient(160deg,#2dd4bf 0%,#a5f3fc 52%,#ddd6fe 100%)','linear-gradient(155deg,#22c55e 0%,#bef264 52%,#99f6e4 100%)','linear-gradient(160deg,#34d399 0%,#bae6fd 52%,#fef08a 100%)'] },
+            { name: '코발트 웨이브', pattern: 'story-pattern-rings', exportColors: ['#6366f1', '#93c5fd', '#c4b5fd'], bgs: ['linear-gradient(160deg,#4f46e5 0%,#818cf8 50%,#bae6fd 100%)','linear-gradient(155deg,#2563eb 0%,#60a5fa 50%,#e0e7ff 100%)','linear-gradient(160deg,#7c3aed 0%,#a78bfa 50%,#93c5fd 100%)','linear-gradient(155deg,#0284c7 0%,#38bdf8 50%,#ddd6fe 100%)','linear-gradient(160deg,#6366f1 0%,#a5b4fc 50%,#fbcfe8 100%)'] },
+            { name: '레트로 크림', pattern: 'story-pattern-dots', exportColors: ['#fde68a', '#fed7aa', '#bbf7d0'], bgs: ['linear-gradient(160deg,#f59e0b 0%,#fde68a 52%,#fef3c7 100%)','linear-gradient(155deg,#fb923c 0%,#fed7aa 50%,#d9f99d 100%)','linear-gradient(160deg,#eab308 0%,#fef08a 52%,#fecdd3 100%)','linear-gradient(155deg,#f472b6 0%,#fde68a 52%,#e0f2fe 100%)','linear-gradient(160deg,#fbbf24 0%,#fed7aa 52%,#bae6fd 100%)'] },
+            { name: '베리 드림', pattern: 'story-pattern-grid', exportColors: ['#c084fc', '#f472b6', '#e0e7ff'], bgs: ['linear-gradient(160deg,#9333ea 0%,#e879f9 50%,#fbcfe8 100%)','linear-gradient(155deg,#db2777 0%,#f472b6 50%,#ddd6fe 100%)','linear-gradient(160deg,#a855f7 0%,#c084fc 50%,#bae6fd 100%)','linear-gradient(155deg,#ec4899 0%,#fda4af 50%,#e9d5ff 100%)','linear-gradient(160deg,#c084fc 0%,#f9a8d4 50%,#fef08a 100%)'] },
+        ];
+        function pickThemeIndexForRecap(recap) {
+            const key = String((recap && recap.key) || 'default');
+            let h = 0;
+            for (let i = 0; i < key.length; i++) h = key.charCodeAt(i) + ((h << 5) - h);
+            return Math.abs(h) % STORY_THEMES.length;
+        }
 
         const STORY_MATRIX_ANIMALS = [
             ['🦜', '🦆', '🐉'],
@@ -4671,38 +4824,16 @@
         }
 
         function buildStorySlides(recap) {
-            const slides = [];
-            // 1. 인트로
-            slides.push({ kind: 'intro', bg: 'linear-gradient(160deg, #56ccf2 0%, #c2e9fb 50%, #a1c4fd 100%)' });
-            // 2. 총 감상 시간 & 스트릭
-            slides.push({ kind: 'time', bg: 'linear-gradient(165deg, #fbc2eb 0%, #e0f2fe 45%, #bae6fd 100%)' });
-            // 3. 최애곡 1위
-            if (recap.topTracks && recap.topTracks.length > 0) {
-                slides.push({ kind: 'top_track_1', bg: 'linear-gradient(160deg, #ffd1dc 0%, #e0f2fe 55%, #c7d2fe 100%)' });
-                // 4. 즐겨 들은 노래 TOP 5
-                slides.push({ kind: 'top_tracks_5', bg: 'linear-gradient(160deg, #8ec5fc 0%, #e0f2fe 55%, #f5d0fe 100%)' });
-            }
-            // 5. 즐겨 들은 장르 TOP 5
-            if (recap.topGenres && recap.topGenres.length > 0) {
-                slides.push({ kind: 'genres', bg: 'linear-gradient(160deg, #fde2e4 0%, #f8fafc 50%, #dbeafe 100%)' });
-            }
-            // 6. 음악 성향 차트 (9칸 매트릭스)
-            slides.push({ kind: 'personality', bg: 'linear-gradient(155deg, #e0c3fc 0%, #fef9c3 48%, #bbf7d0 100%)' });
-            // 7. 최애 아티스트 1위
-            if (recap.topArtists && recap.topArtists.length > 0) {
-                slides.push({ kind: 'top_artist_1', bg: 'linear-gradient(160deg, #7dd3fc 0%, #f0f9ff 50%, #c4b5fd 100%)' });
-            }
-            // 8. 최애 아티스트 감상 달력 (★ 캘린더)
-            if (recap.topArtistCalendar && recap.topArtistCalendar.totalDays > 0) {
-                slides.push({ kind: 'calendar', bg: 'linear-gradient(170deg, #e0f2fe 0%, #f8fafc 55%, #86efac 100%)' });
-            }
-            // 9. 아티스트 TOP 5 (+ 이전 기간 비교)
-            if (recap.topArtists && recap.topArtists.length > 0) {
-                slides.push({ kind: 'top_artists_5', bg: 'linear-gradient(160deg, #93c5fd 0%, #f0f9ff 55%, #bae6fd 100%)' });
-            }
-            // 10. 최종 종합 요약 카드
-            slides.push({ kind: 'summary', bg: 'linear-gradient(155deg, #fda4af 0%, #e0f2fe 42%, #fef08a 100%)' });
-            return slides;
+            const theme = STORY_THEMES[recapArchiveState.themeIndex % STORY_THEMES.length] || STORY_THEMES[0];
+            const kinds = ['intro', 'time'];
+            if (recap.topTracks && recap.topTracks.length > 0) kinds.push('top_track_1', 'top_tracks_5');
+            if (recap.topGenres && recap.topGenres.length > 0) kinds.push('genres');
+            kinds.push('personality');
+            if (recap.topArtists && recap.topArtists.length > 0) kinds.push('top_artist_1');
+            if (recap.topArtistCalendar && recap.topArtistCalendar.totalDays > 0) kinds.push('calendar');
+            if (recap.topArtists && recap.topArtists.length > 0) kinds.push('top_artists_5');
+            kinds.push('summary');
+            return kinds.map((kind, i) => ({ kind, bg: theme.bgs[i % theme.bgs.length], pattern: theme.pattern }));
         }
 
         function storyArtHTML(url, label, cls = 'w-11 h-11 rounded-xl') {
@@ -4749,17 +4880,20 @@
             if (!recap || !slides[idx]) return;
 
             const barsEl = document.getElementById('story-progress-bars');
-            barsEl.innerHTML = slides.map((_, i) => `
-                <div class="h-1 flex-1 rounded-full overflow-hidden bg-black/25">
-                    <div class="h-full rounded-full transition-all duration-300 ${i <= idx ? 'bg-black w-full' : 'w-0'}"></div>
-                </div>
-            `).join('');
-
+            barsEl.innerHTML = slides.map((_, i) => {
+                let bar = '<div class="h-full rounded-full w-0 bg-black"></div>';
+                if (i < idx) bar = '<div class="h-full rounded-full w-full bg-black"></div>';
+                else if (i === idx) bar = `<div class="h-full rounded-full bg-black story-bar-active ${recapArchiveState.paused ? 'story-bar-paused' : ''}"></div>`;
+                return `<div class="h-1 flex-1 rounded-full overflow-hidden bg-black/25">${bar}</div>`;
+            }).join('');
+            const pauseBtn = document.getElementById('btn-story-pause');
+            if (pauseBtn) pauseBtn.textContent = recapArchiveState.paused ? '▶' : '⏸';
             document.getElementById('story-period-badge').textContent = recap.label;
-
             const slide = slides[idx];
             const stage = document.getElementById('story-stage');
+            stage.className = `relative flex-1 w-full overflow-hidden select-none cursor-pointer ${slide.pattern || ''}`;
             stage.style.background = slide.bg;
+            restartStoryAutoTimer();
 
             let inner = '';
             if (slide.kind === 'intro') {
@@ -5014,8 +5148,28 @@
             stage.innerHTML = inner;
         }
 
+        function clearStoryAutoTimer() {
+            if (recapArchiveState.autoTimer) { clearTimeout(recapArchiveState.autoTimer); recapArchiveState.autoTimer = null; }
+        }
+        function restartStoryAutoTimer() {
+            clearStoryAutoTimer();
+            if (recapArchiveState.paused) return;
+            const modal = document.getElementById('recap-story-modal');
+            if (!modal || modal.classList.contains('hidden')) return;
+            recapArchiveState.autoTimer = setTimeout(() => stepRecapStory(1), 6000);
+        }
+        function toggleStoryPause(forceState) {
+            recapArchiveState.paused = typeof forceState === 'boolean' ? forceState : !recapArchiveState.paused;
+            const bar = document.querySelector('#story-progress-bars .story-bar-active');
+            if (bar) bar.classList.toggle('story-bar-paused', recapArchiveState.paused);
+            const pauseBtn = document.getElementById('btn-story-pause');
+            if (pauseBtn) pauseBtn.textContent = recapArchiveState.paused ? '▶' : '⏸';
+            if (recapArchiveState.paused) clearStoryAutoTimer(); else restartStoryAutoTimer();
+        }
         function openRecapStory(recap) {
             recapArchiveState.activeStory = recap;
+            recapArchiveState.themeIndex = pickThemeIndexForRecap(recap);
+            recapArchiveState.paused = false;
             recapArchiveState.slides = buildStorySlides(recap);
             recapArchiveState.slideIndex = 0;
             const modal = document.getElementById('recap-story-modal');
@@ -5024,8 +5178,8 @@
             document.body.style.overflow = 'hidden';
             renderStorySlide();
         }
-
         function closeRecapStory() {
+            clearStoryAutoTimer();
             const modal = document.getElementById('recap-story-modal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
@@ -5053,10 +5207,12 @@
             const W = canvas.width;
             const H = canvas.height;
 
+            const theme = STORY_THEMES[recapArchiveState.themeIndex % STORY_THEMES.length] || STORY_THEMES[0];
+            const [ec0, ec1, ec2] = theme.exportColors || ['#7dd3fc', '#f0f9ff', '#fef08a'];
             const bg = ctx.createLinearGradient(0, 0, W, H);
-            bg.addColorStop(0, '#7dd3fc');
-            bg.addColorStop(0.5, '#f0f9ff');
-            bg.addColorStop(1, '#fef08a');
+            bg.addColorStop(0, ec0);
+            bg.addColorStop(0.5, ec1);
+            bg.addColorStop(1, ec2);
             ctx.fillStyle = bg;
             ctx.fillRect(0, 0, W, H);
 
@@ -5253,6 +5409,7 @@ function switchTab(tabName) {
             document.getElementById('setting-gh-token').value = settings.ghToken || '';
             document.getElementById('setting-auto-refresh').checked = settings.autoRefresh;
             document.getElementById('setting-fetch-artwork').checked = settings.fetchArtwork;
+            document.querySelectorAll('.widget-toggle-chk').forEach(chk => { chk.checked = (settings.homeWidgets || DEFAULT_WIDGETS)[chk.dataset.wkey] !== false; });
 
             const m = document.getElementById('settings-modal');
             m.classList.remove('hidden');
@@ -5572,7 +5729,11 @@ function switchTab(tabName) {
                 settings.ghToken = document.getElementById('setting-gh-token').value.trim();
                 settings.autoRefresh = document.getElementById('setting-auto-refresh').checked;
                 settings.fetchArtwork = document.getElementById('setting-fetch-artwork').checked;
+                const nextW = { ...DEFAULT_WIDGETS };
+                document.querySelectorAll('.widget-toggle-chk').forEach(chk => { nextW[chk.dataset.wkey] = chk.checked; });
+                settings.homeWidgets = nextW;
                 safeStorage.set('lbkr_settings_v2', settings);
+                applyHomeWidgetVisibility();
 
                 if (userChanged) {
                     state.sharedUser = '';
@@ -5684,6 +5845,71 @@ function switchTab(tabName) {
                 else if (e.key === 'Escape') closeRecapStory();
             });
 
+            applyHomeWidgetVisibility();
+            initJukeboxData();
+
+            const btnJbOpt = document.getElementById('btn-jukebox-toggle-opt');
+            const jbOptPanel = document.getElementById('jukebox-options-panel');
+            if (btnJbOpt && jbOptPanel) btnJbOpt.addEventListener('click', () => jbOptPanel.classList.toggle('hidden'));
+            const btnJbPlay = document.getElementById('btn-jukebox-play');
+            if (btnJbPlay) btnJbPlay.addEventListener('click', playRandomJukeboxPlaylist);
+
+            ['jukebox-min-year', 'jukebox-max-year', 'jukebox-inc-daily', 'jukebox-inc-melon'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.addEventListener('change', () => {
+                    settings.jukeboxMinYear = Number(document.getElementById('jukebox-min-year').value) || 2000;
+                    settings.jukeboxMaxYear = Number(document.getElementById('jukebox-max-year').value) || 2025;
+                    settings.jukeboxIncDaily = document.getElementById('jukebox-inc-daily').checked;
+                    settings.jukeboxIncMelon = document.getElementById('jukebox-inc-melon').checked;
+                    safeStorage.set('lbkr_settings_v2', settings);
+                    updateJukeboxBadge();
+                });
+            });
+
+            const btnCycleRecapBg = document.getElementById('btn-cycle-recap-bg');
+            if (btnCycleRecapBg) {
+                btnCycleRecapBg.addEventListener('click', () => {
+                    settings.recapBgIndex = ((settings.recapBgIndex || 0) + 1) % 6;
+                    safeStorage.set('lbkr_settings_v2', settings);
+                    if (state.computed) renderRecapCanvas(state.computed);
+                    showToast('🎨 결산 카드 배경 테마를 변경했습니다!', 'info');
+                });
+            }
+
+            const btnStoryTheme = document.getElementById('btn-story-theme-next');
+            if (btnStoryTheme) {
+                btnStoryTheme.addEventListener('click', () => {
+                    if (!recapArchiveState.activeStory) return;
+                    recapArchiveState.themeIndex = (recapArchiveState.themeIndex + 1) % STORY_THEMES.length;
+                    recapArchiveState.slides = buildStorySlides(recapArchiveState.activeStory);
+                    renderStorySlide();
+                    showToast(`🎨 스토리 테마: ${STORY_THEMES[recapArchiveState.themeIndex].name}`, 'info');
+                });
+            }
+            const btnStoryPause = document.getElementById('btn-story-pause');
+            if (btnStoryPause) btnStoryPause.addEventListener('click', () => toggleStoryPause());
+
+            const btnOpenGS = document.getElementById('btn-open-global-search');
+            const btnCloseGS = document.getElementById('btn-close-global-search');
+            const gsModal = document.getElementById('global-search-modal');
+            const gsInput = document.getElementById('global-search-input');
+            if (btnOpenGS) btnOpenGS.addEventListener('click', openGlobalSearchModal);
+            if (btnCloseGS) btnCloseGS.addEventListener('click', closeGlobalSearchModal);
+            if (gsModal) gsModal.addEventListener('click', (e) => { if (e.target.id === 'global-search-modal') closeGlobalSearchModal(); });
+            if (gsInput) gsInput.addEventListener('input', (e) => runGlobalSearch(e.target.value));
+
+            const btnCloseAH = document.getElementById('btn-close-ah');
+            const ahModal = document.getElementById('artist-history-modal');
+            if (btnCloseAH) btnCloseAH.addEventListener('click', closeArtistHistoryModal);
+            if (ahModal) ahModal.addEventListener('click', (e) => { if (e.target.id === 'artist-history-modal') closeArtistHistoryModal(); });
+            document.addEventListener('click', (e) => {
+                const ahBtn = e.target.closest('.ah-open-btn');
+                if (!ahBtn) return;
+                e.preventDefault(); e.stopPropagation();
+                openArtistHistoryModal(ahBtn.dataset.ahArtist);
+            });
+
             // 최초 진입 로직 (?tab=archive 파라미터 지원)
             updateSpotifyGreeting();
             loadQuickPlaylists();
@@ -5708,6 +5934,198 @@ function switchTab(tabName) {
                 switchTab('discover');
                 switchDiscoverSub('archive');
             }
+        }
+
+
+        const jukeboxState = { melonPlaylists: {}, loaded: false };
+        async function initJukeboxData() {
+            try {
+                const res = await fetch(`./melon-playlists.json?t=${Date.now()}`);
+                if (res.ok) { const j = await res.json(); jukeboxState.melonPlaylists = (j && typeof j === 'object') ? j : {}; }
+            } catch {}
+            jukeboxState.loaded = true;
+            populateJukeboxYearSelects();
+            updateJukeboxBadge();
+        }
+        function populateJukeboxYearSelects() {
+            const minEl = document.getElementById('jukebox-min-year');
+            const maxEl = document.getElementById('jukebox-max-year');
+            const incD = document.getElementById('jukebox-inc-daily');
+            const incM = document.getElementById('jukebox-inc-melon');
+            if (!minEl || !maxEl) return;
+            const opts = [];
+            for (let y = 2025; y >= 1964; y--) opts.push(`<option value="${y}">${y}년</option>`);
+            minEl.innerHTML = opts.join(''); maxEl.innerHTML = opts.join('');
+            minEl.value = String(settings.jukeboxMinYear || 2000);
+            maxEl.value = String(settings.jukeboxMaxYear || 2025);
+            if (incD) incD.checked = settings.jukeboxIncDaily !== false;
+            if (incM) incM.checked = settings.jukeboxIncMelon !== false;
+        }
+        function getJukeboxPlaylistPool() {
+            const pool = [];
+            const minY = Math.min(Number(settings.jukeboxMinYear) || 2000, Number(settings.jukeboxMaxYear) || 2025);
+            const maxY = Math.max(Number(settings.jukeboxMinYear) || 2000, Number(settings.jukeboxMaxYear) || 2025);
+            if (settings.jukeboxIncDaily !== false) {
+                const activeUser = (getActiveUsername() || '').trim().toLowerCase();
+                Object.entries(state.quickPlaylistsRaw || {}).forEach(([name, url]) => {
+                    if (typeof url !== 'string' || !url.startsWith('http')) return;
+                    if (/\([^)]+\)/.test(name) && (!activeUser || !name.toLowerCase().includes(`(${activeUser})`))) return;
+                    pool.push({ title: name, url });
+                });
+            }
+            if (settings.jukeboxIncMelon !== false) {
+                Object.entries(jukeboxState.melonPlaylists || {}).forEach(([yStr, url]) => {
+                    const y = Number(yStr);
+                    if (!y || y < minY || y > maxY || typeof url !== 'string' || !url.startsWith('http')) return;
+                    pool.push({ title: `🍈 [멜론] ${y}년 연간 TOP 100`, url });
+                });
+            }
+            return pool;
+        }
+        function updateJukeboxBadge() {
+            const badge = document.getElementById('jukebox-pool-badge');
+            if (!badge) return;
+            const pool = getJukeboxPlaylistPool();
+            const minY = Math.min(Number(settings.jukeboxMinYear) || 2000, Number(settings.jukeboxMaxYear) || 2025);
+            const maxY = Math.max(Number(settings.jukeboxMinYear) || 2000, Number(settings.jukeboxMaxYear) || 2025);
+            badge.textContent = `후보 ${pool.length}개 (${minY}~${maxY})`;
+        }
+        function playRandomJukeboxPlaylist() {
+            const pool = getJukeboxPlaylistPool();
+            if (pool.length === 0) { showToast('선택된 조건에 맞는 플레이리스트가 없습니다.', 'error'); return; }
+            const pick = pool[Math.floor(Math.random() * pool.length)];
+            const lastEl = document.getElementById('jukebox-last-picked');
+            if (lastEl) lastEl.textContent = `최근 선택: ${pick.title}`;
+            showToast(`🚗 '${pick.title}' 실행합니다!`, 'success');
+            window.open(buildPlaylistOpenURL(pick.url), '_blank', 'noopener,noreferrer');
+        }
+
+        async function openArtistHistoryModal(artistName) {
+            const modal = document.getElementById('artist-history-modal');
+            const nameEl = document.getElementById('ah-artist-name');
+            const sumEl = document.getElementById('ah-summary-grid');
+            const listEl = document.getElementById('ah-entries-list');
+            if (!modal) return;
+            nameEl.textContent = artistName; sumEl.innerHTML = ''; listEl.innerHTML = buildSkeletonRows(5);
+            modal.classList.remove('hidden'); modal.classList.add('flex');
+            if (!melonExplorerState.data) {
+                try { const r = await fetch(`./melon-yearly.json?t=${Date.now()}`); if (r.ok) melonExplorerState.data = await r.json(); } catch {}
+            }
+            const yearsObj = (melonExplorerState.data && melonExplorerState.data.years) || {};
+            const targetNorm = normalizeMatchText(artistName);
+            const entries = [];
+            Object.entries(yearsObj).forEach(([y, list]) => {
+                (list || []).forEach(it => {
+                    const aNorm = normalizeMatchText(it.artist);
+                    if (aNorm === targetNorm || (targetNorm.length >= 2 && aNorm.includes(targetNorm))) {
+                        entries.push({ year: Number(y), rank: Number(it.rank), artist: it.artist, track: it.track });
+                    }
+                });
+            });
+            entries.sort((a, b) => b.year - a.year || a.rank - b.rank);
+            if (entries.length === 0) {
+                listEl.innerHTML = `<div class="py-10 text-center text-xs text-slate-500">멜론 역대 연간 차트(1964~2025) 진입 기록이 없습니다.</div>`;
+                return;
+            }
+            const bestRank = Math.min(...entries.map(e => e.rank));
+            const minY = Math.min(...entries.map(e => e.year));
+            const maxY = Math.max(...entries.map(e => e.year));
+            const playedMap = getPlayedCountMap();
+            sumEl.innerHTML = `
+                <div class="rounded-2xl bg-lb-bg border border-lb-border p-3 text-center"><p class="text-[10px] font-bold text-slate-400">총 진입</p><p class="text-lg font-black text-white mt-0.5">${entries.length}곡</p></div>
+                <div class="rounded-2xl bg-lb-bg border border-lb-border p-3 text-center"><p class="text-[10px] font-bold text-slate-400">최고 순위</p><p class="text-lg font-black text-lb-orange mt-0.5">#${bestRank}</p></div>
+                <div class="rounded-2xl bg-lb-bg border border-lb-border p-3 text-center"><p class="text-[10px] font-bold text-slate-400">차트 활동기</p><p class="text-sm font-black text-lb-lavender mt-1">${minY === maxY ? minY + '년' : minY + '~' + maxY}</p></div>`;
+            listEl.innerHTML = entries.map(e => {
+                const url = getYouTubeMusicSearchURL(e.artist, e.track);
+                const playCount = playedMap.get(`${normalizeMatchText(e.artist)}|||${normalizeMatchText(e.track)}`) || 0;
+                return `<a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer" class="group flex items-center justify-between gap-2.5 py-2.5 hover:bg-white/[0.04] px-2 -mx-2 rounded-2xl transition">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="px-2 py-1 rounded-lg bg-lb-elevated text-[11px] font-black text-white shrink-0">${e.year}</span>
+                        <span class="w-8 text-center text-xs font-extrabold ${e.rank <= 3 ? 'text-lb-orange' : 'text-slate-400'} shrink-0">#${e.rank}</span>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5"><p class="text-sm font-bold text-white truncate group-hover:text-lb-orange transition">${escapeHTML(e.track)}</p>${playCount > 0 ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-[10px] font-extrabold text-emerald-300 shrink-0">🎧 ${playCount}회</span>` : ''}</div>
+                            <p class="text-[11px] text-slate-400 truncate">${escapeHTML(e.artist)}</p>
+                        </div>
+                    </div>
+                    <span class="px-2.5 py-1.5 rounded-xl bg-sp-tile group-hover:bg-sp-green text-white group-hover:text-sp-fg text-[11px] font-bold shrink-0 transition">▶</span>
+                </a>`;
+            }).join('');
+        }
+        function closeArtistHistoryModal() {
+            const m = document.getElementById('artist-history-modal');
+            if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+        }
+
+        function openGlobalSearchModal() {
+            const modal = document.getElementById('global-search-modal');
+            const input = document.getElementById('global-search-input');
+            if (!modal) return;
+            modal.classList.remove('hidden'); modal.classList.add('flex');
+            setTimeout(() => input && input.focus(), 60);
+            if (!melonExplorerState.data) {
+                fetch(`./melon-yearly.json?t=${Date.now()}`).then(r => r.ok ? r.json() : null).then(d => {
+                    if (d) { melonExplorerState.data = d; if (input && input.value.trim()) runGlobalSearch(input.value); }
+                }).catch(() => {});
+            }
+        }
+        function closeGlobalSearchModal() {
+            const m = document.getElementById('global-search-modal');
+            if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+        }
+        function runGlobalSearch(rawQuery) {
+            const resEl = document.getElementById('global-search-results');
+            if (!resEl) return;
+            const q = String(rawQuery || '').trim().toLowerCase();
+            if (!q) { resEl.innerHTML = `<div class="py-10 text-center text-xs text-slate-500">가수 이름이나 곡 제목을 입력하면 내 기록·멜론 역대·실시간 차트를 한 번에 찾아줍니다.</div>`; return; }
+
+            const myMap = new Map();
+            ((state.computed && state.computed.recentListens) || []).forEach(l => {
+                if (l.track.toLowerCase().includes(q) || l.artist.toLowerCase().includes(q)) {
+                    const k = `${l.artist}|||${l.track}`;
+                    const prev = myMap.get(k) || { artist: l.artist, track: l.track, count: 0 };
+                    prev.count += 1; myMap.set(k, prev);
+                }
+            });
+            const myHits = Array.from(myMap.values()).sort((a, b) => b.count - a.count).slice(0, 12);
+
+            const melonHits = [];
+            const yearsObj = (melonExplorerState.data && melonExplorerState.data.years) || {};
+            Object.keys(yearsObj).sort((a, b) => Number(b) - Number(a)).forEach(y => {
+                (yearsObj[y] || []).forEach(it => {
+                    if (String(it.track || '').toLowerCase().includes(q) || String(it.artist || '').toLowerCase().includes(q)) {
+                        melonHits.push({ year: y, rank: it.rank, artist: it.artist, track: it.track });
+                    }
+                });
+            });
+
+            const chartHits = [];
+            const cLbl = { kr: '🇰🇷', us: '🇺🇸', jp: '🇯🇵' };
+            const countries = (archiveState.data && archiveState.data.countries) || {};
+            ['kr', 'us', 'jp'].forEach(c => {
+                ((countries[c] && countries[c].daily && countries[c].daily.rankings) || []).forEach(it => {
+                    if (String(it.track || '').toLowerCase().includes(q) || String(it.artist || '').toLowerCase().includes(q)) {
+                        chartHits.push({ country: cLbl[c], rank: it.rank, artist: it.artist, track: it.track, videoId: it.videoId });
+                    }
+                });
+            });
+
+            if (!myHits.length && !melonHits.length && !chartHits.length) {
+                resEl.innerHTML = `<div class="py-10 text-center text-xs text-slate-500">'${escapeHTML(rawQuery)}'에 대한 검색 결과가 없습니다.</div>`;
+                return;
+            }
+
+            let out = '';
+            if (myHits.length) {
+                out += `<div class="space-y-2"><h4 class="text-xs font-extrabold text-sp-green">🎧 내 재생 기록 (${myHits.length}곡)</h4><div class="divide-y divide-lb-border/60 rounded-2xl bg-lb-bg/80 border border-lb-border px-3">${myHits.map(it => `<a href="${escapeHTML(getYouTubeMusicSearchURL(it.artist, it.track))}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-2 py-2.5 hover:opacity-85 transition"><div class="min-w-0"><p class="text-xs sm:text-sm font-bold text-white truncate">${escapeHTML(it.track)}</p><p class="text-[11px] text-slate-400 truncate">${escapeHTML(it.artist)}</p></div><span class="px-2 py-0.5 rounded-lg bg-sp-green/15 text-sp-green text-[11px] font-extrabold shrink-0">${it.count}회</span></a>`).join('')}</div></div>`;
+            }
+            if (melonHits.length) {
+                const topA = melonHits[0].artist;
+                out += `<div class="space-y-2"><div class="flex items-center justify-between gap-2"><h4 class="text-xs font-extrabold text-lb-orange">🍈 멜론 역대 연간 차트 (${melonHits.length}건)</h4><button type="button" data-ah-artist="${escapeHTML(topA)}" class="ah-open-btn px-2.5 py-1 rounded-lg bg-lb-elevated hover:bg-sp-green hover:text-sp-fg text-[11px] font-bold text-slate-200 transition">🏅 '${escapeHTML(topA)}' 업적 보기</button></div><div class="divide-y divide-lb-border/60 rounded-2xl bg-lb-bg/80 border border-lb-border px-3">${melonHits.slice(0, 20).map(it => `<a href="${escapeHTML(getYouTubeMusicSearchURL(it.artist, it.track))}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-2 py-2.5 hover:opacity-85 transition"><div class="flex items-center gap-2 min-w-0"><span class="px-1.5 py-0.5 rounded bg-lb-elevated text-[10px] font-black text-white shrink-0">${it.year}</span><span class="text-[11px] font-extrabold text-lb-orange w-7 shrink-0">#${it.rank}</span><div class="min-w-0"><p class="text-xs sm:text-sm font-bold text-white truncate">${escapeHTML(it.track)}</p><p class="text-[11px] text-slate-400 truncate">${escapeHTML(it.artist)}</p></div></div><span class="text-xs text-slate-400 shrink-0">▶</span></a>`).join('')}</div></div>`;
+            }
+            if (chartHits.length) {
+                out += `<div class="space-y-2"><h4 class="text-xs font-extrabold text-sky-400">🔥 한·미·일 통합 차트 (${chartHits.length}건)</h4><div class="divide-y divide-lb-border/60 rounded-2xl bg-lb-bg/80 border border-lb-border px-3">${chartHits.slice(0, 15).map(it => `<a href="${escapeHTML(getYouTubeMusicWatchURL(it.videoId, it.artist, it.track))}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-2 py-2.5 hover:opacity-85 transition"><div class="flex items-center gap-2 min-w-0"><span class="text-sm shrink-0">${it.country}</span><span class="text-[11px] font-extrabold text-sky-300 w-7 shrink-0">#${it.rank}</span><div class="min-w-0"><p class="text-xs sm:text-sm font-bold text-white truncate">${escapeHTML(it.track)}</p><p class="text-[11px] text-slate-400 truncate">${escapeHTML(it.artist)}</p></div></div><span class="text-xs text-slate-400 shrink-0">▶</span></a>`).join('')}</div></div>`;
+            }
+            resEl.innerHTML = out;
         }
 
         window.addEventListener('DOMContentLoaded', init);
