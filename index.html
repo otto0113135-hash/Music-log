@@ -341,8 +341,8 @@
             <nav class="hidden md:flex items-center gap-1 bg-sp-elevated p-1 rounded-full border border-white/5">
                 <button data-tab="home" class="nav-tab-btn px-4 py-1.5 rounded-full text-xs font-extrabold transition bg-sp-green text-sp-fg">홈</button>
                 <button data-tab="discover" class="nav-tab-btn px-4 py-1.5 rounded-full text-xs font-bold transition text-sp-subdued hover:text-white">발견</button>
-                <button data-tab="rankings" class="nav-tab-btn px-4 py-1.5 rounded-full text-xs font-bold transition text-sp-subdued hover:text-white">랭킹</button>
-                <button data-tab="timeline" class="nav-tab-btn px-4 py-1.5 rounded-full text-xs font-bold transition text-sp-subdued hover:text-white">타임라인</button>
+                <button data-tab="rankings" class="nav-tab-btn px-4 py-1.5 rounded-full text-xs font-bold transition text-sp-subdued hover:text-white">역대 차트</button>
+                <button data-tab="timeline" class="nav-tab-btn px-4 py-1.5 rounded-full text-xs font-bold transition text-sp-subdued hover:text-white">기록·랭킹</button>
                 <button data-tab="studio" class="nav-tab-btn px-4 py-1.5 rounded-full text-xs font-bold transition text-sp-subdued hover:text-white">스튜디오</button>
             </nav>
 
@@ -813,108 +813,151 @@
         </section>
 
         <!-- =====================================================
-             TAB 3: 랭킹 (아티스트 / 곡 / 장르 비율 / 앨범 / 친구 취향 궁합)
+             TAB 3: 역대 차트 (멜론 시대별 연간 TOP 100 1964~2025)
              ===================================================== -->
         <section id="tab-rankings" class="tab-panel hidden space-y-5">
-            <div id="ranking-source-note" class="rounded-2xl bg-lb-card border border-lb-border px-4 py-3 text-xs text-slate-300 flex items-center gap-2.5">
-                <span class="text-base">ℹ️</span>
-                <span id="ranking-source-note-text">ListenBrainz 공식 통계 API와 최근 재생 로그를 결합해 순위를 표시합니다.</span>
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
-                <div class="bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
-                    <div class="flex items-center justify-between">
-                        <h3 class="text-base sm:text-lg font-extrabold text-white">🏆 최애 아티스트 TOP 10</h3>
-                        <span id="ranking-artist-period" class="text-xs font-bold text-lb-lavender">이번 주</span>
-                    </div>
-                    <div id="top-artists-list" class="space-y-3"></div>
-                </div>
-
-                <div class="bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
-                    <div class="flex items-center justify-between">
-                        <h3 class="text-base sm:text-lg font-extrabold text-white">🔥 최애 곡 TOP 10</h3>
-                        <span id="ranking-track-period" class="text-xs font-bold text-lb-orange">이번 주</span>
-                    </div>
-                    <div id="top-tracks-list" class="space-y-3"></div>
-                </div>
-            </div>
-
-            <!-- 신규: 내 청취 장르 비율 차트 -->
             <div class="bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
-                <div class="flex items-center justify-between">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
-                        <h3 class="text-base sm:text-lg font-extrabold text-white">🎼 내 청취 장르 비율</h3>
-                        <p class="text-xs text-slate-400 mt-0.5">앨범 커버 검색 시 수집된 iTunes 장르 메타데이터를 기반으로 자동 집계합니다</p>
+                        <h3 class="text-base sm:text-lg font-extrabold text-white">🍈 멜론 역대 연간 랭킹</h3>
+                        <p id="melon-yearly-desc" class="text-xs text-slate-400 mt-0.5">연대·연도별 국내 종합 연간 차트를 탐색하고 모르페(YT Music)로 바로 재생합니다</p>
                     </div>
-                    <span id="genre-sample-count" class="text-xs font-semibold text-slate-400">분석 중</span>
-                </div>
-                <div id="genre-chart-list" class="space-y-3"></div>
-            </div>
-
-            <div class="bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <h3 class="text-base sm:text-lg font-extrabold text-white">💿 앨범 아트 갤러리</h3>
-                        <p class="text-xs text-slate-400 mt-0.5">카드를 탭하면 상세 정보와 모르페(YT Music) 바로가기가 열립니다</p>
+                    <div class="flex items-center gap-2 self-start sm:self-auto">
+                        <span id="melon-yearly-badge" class="px-3 py-1 rounded-full bg-lb-purple/15 border border-lb-purple/30 text-[11px] font-bold text-lb-lavender">불러오는 중...</span>
+                        <button id="btn-refresh-melon-yearly" type="button" class="px-3 py-1.5 rounded-xl bg-lb-elevated hover:bg-lb-border border border-lb-border text-xs font-bold text-slate-200 transition active:scale-95">
+                            🔄 새로고침
+                        </button>
                     </div>
-                    <span class="text-xs font-semibold text-slate-400">TOP 9</span>
                 </div>
-                <div id="top-albums-grid" class="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-5 gap-3"></div>
-            </div>
 
-            <!-- 신규: 친구와 음악 취향 궁합 비교 -->
-            <div class="bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
-                <div>
-                    <h3 class="text-base sm:text-lg font-extrabold text-white">🤝 친구와 음악 취향 궁합 비교</h3>
-                    <p class="text-xs text-slate-400 mt-0.5">친구의 ListenBrainz 아이디를 입력하면 최근 100곡 기준으로 취향 일치율과 겹치는 아티스트·곡을 비교합니다</p>
+                <!-- 연대 퀵 선택 바 -->
+                <div id="melon-decade-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+
+                <!-- 선택 연도의 연도 칩 + 검색/필터 -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-lb-bg/80 border border-lb-border rounded-2xl p-3">
+                    <div id="melon-year-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-1"></div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-lb-card border border-lb-border text-[11px] font-bold text-slate-300 cursor-pointer select-none">
+                            <input id="melon-yearly-unheard" type="checkbox" class="w-3.5 h-3.5 accent-lb-purple rounded">
+                            <span>안 들은 곡만</span>
+                        </label>
+                        <input id="melon-yearly-search" type="text" placeholder="곡/가수 검색..."
+                            class="w-36 sm:w-44 bg-lb-card border border-lb-border focus:border-lb-purple rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-500 outline-none">
+                    </div>
                 </div>
-                <form id="compat-form" class="flex flex-col sm:flex-row gap-2">
-                    <input id="compat-friend-input" type="text" required placeholder="친구 ListenBrainz 아이디 (대소문자 구분)"
-                        class="flex-1 bg-lb-bg border border-lb-border focus:border-lb-purple rounded-2xl px-4 py-2.5 text-xs sm:text-sm text-white placeholder-slate-500 outline-none transition">
-                    <button id="btn-run-compat" type="submit"
-                        class="px-5 py-2.5 rounded-2xl bg-sp-green hover:bg-sp-greenBright text-sp-fg text-xs font-extrabold shadow-lg active:scale-95 transition shrink-0">
-                        궁합 분석하기
-                    </button>
-                </form>
-                <div id="compat-result" class="hidden rounded-2xl bg-lb-bg border border-lb-border p-4 space-y-3"></div>
+
+                <!-- 선택 연도 헤더 -->
+                <div id="melon-yearly-status" class="text-xs text-slate-400 px-1">연도를 선택해 주세요.</div>
+
+                <!-- 차트 리스트 -->
+                <div id="melon-yearly-list" class="divide-y divide-lb-border/60"></div>
             </div>
         </section>
 
         <!-- =====================================================
-             TAB 4: 타임라인 (전체 재생 기록 + 검색 + 페이지네이션 + 백업)
+             TAB 4: 기록·랭킹 (간소화된 재생 타임라인 + 접이식 내 통계/랭킹)
              ===================================================== -->
         <section id="tab-timeline" class="tab-panel hidden space-y-4">
-            <div class="bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <!-- 간소화된 재생 타임라인 -->
+            <div class="bg-lb-card border border-lb-border rounded-3xl p-4 sm:p-6 space-y-3.5">
+                <div class="flex items-center justify-between gap-2">
                     <div>
-                        <h3 class="text-base sm:text-lg font-extrabold text-white">🕒 재생 타임라인</h3>
+                        <h3 class="text-base sm:text-lg font-extrabold text-white">🕒 재생 기록</h3>
                         <p id="timeline-count-desc" class="text-xs text-slate-400 mt-0.5">불러온 기록을 시간순으로 탐색합니다</p>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <button id="btn-export-csv" class="px-3 py-2 rounded-xl bg-lb-elevated hover:bg-lb-border border border-lb-border text-xs font-bold text-slate-200 transition active:scale-95">
-                            📄 CSV 백업
-                        </button>
-                        <button id="btn-export-json" class="px-3 py-2 rounded-xl bg-lb-elevated hover:bg-lb-border border border-lb-border text-xs font-bold text-slate-200 transition active:scale-95">
-                            { } JSON
-                        </button>
+                    <button id="btn-toggle-personal-drawer" type="button" aria-expanded="false"
+                        class="px-3.5 py-2 rounded-xl bg-sp-green hover:bg-sp-greenBright text-sp-fg text-xs font-extrabold shadow transition active:scale-95 flex items-center gap-1.5 shrink-0">
+                        <span>📊 내 통계·랭킹 열기</span>
+                        <span id="personal-drawer-chevron" class="text-[10px]">▼</span>
+                    </button>
+                </div>
+
+                <!-- 접이식: 기존 랭킹 탭에 있던 기능들 (최애 아티스트/곡/장르/앨범/친구 궁합/백업) -->
+                <div id="personal-stats-drawer" class="hidden space-y-4 pt-2 border-t border-lb-border/80">
+                    <div id="ranking-source-note" class="rounded-2xl bg-lb-bg border border-lb-border px-4 py-2.5 text-xs text-slate-300 flex items-center justify-between gap-2 flex-wrap">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span>ℹ️</span>
+                            <span id="ranking-source-note-text" class="truncate">ListenBrainz 공식 통계 API와 최근 재생 로그를 결합해 순위를 표시합니다.</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button id="btn-export-csv" type="button" class="px-2.5 py-1.5 rounded-xl bg-lb-elevated hover:bg-lb-border border border-lb-border text-[11px] font-bold text-slate-200 transition">
+                                📄 CSV
+                            </button>
+                            <button id="btn-export-json" type="button" class="px-2.5 py-1.5 rounded-xl bg-lb-elevated hover:bg-lb-border border border-lb-border text-[11px] font-bold text-slate-200 transition">
+                                { } JSON
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <div class="bg-lb-bg/70 border border-lb-border rounded-2xl p-4 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <h4 class="text-sm font-extrabold text-white">🏆 최애 아티스트 TOP 10</h4>
+                                <span id="ranking-artist-period" class="text-[11px] font-bold text-lb-lavender">이번 주</span>
+                            </div>
+                            <div id="top-artists-list" class="space-y-2.5"></div>
+                        </div>
+
+                        <div class="bg-lb-bg/70 border border-lb-border rounded-2xl p-4 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <h4 class="text-sm font-extrabold text-white">🔥 최애 곡 TOP 10</h4>
+                                <span id="ranking-track-period" class="text-[11px] font-bold text-lb-orange">이번 주</span>
+                            </div>
+                            <div id="top-tracks-list" class="space-y-2.5"></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-lb-bg/70 border border-lb-border rounded-2xl p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h4 class="text-sm font-extrabold text-white">🎼 내 청취 장르 비율</h4>
+                                <p class="text-[11px] text-slate-400">앨범 커버 검색 시 수집된 iTunes 장르 메타데이터 기반 집계</p>
+                            </div>
+                            <span id="genre-sample-count" class="text-[11px] font-semibold text-slate-400">분석 중</span>
+                        </div>
+                        <div id="genre-chart-list" class="space-y-2.5"></div>
+                    </div>
+
+                    <div class="bg-lb-bg/70 border border-lb-border rounded-2xl p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h4 class="text-sm font-extrabold text-white">💿 앨범 아트 갤러리</h4>
+                            <span class="text-[11px] font-semibold text-slate-400">TOP 9</span>
+                        </div>
+                        <div id="top-albums-grid" class="grid grid-cols-3 md:grid-cols-5 gap-2.5"></div>
+                    </div>
+
+                    <div class="bg-lb-bg/70 border border-lb-border rounded-2xl p-4 space-y-3">
+                        <div>
+                            <h4 class="text-sm font-extrabold text-white">🤝 친구와 음악 취향 궁합 비교</h4>
+                            <p class="text-[11px] text-slate-400">친구의 ListenBrainz 아이디로 최근 100곡 기준 취향 일치율 비교</p>
+                        </div>
+                        <form id="compat-form" class="flex flex-col sm:flex-row gap-2">
+                            <input id="compat-friend-input" type="text" required placeholder="친구 ListenBrainz 아이디 (대소문자 구분)"
+                                class="flex-1 bg-lb-card border border-lb-border focus:border-lb-purple rounded-2xl px-4 py-2 text-xs sm:text-sm text-white placeholder-slate-500 outline-none transition">
+                            <button id="btn-run-compat" type="submit"
+                                class="px-5 py-2 rounded-2xl bg-sp-green hover:bg-sp-greenBright text-sp-fg text-xs font-extrabold shadow active:scale-95 transition shrink-0">
+                                궁합 분석하기
+                            </button>
+                        </form>
+                        <div id="compat-result" class="hidden rounded-2xl bg-lb-card border border-lb-border p-3.5 space-y-3"></div>
                     </div>
                 </div>
 
-                <div class="flex flex-col sm:flex-row gap-2">
-                    <div class="relative flex-1">
-                        <input id="track-search-input" type="text" placeholder="곡명, 아티스트, 앨범명으로 검색..."
-                            class="w-full bg-lb-bg border border-lb-border focus:border-lb-purple rounded-2xl pl-9 pr-9 py-2.5 text-xs sm:text-sm text-white placeholder-slate-500 outline-none transition">
-                        <svg class="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                        </svg>
-                        <button id="btn-clear-search" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs font-bold">✕</button>
-                    </div>
+                <!-- 타임라인 검색 -->
+                <div class="relative">
+                    <input id="track-search-input" type="text" placeholder="곡명, 아티스트, 앨범명으로 검색..."
+                        class="w-full bg-lb-bg border border-lb-border focus:border-lb-purple rounded-2xl pl-9 pr-9 py-2.5 text-xs sm:text-sm text-white placeholder-slate-500 outline-none transition">
+                    <svg class="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                    <button id="btn-clear-search" type="button" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs font-bold">✕</button>
                 </div>
 
+                <!-- 재생 기록 리스트 -->
                 <div id="recent-listens-list" class="divide-y divide-lb-border/60"></div>
 
                 <div id="load-more-container" class="pt-2 text-center">
-                    <button id="btn-load-more" class="w-full sm:w-auto px-6 py-3 rounded-2xl bg-lb-elevated hover:bg-lb-border border border-lb-border text-xs font-extrabold text-white transition active:scale-95">
+                    <button id="btn-load-more" type="button" class="w-full sm:w-auto px-6 py-2.5 rounded-2xl bg-lb-elevated hover:bg-lb-border border border-lb-border text-xs font-extrabold text-white transition active:scale-95">
                         ⬇️ 이전 기록 100곡 더 불러오기
                     </button>
                 </div>
@@ -1030,13 +1073,13 @@
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
                 </svg>
-                <span class="text-[10px] font-bold mt-0.5">랭킹</span>
+                <span class="text-[10px] font-bold mt-0.5">역대 차트</span>
             </button>
             <button data-tab="timeline" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-400 transition">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
                 </svg>
-                <span class="text-[10px] font-bold mt-0.5">타임라인</span>
+                <span class="text-[10px] font-bold mt-0.5">기록·랭킹</span>
             </button>
             <button data-tab="studio" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-400 transition">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -4182,7 +4225,168 @@
             copyTextToClipboard(text, '요약 텍스트를 클립보드에 복사했습니다!');
         }
 
-        function switchTab(tabName) {
+                const melonExplorerState = {
+            data: null,
+            loading: false,
+            selectedDecade: '2020s',
+            selectedYear: '',
+            search: '',
+            unheardOnly: false,
+        };
+
+        async function loadMelonYearlyExplorer(force = false) {
+            if (!force && melonExplorerState.data && melonExplorerState.data.years) {
+                renderMelonYearlyExplorer();
+                return;
+            }
+            if (melonExplorerState.loading) return;
+            melonExplorerState.loading = true;
+            renderMelonYearlyExplorer();
+
+            try {
+                if (archiveState.melonYearly && archiveState.melonYearly.years) {
+                    melonExplorerState.data = archiveState.melonYearly;
+                } else {
+                    const res = await fetch(`./melon-yearly.json?t=${Date.now()}`);
+                    if (!res.ok) throw new Error('melon-yearly.json 파일을 찾을 수 없습니다.');
+                    const json = await res.json();
+                    melonExplorerState.data = json;
+                    archiveState.melonYearly = json;
+                }
+            } catch (err) {
+                console.error('멜론 역대 차트 로드 오류:', err);
+                melonExplorerState.data = null;
+                showToast(err.message || '멜론 역대 차트를 불러오지 못했습니다.', 'error');
+            } finally {
+                melonExplorerState.loading = false;
+                renderMelonYearlyExplorer();
+            }
+        }
+
+        function renderMelonYearlyExplorer() {
+            const badgeEl = document.getElementById('melon-yearly-badge');
+            const decTabsEl = document.getElementById('melon-decade-tabs');
+            const yearChipsEl = document.getElementById('melon-year-chips');
+            const statusEl = document.getElementById('melon-yearly-status');
+            const listEl = document.getElementById('melon-yearly-list');
+            if (!listEl) return;
+
+            if (melonExplorerState.loading) {
+                badgeEl.textContent = '불러오는 중...';
+                listEl.innerHTML = `<div class="py-12 text-center text-xs text-slate-400">🍈 멜론 역대 연간 랭킹을 불러오는 중입니다...</div>`;
+                return;
+            }
+
+            const yearsObj = (melonExplorerState.data && melonExplorerState.data.years) || {};
+            const allYears = Object.keys(yearsObj)
+                .filter(y => Array.isArray(yearsObj[y]) && yearsObj[y].length > 0)
+                .sort((a, b) => Number(b) - Number(a));
+
+            if (allYears.length === 0) {
+                badgeEl.textContent = '데이터 없음';
+                decTabsEl.innerHTML = '';
+                yearChipsEl.innerHTML = '';
+                statusEl.textContent = '';
+                listEl.innerHTML = `<div class="py-12 text-center text-xs text-slate-500">저장소에 melon-yearly.json이 아직 없거나 비어 있습니다.</div>`;
+                return;
+            }
+
+            badgeEl.textContent = `${allYears.length}개 연도 (${allYears[allYears.length - 1]}~${allYears[0]})`;
+
+            const decadesMap = new Map();
+            allYears.forEach(y => {
+                const dec = `${Math.floor(Number(y) / 10) * 10}s`;
+                if (!decadesMap.has(dec)) decadesMap.set(dec, []);
+                decadesMap.get(dec).push(y);
+            });
+
+            const decades = Array.from(decadesMap.keys());
+            if (!decades.includes(melonExplorerState.selectedDecade)) {
+                melonExplorerState.selectedDecade = decades[0];
+            }
+
+            const yearsInDecade = decadesMap.get(melonExplorerState.selectedDecade) || [];
+            if (!yearsInDecade.includes(melonExplorerState.selectedYear)) {
+                melonExplorerState.selectedYear = yearsInDecade[0] || allYears[0];
+            }
+
+            decTabsEl.innerHTML = decades.map(dec => {
+                const active = melonExplorerState.selectedDecade === dec;
+                const label = `${dec.replace('s', '')}년대`;
+                return `<button type="button" data-mdec="${dec}" class="mdec-btn px-3.5 py-1.5 rounded-full text-xs font-extrabold transition shrink-0 ${active ? 'bg-sp-green text-sp-fg shadow' : 'bg-sp-tile text-white hover:bg-sp-hover'}">${label}</button>`;
+            }).join('');
+
+            yearChipsEl.innerHTML = yearsInDecade.map(y => {
+                const active = melonExplorerState.selectedYear === y;
+                return `<button type="button" data-myear="${y}" class="myear-btn px-2.5 py-1 rounded-xl text-xs font-bold transition shrink-0 ${active ? 'bg-white text-lb-bg font-extrabold shadow' : 'bg-lb-bg border border-lb-border text-slate-300 hover:bg-lb-elevated'}">${y}년</button>`;
+            }).join('');
+
+            decTabsEl.querySelectorAll('.mdec-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    melonExplorerState.selectedDecade = btn.dataset.mdec;
+                    const nextYears = decadesMap.get(melonExplorerState.selectedDecade) || [];
+                    if (!nextYears.includes(melonExplorerState.selectedYear)) {
+                        melonExplorerState.selectedYear = nextYears[0] || '';
+                    }
+                    renderMelonYearlyExplorer();
+                });
+            });
+
+            yearChipsEl.querySelectorAll('.myear-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    melonExplorerState.selectedYear = btn.dataset.myear;
+                    renderMelonYearlyExplorer();
+                });
+            });
+
+            const curYear = melonExplorerState.selectedYear;
+            const rawTracks = yearsObj[curYear] || [];
+            const playedMap = getPlayedCountMap();
+            const q = melonExplorerState.search.trim().toLowerCase();
+
+            const filtered = rawTracks.filter(it => {
+                const k = `${normalizeMatchText(it.artist)}|||${normalizeMatchText(it.track)}`;
+                const playCount = playedMap.get(k) || 0;
+                if (melonExplorerState.unheardOnly && playCount > 0) return false;
+                if (!q) return true;
+                return String(it.track || '').toLowerCase().includes(q)
+                    || String(it.artist || '').toLowerCase().includes(q);
+            });
+
+            statusEl.innerHTML = `<strong class="text-white">${curYear}년 멜론 연간 차트</strong> · 전체 ${rawTracks.length}곡 중 <strong class="text-lb-orange">${filtered.length}곡</strong> 표시`;
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `<div class="py-10 text-center text-xs text-slate-500">조건에 맞는 곡이 없습니다.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(it => {
+                const url = getYouTubeMusicSearchURL(it.artist, it.track);
+                const k = `${normalizeMatchText(it.artist)}|||${normalizeMatchText(it.track)}`;
+                const playCount = playedMap.get(k) || 0;
+                return `
+                    <a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer"
+                       class="group flex items-center justify-between gap-2.5 py-2.5 px-2 -mx-2 rounded-2xl hover:bg-white/[0.04] transition">
+                        <div class="flex items-center gap-3 min-w-0">
+                            ${buildRankColumnHTML(it.rank, null)}
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5">
+                                    <p class="text-sm font-bold text-white truncate group-hover:text-lb-orange transition">${escapeHTML(it.track)}</p>
+                                    ${playCount > 0 ? `<span class="px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-extrabold text-emerald-300 shrink-0">🎧 ${playCount}회</span>` : ''}
+                                </div>
+                                <p class="text-xs text-slate-400 truncate">${escapeHTML(it.artist)}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            ${buildBookmarkBtnHTML({ track: it.track, artist: it.artist, genre: '', artworkUrl: null })}
+                            <span class="px-2.5 py-1.5 rounded-xl bg-sp-tile group-hover:bg-sp-green text-white group-hover:text-sp-fg text-[11px] font-bold shrink-0 transition">▶ 재생</span>
+                        </div>
+                    </a>
+                `;
+            }).join('');
+        }
+
+function switchTab(tabName) {
             state.activeTab = tabName;
 
             document.getElementById('period-bar-wrapper').classList.toggle('hidden', tabName === 'discover');
@@ -4207,6 +4411,8 @@
 
             if (tabName === 'discover') {
                 switchDiscoverSub(state.discoverSub);
+            } else if (tabName === 'rankings') {
+                loadMelonYearlyExplorer(false);
             } else if (tabName === 'studio' && state.computed) {
                 renderRecapCanvas(state.computed);
                 renderCollageCanvas(state.computed);
@@ -4568,6 +4774,39 @@
             document.getElementById('detail-modal').addEventListener('click', (e) => {
                 if (e.target.id === 'detail-modal') closeDetailModal();
             });
+
+            // 기록·랭킹 탭 내 '내 통계·랭킹' 접이식 서랍
+            const drawerBtn = document.getElementById('btn-toggle-personal-drawer');
+            const drawerPanel = document.getElementById('personal-stats-drawer');
+            const drawerChevron = document.getElementById('personal-drawer-chevron');
+            if (drawerBtn && drawerPanel) {
+                drawerBtn.addEventListener('click', () => {
+                    const isOpen = !drawerPanel.classList.contains('hidden');
+                    drawerPanel.classList.toggle('hidden', isOpen);
+                    drawerBtn.setAttribute('aria-expanded', String(!isOpen));
+                    if (drawerChevron) drawerChevron.textContent = isOpen ? '▼' : '▲';
+                });
+            }
+
+            // 역대 차트(멜론 연도별) 검색·필터·새로고침
+            const mSearchEl = document.getElementById('melon-yearly-search');
+            const mUnheardEl = document.getElementById('melon-yearly-unheard');
+            const mRefreshEl = document.getElementById('btn-refresh-melon-yearly');
+            if (mSearchEl) {
+                mSearchEl.addEventListener('input', (e) => {
+                    melonExplorerState.search = e.target.value;
+                    renderMelonYearlyExplorer();
+                });
+            }
+            if (mUnheardEl) {
+                mUnheardEl.addEventListener('change', (e) => {
+                    melonExplorerState.unheardOnly = e.target.checked;
+                    renderMelonYearlyExplorer();
+                });
+            }
+            if (mRefreshEl) {
+                mRefreshEl.addEventListener('click', () => loadMelonYearlyExplorer(true));
+            }
 
             // 최초 진입 로직 (?tab=archive 파라미터 지원)
             updateSpotifyGreeting();
