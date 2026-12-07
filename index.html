@@ -566,13 +566,20 @@
                     <button data-ac="jp" class="archive-country-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-lb-bg border border-lb-border text-slate-300 hover:bg-lb-elevated transition">🇯🇵 일본</button>
                 </div>
 
-                <!-- 기간 선택 (일일 / 주간 / 월간 / 분기 / 연간) -->
+                <!-- 기간 선택 (일일 / 주간 / 월간 / 분기 / 연간 / 연·월별) -->
                 <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                     <button data-ap="daily" class="archive-period-btn px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 bg-white text-lb-bg transition">일일 변동</button>
                     <button data-ap="7d" class="archive-period-btn px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 bg-lb-bg border border-lb-border text-slate-300 hover:bg-lb-elevated transition">주간 (7일)</button>
                     <button data-ap="30d" class="archive-period-btn px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 bg-lb-bg border border-lb-border text-slate-300 hover:bg-lb-elevated transition">월간 (30일)</button>
                     <button data-ap="90d" class="archive-period-btn px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 bg-lb-bg border border-lb-border text-slate-300 hover:bg-lb-elevated transition">분기 (90일)</button>
                     <button data-ap="365d" class="archive-period-btn px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 bg-lb-bg border border-lb-border text-slate-300 hover:bg-lb-elevated transition">연간 (1년)</button>
+                    <button data-ap="calendar" class="archive-period-btn px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 bg-lb-bg border border-lb-border text-slate-300 hover:bg-lb-elevated transition">📅 연도/월별</button>
+                </div>
+
+                <!-- 연도 / 월 선택 드롭다운 (연도/월별 탭 선택 시 표시) -->
+                <div id="archive-calendar-bar" class="hidden flex items-center gap-2 flex-wrap">
+                    <select id="archive-year-select" class="bg-lb-bg border border-lb-border focus:border-lb-purple rounded-xl px-3 py-2 text-xs font-bold text-white outline-none"></select>
+                    <select id="archive-month-select" class="bg-lb-bg border border-lb-border focus:border-lb-purple rounded-xl px-3 py-2 text-xs font-bold text-white outline-none"></select>
                 </div>
 
                 <!-- 결과 영역 -->
@@ -1931,6 +1938,8 @@
             loading: false,
             country: 'kr',
             period: 'daily',
+            selectedYear: '',
+            selectedMonth: 'ALL',
         };
 
         function getYouTubeMusicWatchURL(videoId, artist, track) {
@@ -1993,6 +2002,7 @@
             }
 
             if (archiveState.period === 'daily') {
+                document.getElementById('archive-calendar-bar').classList.add('hidden');
                 if (!data.prevDate) {
                     contentEl.innerHTML = `<div class="py-10 text-center text-xs text-slate-400 rounded-2xl bg-lb-bg border border-lb-border">🌱 오늘이 첫 기록일입니다! 내일 갱신부터 신규 진입(+)과 이탈(-) 곡이 표시됩니다.<br><span class="text-slate-500">위에서 주간/월간 탭을 누르면 오늘 누적된 랭킹을 바로 볼 수 있어요.</span></div>`;
                     return;
@@ -2049,14 +2059,54 @@
                 return;
             }
 
-            const pData = (cData.periods && cData.periods[archiveState.period]) || { daysCount: 0, tracks: [] };
+            const calBar = document.getElementById('archive-calendar-bar');
+            let pData = { daysCount: 0, tracks: [] };
+            let headerLabel = '';
+
+            if (archiveState.period === 'calendar') {
+                calBar.classList.remove('hidden');
+                const years = data.availableYears || [];
+                const months = data.availableMonths || [];
+                if (!archiveState.selectedYear || !years.includes(archiveState.selectedYear)) {
+                    archiveState.selectedYear = years[0] || '';
+                }
+
+                const yearSelect = document.getElementById('archive-year-select');
+                yearSelect.innerHTML = years.map(y => `<option value="${y}" ${y === archiveState.selectedYear ? 'selected' : ''}>${y}년</option>`).join('');
+
+                const monthsForYear = months.filter(ym => ym.startsWith(`${archiveState.selectedYear}-`));
+                if (archiveState.selectedMonth !== 'ALL' && !monthsForYear.includes(archiveState.selectedMonth)) {
+                    archiveState.selectedMonth = 'ALL';
+                }
+
+                const monthSelect = document.getElementById('archive-month-select');
+                monthSelect.innerHTML = `<option value="ALL" ${archiveState.selectedMonth === 'ALL' ? 'selected' : ''}>전체 (연간)</option>`
+                    + monthsForYear.map(ym => {
+                        const mNum = parseInt(ym.split('-')[1], 10);
+                        return `<option value="${ym}" ${ym === archiveState.selectedMonth ? 'selected' : ''}>${mNum}월</option>`;
+                    }).join('');
+
+                if (archiveState.selectedMonth === 'ALL') {
+                    pData = (cData.byYear && cData.byYear[archiveState.selectedYear]) || { daysCount: 0, tracks: [] };
+                    headerLabel = `<strong class="text-white">${archiveState.selectedYear}년 전체</strong> (${pData.daysCount}일 누적) TOP ${pData.tracks.length}`;
+                } else {
+                    const mNum = parseInt(archiveState.selectedMonth.split('-')[1], 10);
+                    pData = (cData.byMonth && cData.byMonth[archiveState.selectedMonth]) || { daysCount: 0, tracks: [] };
+                    headerLabel = `<strong class="text-white">${archiveState.selectedYear}년 ${mNum}월</strong> (${pData.daysCount}일 누적) TOP ${pData.tracks.length}`;
+                }
+            } else {
+                calBar.classList.add('hidden');
+                pData = (cData.periods && cData.periods[archiveState.period]) || { daysCount: 0, tracks: [] };
+                headerLabel = `최근 <strong class="text-white">${pData.daysCount}일</strong> 누적 순위 점수 합산 TOP ${pData.tracks.length}`;
+            }
+
             if (!pData.tracks || pData.tracks.length === 0) {
                 contentEl.innerHTML = `<div class="py-10 text-center text-xs text-slate-500">해당 기간에 누적된 기록이 없습니다.</div>`;
                 return;
             }
 
             contentEl.innerHTML = `
-                <div class="text-[11px] text-slate-400 px-1">최근 <strong class="text-white">${pData.daysCount}일</strong> 누적 순위 점수 합산 TOP ${pData.tracks.length}</div>
+                <div class="text-[11px] text-slate-400 px-1">${headerLabel}</div>
                 <div class="divide-y divide-lb-border/60">
                     ${pData.tracks.map(it => {
                         const url = getYouTubeMusicWatchURL(it.videoId, it.artist, it.track);
@@ -3473,6 +3523,15 @@
                     });
                     renderChartArchive();
                 });
+            });
+            document.getElementById('archive-year-select').addEventListener('change', (e) => {
+                archiveState.selectedYear = e.target.value;
+                archiveState.selectedMonth = 'ALL';
+                renderChartArchive();
+            });
+            document.getElementById('archive-month-select').addEventListener('change', (e) => {
+                archiveState.selectedMonth = e.target.value;
+                renderChartArchive();
             });
 
             ['kr', 'us', 'jp'].forEach(c => {

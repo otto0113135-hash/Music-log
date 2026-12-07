@@ -1,3 +1,4 @@
+import glob
 import json
 import os
 import random
@@ -11,7 +12,8 @@ from ytmusicapi import YTMusic
 LB_USER = os.environ.get("LB_USERNAME", "SaveOurSoul")
 CACHE_FILE = "ytm-cache.json"
 PLAYLISTS_FILE = "ytm-playlists.json"
-HISTORY_FILE = "chart-history.json"
+LEGACY_HISTORY_FILE = "chart-history.json"
+HISTORY_DIR = "history"
 STATS_FILE = "chart-stats.json"
 TG_SUMMARY_FILE = "tg-summary.txt"
 KST = timezone(timedelta(hours=9))
@@ -36,6 +38,9 @@ def load_json(path, default):
 
 
 def save_json(path, data, compact=False):
+    parent = os.path.dirname(path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
         if compact:
             json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
@@ -314,46 +319,101 @@ def build_personal_top50(yt, username, cache, top_artists=10, per_artist=5):
 
 
 # ---------------------------------------------------------
-# 4. 차트 아카이브 누적 & 기간별 통계(일일/주간/월간/분기/연간) 생성
+# 4. 영구 차트 아카이브 (연도별 파일 분리) & 기간별/연·월별 통계 생성
 # ---------------------------------------------------------
+def aggregate_tracks(days, target_dates, code, get_info, limit=50):
+    agg = {}
+    valid_days = 0
+    for d in target_dates:
+        vids = (days.get(d) or {}).get(code)
+        if not vids:
+            continue
+        valid_days += 1
+        for rank, vid in enumerate(vids[:100], start=1):
+            rec = agg.get(vid)
+            if not rec:
+                rec = {"score": 0, "days": 0, "peak": rank}
+                agg[vid] = rec
+            rec["score"] += (101 - rank)
+            rec["days"] += 1
+            if rank < rec["peak"]:
+                rec["peak"] = rank
+
+    ranked = sorted(agg.items(), key=lambda x: (-x[1]["score"], x[1]["peak"]))[:limit]
+    tracks_out = []
+    for idx, (vid, rec) in enumerate(ranked, start=1):
+        a, t = get_info(vid)
+        tracks_out.append({
+            "rank": idx,
+            "videoId": vid,
+            "artist": a,
+            "track": t,
+            "score": rec["score"],
+            "days": rec["days"],
+            "peak": rec["peak"],
+        })
+    return {"daysCount": valid_days, "tracks": tracks_out}
+
+
 def update_chart_archive(country_ids_map, track_meta):
     now_kst = datetime.now(KST)
     today_str = now_kst.strftime("%Y-%m-%d")
+    current_year = today_str[:4]
 
-    history = load_json(HISTORY_FILE, {"meta": {}, "days": {}})
-    meta = history.get("meta") or {}
-    days = history.get("days") or {}
+    os.makedirs(HISTORY_DIR, exist_ok=True)
 
+    # 1) 기존 연도별 아카이브 파일들 + 레거시 chart-history.json 모두 로드
+    all_meta = {}
+    all_days = {}
+
+    if os.path.exists(LEGACY_HISTORY_FILE):
+        legacy = load_json(LEGACY_HISTORY_FILE, {})
+        all_meta.update(legacy.get("meta") or {})
+        all_days.update(legacy.get("days") or {})
+
+    for path in sorted(glob.glob(os.path.join(HISTORY_DIR, "*.json"))):
+        ydata = load_json(path, {})
+        all_meta.update(ydata.get("meta") or {})
+        all_days.update(ydata.get("days") or {})
+
+    # 최신 곡 제목·가수 메타데이터 병합
     for vid, info in track_meta.items():
         if info.get("t"):
-            meta[vid] = info
+            all_meta[vid] = info
 
-    today_entry = days.get(today_str, {})
+    # 오늘 데이터 반영
+    today_entry = all_days.get(today_str, {})
     for code in ("kr", "us", "jp"):
         if country_ids_map.get(code):
             today_entry[code] = country_ids_map[code]
     if today_entry:
-        days[today_str] = today_entry
+        all_days[today_str] = today_entry
 
-    all_dates = sorted(days.keys())
-    if len(all_dates) > 400:
-        for old_d in all_dates[:-400]:
-            days.pop(old_d, None)
-        all_dates = sorted(days.keys())
+    # 2) 연도별로 영구 저장 (삭제 제한 없음)
+    years_to_save = {d[:4] for d in all_days.keys()}
+    for y in sorted(years_to_save):
+        y_days = {d: v for d, v in all_days.items() if d.startswith(f"{y}-")}
+        y_vids = set()
+        for d_map in y_days.values():
+            for vids in d_map.values():
+                y_vids.update(vids)
+        y_meta = {k: all_meta[k] for k in y_vids if k in all_meta}
+        save_json(
+            os.path.join(HISTORY_DIR, f"{y}.json"),
+            {"meta": y_meta, "days": y_days},
+            compact=True,
+        )
 
-    active_vids = set()
-    for d_map in days.values():
-        for vids in d_map.values():
-            active_vids.update(vids)
-    meta = {k: v for k, v in meta.items() if k in active_vids}
-
-    save_json(HISTORY_FILE, {"meta": meta, "days": days}, compact=True)
-
+    # 3) 통계 계산 (일일 변동 + 최근 7/30/90/365일 + 연도별 + 월별)
+    all_dates = sorted(all_days.keys())
     prev_dates = [d for d in all_dates if d < today_str]
     prev_date = prev_dates[-1] if prev_dates else None
 
+    available_years = sorted({d[:4] for d in all_dates}, reverse=True)
+    available_months = sorted({d[:7] for d in all_dates}, reverse=True)
+
     def get_info(vid):
-        info = meta.get(vid) or {}
+        info = all_meta.get(vid) or {}
         return info.get("a", "알 수 없음"), info.get("t", vid)
 
     period_defs = [
@@ -368,6 +428,8 @@ def update_chart_archive(country_ids_map, track_meta):
         "date": today_str,
         "prevDate": prev_date,
         "totalDays": len(all_dates),
+        "availableYears": available_years,
+        "availableMonths": available_months,
         "countries": {},
     }
 
@@ -375,8 +437,8 @@ def update_chart_archive(country_ids_map, track_meta):
     country_labels = {"kr": "🇰🇷 한국", "us": "🇺🇸 미국", "jp": "🇯🇵 일본"}
 
     for code in ("kr", "us", "jp"):
-        today_ids = (days.get(today_str) or {}).get(code) or []
-        prev_ids = (days.get(prev_date) or {}).get(code) or [] if prev_date else []
+        today_ids = (all_days.get(today_str) or {}).get(code) or []
+        prev_ids = (all_days.get(prev_date) or {}).get(code) or [] if prev_date else []
 
         today_rank = {vid: idx for idx, vid in enumerate(today_ids, start=1)}
         prev_rank = {vid: idx for idx, vid in enumerate(prev_ids, start=1)}
@@ -393,42 +455,24 @@ def update_chart_archive(country_ids_map, track_meta):
                     a, t = get_info(vid)
                     exited.append({"videoId": vid, "artist": a, "track": t, "prevRank": prev_rank[vid]})
 
+        # 최근 기간별
         periods_out = {}
         for p_key, p_days in period_defs:
             cutoff_str = (now_kst - timedelta(days=p_days - 1)).strftime("%Y-%m-%d")
-            target_dates = [d for d in all_dates if d >= cutoff_str and (days.get(d) or {}).get(code)]
+            target_dates = [d for d in all_dates if d >= cutoff_str]
+            periods_out[p_key] = aggregate_tracks(all_days, target_dates, code, get_info, limit=50)
 
-            agg = {}
-            for d in target_dates:
-                vids = days[d][code]
-                for rank, vid in enumerate(vids[:100], start=1):
-                    rec = agg.get(vid)
-                    if not rec:
-                        rec = {"score": 0, "days": 0, "peak": rank}
-                        agg[vid] = rec
-                    rec["score"] += (101 - rank)
-                    rec["days"] += 1
-                    if rank < rec["peak"]:
-                        rec["peak"] = rank
+        # 연도별 전체 (예: 2026, 2027...)
+        by_year = {}
+        for y in available_years:
+            y_dates = [d for d in all_dates if d.startswith(f"{y}-")]
+            by_year[y] = aggregate_tracks(all_days, y_dates, code, get_info, limit=50)
 
-            ranked = sorted(agg.items(), key=lambda x: (-x[1]["score"], x[1]["peak"]))[:50]
-            tracks_out = []
-            for idx, (vid, rec) in enumerate(ranked, start=1):
-                a, t = get_info(vid)
-                tracks_out.append({
-                    "rank": idx,
-                    "videoId": vid,
-                    "artist": a,
-                    "track": t,
-                    "score": rec["score"],
-                    "days": rec["days"],
-                    "peak": rec["peak"],
-                })
-
-            periods_out[p_key] = {
-                "daysCount": len(target_dates),
-                "tracks": tracks_out,
-            }
+        # 월별 (예: 2026-12, 2027-01...)
+        by_month = {}
+        for ym in available_months:
+            m_dates = [d for d in all_dates if d.startswith(f"{ym}-")]
+            by_month[ym] = aggregate_tracks(all_days, m_dates, code, get_info, limit=50)
 
         stats["countries"][code] = {
             "daily": {
@@ -436,6 +480,8 @@ def update_chart_archive(country_ids_map, track_meta):
                 "exited": exited,
             },
             "periods": periods_out,
+            "byYear": by_year,
+            "byMonth": by_month,
         }
 
         if prev_ids:
@@ -447,7 +493,7 @@ def update_chart_archive(country_ids_map, track_meta):
     with open(TG_SUMMARY_FILE, "w", encoding="utf-8") as f:
         f.write("\n".join(summary_lines))
 
-    print(f"\n>>> 차트 아카이브 저장 완료 (누적 {len(all_dates)}일)")
+    print(f"\n>>> 영구 차트 아카이브 저장 완료 (누적 {len(all_dates)}일, {len(available_years)}개 연도)")
     for line in summary_lines:
         print(" ", line)
 
