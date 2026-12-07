@@ -59,16 +59,27 @@ jobs:
             sleep 15
           done
 
+      - name: Build Recap Archive
+        continue-on-error: true
+        env:
+          LB_USERS: SaveOurSoul
+        run: |
+          if [ -f "build_recap_archive.py" ]; then
+            python -u build_recap_archive.py
+          else
+            echo "build_recap_archive.py 없음 - 리캡 아카이브 건너뜀"
+          fi
+
       - name: Commit and push if updated
         if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          for f in kr-chart.json ytm-cache.json ytm-playlists.json chart-stats.json users.json history; do
+          for f in kr-chart.json ytm-cache.json ytm-playlists.json chart-stats.json users.json history recap-archive.json recap-raw-cache.json recap-meta-cache.json; do
             [ -e "$f" ] && git add "$f"
           done
           if ! git diff --staged --quiet; then
-            git commit -m "Auto-update charts, archive & YTM playlists"
+            git commit -m "Auto-update charts, archive, recap & YTM playlists"
             git pull --rebase --autostash origin main
             git push
           fi
@@ -84,7 +95,7 @@ jobs:
             if [ -f "tg-summary.txt" ]; then
               SUMMARY=$(cat tg-summary.txt)
             fi
-            MSG="✅ [Music-log] YT Music 차트 갱신 완료!
+            MSG="✅ [Music-log] YT Music 차트 및 리캡 갱신 완료!
 
           ${SUMMARY}
 
