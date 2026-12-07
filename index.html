@@ -2365,16 +2365,13 @@
 
         const archiveState = {
             data: null,
-            melonYearly: null,
             loading: false,
             country: 'kr',
             mode: 'today',       // 'today' | 'daily' | 'rolling' | 'tree'
             rollingPeriod: '7d', // '7d' | '30d' | '90d' | '365d'
             expandedYear: '',
-            expandedDecade: '2020s',
             selectedYear: '',
             selectedMonth: 'ALL',
-            selectedSource: 'archive', // 'archive' | 'melon'
         };
 
         const liveChartState = {
@@ -2393,7 +2390,7 @@
         }
 
         async function loadChartArchive(force = false) {
-            if (!force && archiveState.data && archiveState.melonYearly) {
+            if (!force && archiveState.data) {
                 renderChartArchive();
                 return;
             }
@@ -2402,18 +2399,9 @@
             renderChartArchive();
 
             try {
-                const [statsRes, melonRes] = await Promise.all([
-                    fetch(`./chart-stats.json?t=${Date.now()}`).catch(() => null),
-                    fetch(`./melon-yearly.json?t=${Date.now()}`).catch(() => null),
-                ]);
-                if (melonRes && melonRes.ok) {
-                    try { archiveState.melonYearly = await melonRes.json(); } catch {}
-                }
-                if (statsRes && statsRes.ok) {
-                    archiveState.data = await statsRes.json();
-                } else if (!archiveState.melonYearly) {
-                    throw new Error('아직 생성된 차트 아카이브 데이터가 없습니다. 워크플로우를 1회 실행해 주세요.');
-                }
+                const res = await fetch(`./chart-stats.json?t=${Date.now()}`);
+                if (!res.ok) throw new Error('아직 생성된 차트 아카이브 데이터가 없습니다. 워크플로우를 1회 실행해 주세요.');
+                archiveState.data = await res.json();
             } catch (err) {
                 console.error('아카이브 로드 오류:', err);
                 archiveState.data = null;
@@ -2428,34 +2416,22 @@
             const treeEl = document.getElementById('archive-tree-bar');
             const years = (data && data.availableYears) || [];
             const months = (data && data.availableMonths) || [];
-            const melonYearsObj = (archiveState.country === 'kr' && archiveState.melonYearly && archiveState.melonYearly.years) || {};
-            const melonYears = Object.keys(melonYearsObj)
-                .filter(y => !years.includes(y) && Array.isArray(melonYearsObj[y]) && melonYearsObj[y].length > 0)
-                .sort((a, b) => Number(b) - Number(a));
 
-            if (years.length === 0 && melonYears.length === 0) {
+            if (years.length === 0) {
                 treeEl.innerHTML = `<div class="text-xs text-slate-500 text-center py-3">기록된 연도가 없습니다.</div>`;
                 return;
             }
 
-            if (archiveState.selectedSource === 'melon' && !melonYears.includes(archiveState.selectedYear)) {
-                archiveState.selectedSource = 'archive';
+            if (!archiveState.selectedYear || !years.includes(archiveState.selectedYear)) {
+                archiveState.selectedYear = years[0];
             }
-            if (archiveState.selectedSource === 'archive') {
-                if (years.length > 0 && (!archiveState.selectedYear || !years.includes(archiveState.selectedYear))) {
-                    archiveState.selectedYear = years[0];
-                } else if (years.length === 0 && melonYears.length > 0) {
-                    archiveState.selectedSource = 'melon';
-                    archiveState.selectedYear = melonYears[0];
-                }
-            }
-            if (!archiveState.expandedYear && years.length > 0) {
-                archiveState.expandedYear = years[0];
+            if (!archiveState.expandedYear || !years.includes(archiveState.expandedYear)) {
+                archiveState.expandedYear = archiveState.selectedYear;
             }
 
-            const archiveHtml = years.map(y => {
+            treeEl.innerHTML = years.map(y => {
                 const isExpanded = archiveState.expandedYear === y;
-                const isYearSelected = archiveState.selectedSource === 'archive' && archiveState.selectedYear === y && archiveState.selectedMonth === 'ALL';
+                const isYearSelected = archiveState.selectedYear === y && archiveState.selectedMonth === 'ALL';
                 const monthsForYear = months.filter(ym => ym.startsWith(`${y}-`));
 
                 return `
@@ -2474,7 +2450,7 @@
                             <div class="px-3.5 pb-3 pt-1 border-t border-lb-border/60 flex items-center gap-1.5 flex-wrap">
                                 ${monthsForYear.map(ym => {
                                     const mNum = parseInt(ym.split('-')[1], 10);
-                                    const active = archiveState.selectedSource === 'archive' && archiveState.selectedYear === y && archiveState.selectedMonth === ym;
+                                    const active = archiveState.selectedYear === y && archiveState.selectedMonth === ym;
                                     return `<button type="button" data-tree-month="${ym}" class="tree-month-btn px-3 py-1.5 rounded-xl text-xs font-bold transition ${active ? 'bg-white text-lb-bg shadow' : 'bg-lb-card border border-lb-border text-slate-300 hover:bg-lb-elevated'}">└ ${mNum}월</button>`;
                                 }).join('')}
                             </div>
@@ -2482,50 +2458,6 @@
                     </div>
                 `;
             }).join('');
-
-            // 멜론 시대별 연간 TOP 50 (연대별 접이식)
-            let melonHtml = '';
-            if (melonYears.length > 0) {
-                const decadesMap = new Map();
-                melonYears.forEach(y => {
-                    const dec = `${Math.floor(Number(y) / 10) * 10}s`;
-                    if (!decadesMap.has(dec)) decadesMap.set(dec, []);
-                    decadesMap.get(dec).push(y);
-                });
-
-                melonHtml = `
-                    <div class="pt-1 space-y-1.5">
-                        <p class="text-[11px] font-extrabold text-slate-400 px-1">🍈 멜론 역대 연간 TOP 100 (${melonYears[melonYears.length - 1]}~${melonYears[0]})</p>
-                        ${Array.from(decadesMap.entries()).map(([dec, yList]) => {
-                            const decLabel = `${dec.replace('s', '')}년대`;
-                            const isOpen = archiveState.expandedDecade === dec;
-                            const hasSelected = archiveState.selectedSource === 'melon' && yList.includes(archiveState.selectedYear);
-                            return `
-                                <div class="rounded-2xl bg-lb-bg border ${hasSelected ? 'border-sp-green/50' : 'border-lb-border'} overflow-hidden">
-                                    <button type="button" data-melon-dec="${dec}" class="melon-dec-btn w-full flex items-center justify-between px-3.5 py-2.5 text-left">
-                                        <span class="flex items-center gap-2 text-xs font-extrabold text-white">
-                                            <span class="text-[10px] text-slate-400">${isOpen ? '▼' : '▶'}</span>
-                                            <span>💿 ${decLabel}</span>
-                                            <span class="text-[10px] font-semibold text-slate-500">(${yList[yList.length - 1]}~${yList[0]})</span>
-                                        </span>
-                                        ${hasSelected ? `<span class="text-[10px] font-extrabold text-sp-green">${archiveState.selectedYear}년 선택됨</span>` : ''}
-                                    </button>
-                                    ${isOpen ? `
-                                        <div class="px-3.5 pb-3 pt-1.5 border-t border-lb-border/60 flex items-center gap-1.5 flex-wrap">
-                                            ${yList.map(y => {
-                                                const active = archiveState.selectedSource === 'melon' && archiveState.selectedYear === y;
-                                                return `<button type="button" data-melon-year="${y}" class="melon-year-btn px-2.5 py-1.5 rounded-xl text-xs font-bold transition ${active ? 'bg-sp-green text-sp-fg font-extrabold shadow' : 'bg-lb-card border border-lb-border text-slate-300 hover:bg-lb-elevated'}">${y}년</button>`;
-                                            }).join('')}
-                                        </div>
-                                    ` : ''}
-                                </div>
-                            `;
-                        }).join('')}
-                    </div>
-                `;
-            }
-
-            treeEl.innerHTML = archiveHtml + melonHtml;
 
             treeEl.querySelectorAll('.tree-toggle-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
@@ -2537,7 +2469,6 @@
             treeEl.querySelectorAll('.tree-year-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
                     const y = btn.dataset.treeYear;
-                    archiveState.selectedSource = 'archive';
                     archiveState.selectedYear = y;
                     archiveState.expandedYear = y;
                     archiveState.selectedMonth = 'ALL';
@@ -2547,26 +2478,9 @@
             treeEl.querySelectorAll('.tree-month-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
                     const ym = btn.dataset.treeMonth;
-                    archiveState.selectedSource = 'archive';
                     archiveState.selectedYear = ym.split('-')[0];
                     archiveState.expandedYear = archiveState.selectedYear;
                     archiveState.selectedMonth = ym;
-                    renderChartArchive();
-                });
-            });
-            treeEl.querySelectorAll('.melon-dec-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const dec = btn.dataset.melonDec;
-                    archiveState.expandedDecade = archiveState.expandedDecade === dec ? '' : dec;
-                    renderArchiveTree(data);
-                });
-            });
-            treeEl.querySelectorAll('.melon-year-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const y = btn.dataset.melonYear;
-                    archiveState.selectedSource = 'melon';
-                    archiveState.selectedYear = y;
-                    archiveState.selectedMonth = 'ALL';
                     renderChartArchive();
                 });
             });
@@ -2712,38 +2626,6 @@
 
             if (archiveState.mode === 'tree') {
                 renderArchiveTree(data);
-                if (archiveState.country === 'kr' && archiveState.selectedSource === 'melon') {
-                    const mTracks = (archiveState.melonYearly && archiveState.melonYearly.years && archiveState.melonYearly.years[archiveState.selectedYear]) || [];
-                    if (mTracks.length === 0) {
-                        contentEl.innerHTML = `<div class="py-10 text-center text-xs text-slate-500">해당 연도 멜론 데이터가 없습니다.</div>`;
-                        return;
-                    }
-                    contentEl.innerHTML = `
-                        <div class="text-[11px] text-slate-400 px-1">🍈 <strong class="text-white">${archiveState.selectedYear}년 멜론 연간 차트</strong> TOP ${mTracks.length}</div>
-                        <div class="divide-y divide-lb-border/60">
-                            ${mTracks.map(it => {
-                                const url = getYouTubeMusicSearchURL(it.artist, it.track);
-                                return `
-                                    <a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer"
-                                       class="group flex items-center justify-between gap-2.5 py-2.5 px-2 -mx-2 rounded-2xl hover:bg-white/[0.04] transition">
-                                        <div class="flex items-center gap-3 min-w-0">
-                                            ${buildRankColumnHTML(it.rank, null)}
-                                            <div class="min-w-0">
-                                                <p class="text-sm font-bold text-white truncate group-hover:text-lb-orange transition">${escapeHTML(it.track)}</p>
-                                                <p class="text-xs text-slate-400 truncate">${escapeHTML(it.artist)}</p>
-                                            </div>
-                                        </div>
-                                        <div class="flex items-center gap-1.5 shrink-0">
-                                            ${buildBookmarkBtnHTML({ track: it.track, artist: it.artist, genre: '', artworkUrl: null })}
-                                            <span class="px-2.5 py-1.5 rounded-xl bg-sp-tile group-hover:bg-sp-green text-white group-hover:text-sp-fg text-[11px] font-bold shrink-0 transition">▶ 재생</span>
-                                        </div>
-                                    </a>
-                                `;
-                            }).join('')}
-                        </div>
-                    `;
-                    return;
-                }
                 if (archiveState.selectedMonth === 'ALL') {
                     pData = (cData.byYear && cData.byYear[archiveState.selectedYear]) || { daysCount: 0, tracks: [] };
                     headerLabel = `<strong class="text-white">${archiveState.selectedYear}년 전체</strong> (${pData.daysCount}일 누적) TOP ${pData.tracks.length}`;
@@ -4225,11 +4107,11 @@
             copyTextToClipboard(text, '요약 텍스트를 클립보드에 복사했습니다!');
         }
 
-                const melonExplorerState = {
+        const melonExplorerState = {
             data: null,
             loading: false,
             selectedDecade: '2020s',
-            selectedYear: '',
+            selectedYear: 'DECADE', // 'DECADE' = 연대별 연간 1위 모음 | '2025' 등 = 해당 연도 상세 TOP 100
             search: '',
             unheardOnly: false,
         };
@@ -4244,15 +4126,9 @@
             renderMelonYearlyExplorer();
 
             try {
-                if (archiveState.melonYearly && archiveState.melonYearly.years) {
-                    melonExplorerState.data = archiveState.melonYearly;
-                } else {
-                    const res = await fetch(`./melon-yearly.json?t=${Date.now()}`);
-                    if (!res.ok) throw new Error('melon-yearly.json 파일을 찾을 수 없습니다.');
-                    const json = await res.json();
-                    melonExplorerState.data = json;
-                    archiveState.melonYearly = json;
-                }
+                const res = await fetch(`./melon-yearly.json?t=${Date.now()}`);
+                if (!res.ok) throw new Error('melon-yearly.json 파일을 찾을 수 없습니다.');
+                melonExplorerState.data = await res.json();
             } catch (err) {
                 console.error('멜론 역대 차트 로드 오류:', err);
                 melonExplorerState.data = null;
@@ -4306,8 +4182,8 @@
             }
 
             const yearsInDecade = decadesMap.get(melonExplorerState.selectedDecade) || [];
-            if (!yearsInDecade.includes(melonExplorerState.selectedYear)) {
-                melonExplorerState.selectedYear = yearsInDecade[0] || allYears[0];
+            if (melonExplorerState.selectedYear !== 'DECADE' && !yearsInDecade.includes(melonExplorerState.selectedYear)) {
+                melonExplorerState.selectedYear = 'DECADE';
             }
 
             decTabsEl.innerHTML = decades.map(dec => {
@@ -4316,18 +4192,19 @@
                 return `<button type="button" data-mdec="${dec}" class="mdec-btn px-3.5 py-1.5 rounded-full text-xs font-extrabold transition shrink-0 ${active ? 'bg-sp-green text-sp-fg shadow' : 'bg-sp-tile text-white hover:bg-sp-hover'}">${label}</button>`;
             }).join('');
 
-            yearChipsEl.innerHTML = yearsInDecade.map(y => {
-                const active = melonExplorerState.selectedYear === y;
-                return `<button type="button" data-myear="${y}" class="myear-btn px-2.5 py-1 rounded-xl text-xs font-bold transition shrink-0 ${active ? 'bg-white text-lb-bg font-extrabold shadow' : 'bg-lb-bg border border-lb-border text-slate-300 hover:bg-lb-elevated'}">${y}년</button>`;
-            }).join('');
+            const isDecadeMode = melonExplorerState.selectedYear === 'DECADE';
+            yearChipsEl.innerHTML = `
+                <button type="button" data-myear="DECADE" class="myear-btn px-2.5 py-1 rounded-xl text-xs font-bold transition shrink-0 ${isDecadeMode ? 'bg-sp-green text-sp-fg font-extrabold shadow' : 'bg-lb-bg border border-lb-border text-slate-300 hover:bg-lb-elevated'}">👑 연간 1위 모음</button>
+                ${yearsInDecade.map(y => {
+                    const active = melonExplorerState.selectedYear === y;
+                    return `<button type="button" data-myear="${y}" class="myear-btn px-2.5 py-1 rounded-xl text-xs font-bold transition shrink-0 ${active ? 'bg-white text-lb-bg font-extrabold shadow' : 'bg-lb-bg border border-lb-border text-slate-300 hover:bg-lb-elevated'}">${y}년</button>`;
+                }).join('')}
+            `;
 
             decTabsEl.querySelectorAll('.mdec-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
                     melonExplorerState.selectedDecade = btn.dataset.mdec;
-                    const nextYears = decadesMap.get(melonExplorerState.selectedDecade) || [];
-                    if (!nextYears.includes(melonExplorerState.selectedYear)) {
-                        melonExplorerState.selectedYear = nextYears[0] || '';
-                    }
+                    melonExplorerState.selectedYear = 'DECADE';
                     renderMelonYearlyExplorer();
                 });
             });
@@ -4339,10 +4216,72 @@
                 });
             });
 
-            const curYear = melonExplorerState.selectedYear;
-            const rawTracks = yearsObj[curYear] || [];
             const playedMap = getPlayedCountMap();
             const q = melonExplorerState.search.trim().toLowerCase();
+            const decLabel = `${melonExplorerState.selectedDecade.replace('s', '')}년대`;
+
+            // 모드 1: 연대 선택 시 해당 연대의 각 연도별 연간 1위(최대 10곡) 표시
+            if (isDecadeMode) {
+                const decadeTop1List = yearsInDecade
+                    .map(y => {
+                        const first = (yearsObj[y] || [])[0];
+                        return first ? { year: y, track: first.track, artist: first.artist } : null;
+                    })
+                    .filter(Boolean)
+                    .filter(it => {
+                        const k = `${normalizeMatchText(it.artist)}|||${normalizeMatchText(it.track)}`;
+                        const playCount = playedMap.get(k) || 0;
+                        if (melonExplorerState.unheardOnly && playCount > 0) return false;
+                        if (!q) return true;
+                        return String(it.year).includes(q)
+                            || String(it.track || '').toLowerCase().includes(q)
+                            || String(it.artist || '').toLowerCase().includes(q);
+                    });
+
+                statusEl.innerHTML = `👑 <strong class="text-white">${decLabel} 연도별 연간 1위</strong> (${decadeTop1List.length}곡) · <span class="text-slate-500">연도를 누르면 상세 TOP 100이 열립니다</span>`;
+
+                if (decadeTop1List.length === 0) {
+                    listEl.innerHTML = `<div class="py-10 text-center text-xs text-slate-500">조건에 맞는 곡이 없습니다.</div>`;
+                    return;
+                }
+
+                listEl.innerHTML = decadeTop1List.map(it => {
+                    const url = getYouTubeMusicSearchURL(it.artist, it.track);
+                    const k = `${normalizeMatchText(it.artist)}|||${normalizeMatchText(it.track)}`;
+                    const playCount = playedMap.get(k) || 0;
+                    return `
+                        <div class="group flex items-center justify-between gap-2.5 py-2.5 px-2 -mx-2 rounded-2xl hover:bg-white/[0.04] transition">
+                            <button type="button" data-open-year="${it.year}" class="open-year-row flex items-center gap-3 min-w-0 flex-1 text-left">
+                                <span class="px-2 py-1 rounded-lg bg-lb-orange/15 border border-lb-orange/30 text-[11px] font-black text-lb-orange shrink-0">${it.year}</span>
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-1.5">
+                                        <p class="text-sm font-bold text-white truncate group-hover:text-lb-orange transition">${escapeHTML(it.track)}</p>
+                                        ${playCount > 0 ? `<span class="px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-extrabold text-emerald-300 shrink-0">🎧 ${playCount}회</span>` : ''}
+                                    </div>
+                                    <p class="text-xs text-slate-400 truncate">${escapeHTML(it.artist)} · <span class="text-lb-lavender">상세 TOP 100 보기 →</span></p>
+                                </div>
+                            </button>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                ${buildBookmarkBtnHTML({ track: it.track, artist: it.artist, genre: '', artworkUrl: null })}
+                                <a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer"
+                                   class="px-2.5 py-1.5 rounded-xl bg-sp-tile hover:bg-sp-green text-white hover:text-sp-fg text-[11px] font-bold shrink-0 transition">▶ 재생</a>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                listEl.querySelectorAll('.open-year-row').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        melonExplorerState.selectedYear = btn.dataset.openYear;
+                        renderMelonYearlyExplorer();
+                    });
+                });
+                return;
+            }
+
+            // 모드 2: 특정 연도 선택 시 해당 연도의 상세 TOP 100 표시
+            const curYear = melonExplorerState.selectedYear;
+            const rawTracks = yearsObj[curYear] || [];
 
             const filtered = rawTracks.filter(it => {
                 const k = `${normalizeMatchText(it.artist)}|||${normalizeMatchText(it.track)}`;
