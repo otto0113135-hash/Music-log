@@ -6,7 +6,7 @@
     <title>ListenBrainz KR — 나만의 음악 통계 & 발견 앱</title>
 
     <!-- 모바일 홈 화면 추가(PWA 스타일) 메타 태그 -->
-    <meta name="theme-color" content="#090b10">
+    <meta name="theme-color" content="#000000">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -30,14 +30,24 @@
                     },
                     colors: {
                         lb: {
-                            bg: '#090b10',
-                            card: '#12151f',
-                            elevated: '#1a1f2e',
-                            border: '#242b3d',
-                            orange: '#eb743b',
-                            purple: '#7c5cff',
-                            lavender: '#a78bfa',
-                            mint: '#34d399',
+                            bg: '#000000',
+                            card: '#121212',
+                            elevated: '#1f1f1f',
+                            border: '#262626',
+                            orange: '#1DB954',
+                            purple: '#1DB954',
+                            lavender: '#1ed760',
+                            mint: '#1DB954',
+                        },
+                        sp: {
+                            black: '#000000',
+                            base: '#121212',
+                            elevated: '#181818',
+                            tile: '#242424',
+                            hover: '#2a2a2a',
+                            green: '#1DB954',
+                            greenBright: '#1ed760',
+                            subdued: '#b3b3b3',
                         }
                     }
                 }
@@ -47,15 +57,22 @@
 
     <style>
         body {
-            background-color: #090b10;
-            color: #f1f5f9;
+            background-color: #000000;
+            color: #ffffff;
             -webkit-tap-highlight-color: transparent;
-            padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+            padding-bottom: calc(9.5rem + env(safe-area-inset-bottom));
         }
         @media (min-width: 768px) {
             body {
-                padding-bottom: 3rem;
+                padding-bottom: 6.5rem;
             }
+        }
+        .sp-surface {
+            background-color: #121212;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .sp-ambient-top {
+            background: radial-gradient(ellipse 90% 45% at 20% 0%, rgba(29, 185, 84, 0.22) 0%, rgba(18, 18, 18, 0.0) 70%);
         }
 
         @keyframes eqBounce {
@@ -89,11 +106,8 @@
 </head>
 <body class="min-h-screen antialiased selection:bg-lb-purple/40 selection:text-white overflow-x-hidden">
 
-    <!-- 상단 앰비언트 글로우 배경 -->
-    <div class="fixed inset-0 pointer-events-none overflow-hidden -z-10">
-        <div class="absolute -top-36 -left-24 w-96 h-96 rounded-full bg-lb-purple/15 blur-3xl"></div>
-        <div class="absolute top-16 -right-28 w-96 h-96 rounded-full bg-lb-orange/10 blur-3xl"></div>
-    </div>
+    <!-- Spotify 스타일 상단 앰비언트 그라데이션 -->
+    <div class="fixed inset-x-0 top-0 h-80 pointer-events-none -z-10 sp-ambient-top"></div>
 
     <!-- 커스텀 토스트 알림 컨테이너 -->
     <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[70] w-[92%] max-w-sm pointer-events-none flex flex-col gap-2 items-center"></div>
@@ -113,13 +127,10 @@
         <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
             <!-- 브랜드 로고 & 상태 표시 -->
             <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-lb-purple to-lb-orange p-[2px] shadow-lg shadow-lb-purple/20 shrink-0">
-                    <div class="w-full h-full bg-lb-card rounded-[14px] flex items-center justify-center">
-                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
-                            <path d="M12 2L4 6.5V17.5L12 22V2Z" fill="#7c5cff"/>
-                            <path d="M12 2L20 6.5V17.5L12 22V2Z" fill="#eb743b"/>
-                        </svg>
-                    </div>
+                <div class="w-9 h-9 rounded-full bg-sp-green flex items-center justify-center shadow-lg shadow-sp-green/25 shrink-0">
+                    <svg class="w-5 h-5 text-black" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.586 14.424a.622.622 0 01-.857.207c-2.348-1.435-5.304-1.76-8.785-.964a.623.623 0 01-.277-1.215c3.809-.87 7.076-.496 9.713 1.115a.623.623 0 01.206.857zm1.224-2.723a.78.78 0 01-1.072.257c-2.687-1.652-6.785-2.131-9.965-1.166a.78.78 0 01-.973-.519.781.781 0 01.52-.972c3.632-1.102 8.147-.568 11.234 1.328a.78.78 0 01.256 1.072zm.105-2.835C14.692 8.95 9.375 8.775 6.297 9.71a.937.937 0 11-.543-1.793c3.532-1.072 9.404-.865 13.115 1.338a.937.937 0 01-.954 1.611z"/>
+                    </svg>
                 </div>
                 <div class="min-w-0">
                     <div class="flex items-center gap-1.5">
@@ -131,12 +142,12 @@
             </div>
 
             <!-- 데스크톱 전용 중앙 내비게이션 탭 (5개) -->
-            <nav class="hidden md:flex items-center gap-1 bg-lb-card p-1 rounded-2xl border border-lb-border">
-                <button data-tab="home" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition bg-lb-purple text-white">홈</button>
-                <button data-tab="discover" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition text-slate-400 hover:text-white">발견</button>
-                <button data-tab="rankings" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition text-slate-400 hover:text-white">랭킹</button>
-                <button data-tab="timeline" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition text-slate-400 hover:text-white">타임라인</button>
-                <button data-tab="studio" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition text-slate-400 hover:text-white">스튜디오</button>
+            <nav class="hidden md:flex items-center gap-1 bg-sp-elevated p-1 rounded-full border border-white/5">
+                <button data-tab="home" class="nav-tab-btn px-4 py-1.5 rounded-full text-xs font-extrabold transition bg-sp-green text-black">홈</button>
+                <button data-tab="discover" class="nav-tab-btn px-4 py-1.5 rounded-full text-xs font-bold transition text-sp-subdued hover:text-white">발견</button>
+                <button data-tab="rankings" class="nav-tab-btn px-4 py-1.5 rounded-full text-xs font-bold transition text-sp-subdued hover:text-white">랭킹</button>
+                <button data-tab="timeline" class="nav-tab-btn px-4 py-1.5 rounded-full text-xs font-bold transition text-sp-subdued hover:text-white">타임라인</button>
+                <button data-tab="studio" class="nav-tab-btn px-4 py-1.5 rounded-full text-xs font-bold transition text-sp-subdued hover:text-white">스튜디오</button>
             </nav>
 
             <!-- 우측 빠른 액션 버튼 -->
@@ -172,10 +183,10 @@
         <!-- 기간 선택 바 + 데이터 소스 상태 배지 (발견 탭에서는 숨김) -->
         <div id="period-bar-wrapper" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div id="period-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                <button data-period="this_week" class="period-btn px-4 py-2 rounded-2xl text-xs font-bold transition shrink-0 bg-white text-lb-bg shadow">이번 주</button>
-                <button data-period="this_month" class="period-btn px-4 py-2 rounded-2xl text-xs font-bold transition shrink-0 bg-lb-card border border-lb-border text-slate-300 hover:bg-lb-elevated">이번 달</button>
-                <button data-period="this_year" class="period-btn px-4 py-2 rounded-2xl text-xs font-bold transition shrink-0 bg-lb-card border border-lb-border text-slate-300 hover:bg-lb-elevated">올해</button>
-                <button data-period="all_time" class="period-btn px-4 py-2 rounded-2xl text-xs font-bold transition shrink-0 bg-lb-card border border-lb-border text-slate-300 hover:bg-lb-elevated">전체 누적</button>
+                <button data-period="this_week" class="period-btn px-4 py-1.5 rounded-full text-xs font-extrabold transition shrink-0 bg-sp-green text-black shadow">이번 주</button>
+                <button data-period="this_month" class="period-btn px-4 py-1.5 rounded-full text-xs font-bold transition shrink-0 bg-sp-tile text-white hover:bg-sp-hover">이번 달</button>
+                <button data-period="this_year" class="period-btn px-4 py-1.5 rounded-full text-xs font-bold transition shrink-0 bg-sp-tile text-white hover:bg-sp-hover">올해</button>
+                <button data-period="all_time" class="period-btn px-4 py-1.5 rounded-full text-xs font-bold transition shrink-0 bg-sp-tile text-white hover:bg-sp-hover">전체 누적</button>
             </div>
 
             <div class="flex items-center gap-2 text-[11px] text-slate-400">
@@ -191,8 +202,19 @@
              ===================================================== -->
         <section id="tab-home" class="tab-panel space-y-5">
 
-            <!-- 1-1. 현재 재생 중 (Now Playing) 히어로 카드 -->
-            <div id="now-playing-card" class="relative overflow-hidden rounded-3xl border border-lb-border bg-gradient-to-br from-[#191e2e] via-lb-card to-[#1e1522] p-5 sm:p-6 shadow-2xl">
+            <!-- 1-0. Spotify 스타일 인사말 & 자동 재생목록 2열 퀵 플레이 그리드 -->
+            <div class="space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 id="home-greeting" class="text-xl sm:text-2xl font-black tracking-tight text-white">좋은 저녁이에요</h2>
+                    <span id="quick-playlists-badge" class="hidden text-[11px] font-bold text-sp-green">자동 동기화됨</span>
+                </div>
+                <div id="quick-playlists-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    <!-- ytm-playlists.json에서 자동 로드 -->
+                </div>
+            </div>
+
+            <!-- 1-1. 현재 재생 중 (Now Playing) 스포티파이 스타일 히어로 카드 -->
+            <div id="now-playing-card" class="relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-r from-[#1a2e22] via-[#141414] to-[#121212] p-4 sm:p-5 shadow-2xl">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div class="flex items-center gap-4 min-w-0">
                         <div id="np-cover-wrapper" class="relative w-16 h-16 sm:w-20 sm:h-20 shrink-0 rounded-2xl overflow-hidden bg-lb-elevated border border-white/10 shadow-lg flex items-center justify-center">
@@ -244,13 +266,13 @@
                 <div class="bg-lb-card border border-lb-border rounded-3xl p-4 sm:p-5 flex items-center gap-4">
                     <div class="relative w-16 h-16 shrink-0">
                         <svg class="w-full h-full -rotate-90" viewBox="0 0 64 64">
-                            <circle cx="32" cy="32" r="26" fill="none" stroke="#1e2436" stroke-width="6"/>
+                            <circle cx="32" cy="32" r="26" fill="none" stroke="#282828" stroke-width="6"/>
                             <circle id="goal-ring" cx="32" cy="32" r="26" fill="none" stroke="url(#goalGrad)" stroke-width="6"
                                 stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="163.36" class="transition-all duration-700"/>
                             <defs>
                                 <linearGradient id="goalGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                                    <stop offset="0%" stop-color="#7c5cff"/>
-                                    <stop offset="100%" stop-color="#eb743b"/>
+                                    <stop offset="0%" stop-color="#1DB954"/>
+                                    <stop offset="100%" stop-color="#1ed760"/>
                                 </linearGradient>
                             </defs>
                         </svg>
@@ -398,10 +420,10 @@
                 <div id="heatmap-grid" class="grid grid-cols-7 gap-2"></div>
                 <div class="flex items-center justify-end gap-1.5 text-[10px] text-slate-500">
                     <span>적음</span>
-                    <span class="w-3 h-3 rounded bg-lb-elevated border border-lb-border"></span>
-                    <span class="w-3 h-3 rounded bg-lb-purple/35"></span>
-                    <span class="w-3 h-3 rounded bg-lb-purple/70"></span>
-                    <span class="w-3 h-3 rounded bg-lb-orange"></span>
+                    <span class="w-3 h-3 rounded bg-sp-tile border border-white/10"></span>
+                    <span class="w-3 h-3 rounded bg-[#1DB954]/25"></span>
+                    <span class="w-3 h-3 rounded bg-[#1DB954]/60"></span>
+                    <span class="w-3 h-3 rounded bg-[#1DB954]"></span>
                     <span>많음</span>
                 </div>
             </div>
@@ -438,10 +460,10 @@
             <!-- 발견 메인 4분할 탭 (모바일 가로 스크롤 없이 한눈에 표시) -->
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <div class="grid grid-cols-4 gap-1.5 flex-1">
-                    <button data-group="recs_group" class="discover-group-btn py-2.5 px-2 rounded-2xl text-[11px] sm:text-xs font-bold transition text-center bg-white text-lb-bg shadow truncate">✨ 추천</button>
-                    <button data-group="live_chart" class="discover-group-btn py-2.5 px-2 rounded-2xl text-[11px] sm:text-xs font-bold transition text-center bg-lb-card border border-lb-border text-slate-300 hover:bg-lb-elevated truncate">🔥 차트</button>
-                    <button data-group="archive" class="discover-group-btn py-2.5 px-2 rounded-2xl text-[11px] sm:text-xs font-bold transition text-center bg-lb-card border border-lb-border text-slate-300 hover:bg-lb-elevated truncate">📈 아카이브</button>
-                    <button data-group="bookmarks" class="discover-group-btn py-2.5 px-2 rounded-2xl text-[11px] sm:text-xs font-bold transition text-center bg-lb-card border border-lb-border text-slate-300 hover:bg-lb-elevated truncate">⭐ 찜 <span id="bookmark-count-pill" class="text-[10px] opacity-80">0</span></button>
+                    <button data-group="recs_group" class="discover-group-btn py-2 px-2 rounded-full text-[11px] sm:text-xs font-extrabold transition text-center bg-sp-green text-black shadow truncate">✨ 추천</button>
+                    <button data-group="live_chart" class="discover-group-btn py-2 px-2 rounded-full text-[11px] sm:text-xs font-bold transition text-center bg-sp-tile text-white hover:bg-sp-hover truncate">🔥 차트</button>
+                    <button data-group="archive" class="discover-group-btn py-2 px-2 rounded-full text-[11px] sm:text-xs font-bold transition text-center bg-sp-tile text-white hover:bg-sp-hover truncate">📈 아카이브</button>
+                    <button data-group="bookmarks" class="discover-group-btn py-2 px-2 rounded-full text-[11px] sm:text-xs font-bold transition text-center bg-sp-tile text-white hover:bg-sp-hover truncate">⭐ 찜 <span id="bookmark-count-pill" class="text-[10px] opacity-80">0</span></button>
                 </div>
 
                 <button id="btn-refresh-discover" class="self-end sm:self-auto px-3.5 py-2 rounded-xl bg-lb-card hover:bg-lb-elevated border border-lb-border text-xs font-bold text-slate-200 transition active:scale-95 shrink-0">
@@ -451,8 +473,8 @@
 
             <!-- 2-A. 추천·신곡 레이더 통합 패널 -->
             <div id="discover-group-recs_group" class="space-y-4">
-                <div class="grid grid-cols-2 gap-1.5 bg-lb-card p-1 rounded-2xl border border-lb-border">
-                    <button data-sub="recs" class="recs-toggle-btn py-2 rounded-xl text-xs font-bold bg-lb-purple text-white transition">✨ 맞춤 추천</button>
+                <div class="grid grid-cols-2 gap-1.5 bg-sp-elevated p-1 rounded-full border border-white/5">
+                    <button data-sub="recs" class="recs-toggle-btn py-2 rounded-xl text-xs font-extrabold bg-sp-green text-black transition">✨ 맞춤 추천</button>
                     <button data-sub="radar" class="recs-toggle-btn py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition">📡 신곡 레이더</button>
                 </div>
 
@@ -617,7 +639,7 @@
                     <input id="compat-friend-input" type="text" required placeholder="친구 ListenBrainz 아이디 (대소문자 구분)"
                         class="flex-1 bg-lb-bg border border-lb-border focus:border-lb-purple rounded-2xl px-4 py-2.5 text-xs sm:text-sm text-white placeholder-slate-500 outline-none transition">
                     <button id="btn-run-compat" type="submit"
-                        class="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-lb-purple to-lb-orange text-white text-xs font-extrabold shadow-lg active:scale-95 transition shrink-0">
+                        class="px-5 py-2.5 rounded-2xl bg-sp-green hover:bg-sp-greenBright text-black text-xs font-extrabold shadow-lg active:scale-95 transition shrink-0">
                         궁합 분석하기
                     </button>
                 </form>
@@ -687,7 +709,7 @@
                     </div>
 
                     <div class="grid grid-cols-2 gap-2.5">
-                        <button id="btn-download-recap" class="py-3 rounded-2xl bg-gradient-to-r from-lb-purple to-lb-orange text-white text-xs font-extrabold shadow-lg active:scale-95 transition">
+                        <button id="btn-download-recap" class="py-3 rounded-2xl bg-sp-green hover:bg-sp-greenBright text-black text-xs font-extrabold shadow-lg active:scale-95 transition">
                             💾 PNG 이미지 저장
                         </button>
                         <button id="btn-copy-recap-text" class="py-3 rounded-2xl bg-lb-elevated hover:bg-lb-border border border-lb-border text-white text-xs font-extrabold active:scale-95 transition">
@@ -726,9 +748,38 @@
     </main>
 
     <!-- =========================================================
+         Spotify 스타일 하단 플로팅 미니 플레이어 바 (전 탭 고정)
+         ========================================================= -->
+    <div id="mini-player-bar" class="fixed bottom-[calc(4.1rem+env(safe-area-inset-bottom))] md:bottom-4 inset-x-2.5 md:left-auto md:right-6 md:w-96 z-40">
+        <div class="rounded-xl bg-[#202020]/95 backdrop-blur-xl border border-white/10 px-3 py-2 shadow-2xl flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                <div class="relative w-10 h-10 rounded-lg overflow-hidden bg-sp-tile shrink-0 flex items-center justify-center border border-white/10">
+                    <span id="mini-art-fallback" class="text-sm font-black text-sp-green">♪</span>
+                    <img id="mini-art-img" alt="" class="hidden w-full h-full object-cover">
+                </div>
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-1.5">
+                        <div id="mini-eq" class="hidden flex items-end gap-[2px] h-2.5 w-3 shrink-0">
+                            <span class="w-[2px] bg-sp-green rounded-full eq-bar-1"></span>
+                            <span class="w-[2px] bg-sp-green rounded-full eq-bar-2"></span>
+                            <span class="w-[2px] bg-sp-green rounded-full eq-bar-3"></span>
+                        </div>
+                        <p id="mini-track" class="text-xs font-extrabold text-white truncate">재생 대기 중</p>
+                    </div>
+                    <p id="mini-artist" class="text-[11px] text-sp-subdued truncate">ListenBrainz KR</p>
+                </div>
+            </div>
+            <a id="mini-ytm-btn" href="https://music.youtube.com" target="_blank" rel="noopener noreferrer" title="YT Music / 모르페에서 열기"
+               class="w-9 h-9 rounded-full bg-sp-green hover:bg-sp-greenBright text-black flex items-center justify-center shrink-0 shadow-lg active:scale-95 transition">
+                <svg class="w-4 h-4 translate-x-[1px]" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            </a>
+        </div>
+    </div>
+
+    <!-- =========================================================
          모바일 전용 하단 고정 네비게이션 바 (5탭)
          ========================================================= -->
-    <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-lb-bg/92 backdrop-blur-xl border-t border-lb-border px-1.5 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-black/95 backdrop-blur-xl border-t border-white/10 px-1.5 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
         <div class="grid grid-cols-5 gap-1 max-w-md mx-auto">
             <button data-tab="home" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-lb-orange transition">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -782,7 +833,7 @@
             <form id="onboarding-form" class="space-y-3">
                 <input id="onboarding-username" type="text" required placeholder="ListenBrainz 아이디 입력 (대소문자 구분)"
                     class="w-full bg-lb-bg border border-lb-border focus:border-lb-purple rounded-2xl px-4 py-3.5 text-sm text-white placeholder-slate-500 outline-none transition">
-                <button type="submit" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-lb-purple to-lb-orange text-white text-sm font-extrabold shadow-lg active:scale-95 transition">
+                <button type="submit" class="w-full py-3.5 rounded-2xl bg-sp-green hover:bg-sp-greenBright text-black text-sm font-extrabold shadow-lg active:scale-95 transition">
                     내 계정 연동하고 시작하기
                 </button>
             </form>
@@ -849,7 +900,7 @@
                     <button type="button" id="btn-clear-cache" class="px-4 py-3 rounded-2xl bg-lb-elevated hover:bg-lb-border text-xs font-bold text-slate-300 transition">
                         캐시 초기화
                     </button>
-                    <button type="submit" class="flex-1 py-3 rounded-2xl bg-gradient-to-r from-lb-purple to-lb-orange text-white text-xs font-extrabold shadow-lg active:scale-95 transition">
+                    <button type="submit" class="flex-1 py-3 rounded-2xl bg-sp-green hover:bg-sp-greenBright text-black text-xs font-extrabold shadow-lg active:scale-95 transition">
                         설정 저장 및 적용
                     </button>
                 </div>
@@ -875,7 +926,7 @@
 
             <div class="grid grid-cols-2 gap-2">
                 <a id="detail-ytm-link" href="#" target="_blank" rel="noopener noreferrer"
-                   class="py-3 rounded-2xl bg-rose-600/90 hover:bg-rose-500 text-white text-xs font-extrabold text-center transition">
+                   class="py-3 rounded-2xl bg-sp-green hover:bg-sp-greenBright text-black text-xs font-extrabold text-center transition">
                     ▶ 모르페 / YTM
                 </a>
                 <button id="detail-filter-btn"
@@ -1086,7 +1137,7 @@
 
         function getGradientBySeed(seed) {
             const palettes = [
-                ['#7c5cff', '#eb743b'],
+                ['#7c5cff', '#1ed760'],
                 ['#0ea5e9', '#6366f1'],
                 ['#ec4899', '#8b5cf6'],
                 ['#10b981', '#06b6d4'],
@@ -1741,7 +1792,7 @@
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
                             ${buildBookmarkBtnHTML(item)}
-                            <span class="w-8 h-8 rounded-xl bg-rose-600/20 group-hover:bg-rose-600 text-rose-400 group-hover:text-white flex items-center justify-center transition" title="모르페 / YT Music에서 열기">
+                            <span class="w-8 h-8 rounded-xl bg-sp-green/15 group-hover:bg-sp-green text-sp-green group-hover:text-black flex items-center justify-center transition" title="모르페 / YT Music에서 열기">
                                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
                             </span>
                         </div>
@@ -1791,7 +1842,7 @@
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
                             ${buildBookmarkBtnHTML(item)}
-                            <span class="w-8 h-8 rounded-xl bg-rose-600/20 group-hover:bg-rose-600 text-rose-400 group-hover:text-white flex items-center justify-center transition">
+                            <span class="w-8 h-8 rounded-xl bg-sp-green/15 group-hover:bg-sp-green text-sp-green group-hover:text-black flex items-center justify-center transition">
                                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
                             </span>
                         </div>
@@ -1824,7 +1875,7 @@
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
                             ${buildBookmarkBtnHTML(item)}
-                            <span class="w-8 h-8 rounded-xl bg-rose-600/20 group-hover:bg-rose-600 text-rose-400 group-hover:text-white flex items-center justify-center transition">
+                            <span class="w-8 h-8 rounded-xl bg-sp-green/15 group-hover:bg-sp-green text-sp-green group-hover:text-black flex items-center justify-center transition">
                                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
                             </span>
                         </div>
@@ -1893,7 +1944,7 @@
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
                             ${buildBookmarkBtnHTML(item)}
-                            <span class="px-2.5 py-1.5 rounded-xl bg-white/5 group-hover:bg-rose-600 text-slate-300 group-hover:text-white text-[11px] font-bold shrink-0 transition">
+                            <span class="px-2.5 py-1.5 rounded-xl bg-sp-tile group-hover:bg-sp-green text-white group-hover:text-black text-[11px] font-bold shrink-0 transition">
                                 ▶ 재생
                             </span>
                         </div>
@@ -1981,7 +2032,7 @@
                                 <span>📂 ${y}년</span>
                                 <span class="text-[10px] font-semibold text-slate-500">(${monthsForYear.length}개월)</span>
                             </button>
-                            <button type="button" data-tree-year="${y}" class="tree-year-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${isYearSelected ? 'bg-lb-purple text-white' : 'bg-lb-elevated text-slate-300 hover:text-white'}">
+                            <button type="button" data-tree-year="${y}" class="tree-year-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${isYearSelected ? 'bg-sp-green text-black font-extrabold' : 'bg-sp-tile text-slate-200 hover:text-white'}">
                                 연간 전체
                             </button>
                         </div>
@@ -2084,7 +2135,7 @@
                                 </div>
                                 <div class="flex items-center gap-1.5 shrink-0">
                                     ${buildBookmarkBtnHTML({ track: it.track, artist: it.artist, genre: '', artworkUrl: null })}
-                                    <span class="w-8 h-8 rounded-xl bg-rose-600/20 group-hover:bg-rose-600 text-rose-400 group-hover:text-white flex items-center justify-center transition">
+                                    <span class="w-8 h-8 rounded-xl bg-sp-green/15 group-hover:bg-sp-green text-sp-green group-hover:text-black flex items-center justify-center transition">
                                         <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
                                     </span>
                                 </div>
@@ -2155,7 +2206,7 @@
                                 </div>
                                 <div class="flex items-center gap-1.5 shrink-0">
                                     ${buildBookmarkBtnHTML({ track: it.track, artist: it.artist, genre: '', artworkUrl: null })}
-                                    <span class="px-2.5 py-1.5 rounded-xl bg-white/5 group-hover:bg-rose-600 text-slate-300 group-hover:text-white text-[11px] font-bold shrink-0 transition">▶ 재생</span>
+                                    <span class="px-2.5 py-1.5 rounded-xl bg-sp-tile group-hover:bg-sp-green text-white group-hover:text-black text-[11px] font-bold shrink-0 transition">▶ 재생</span>
                                 </div>
                             </a>
                         `;
@@ -2171,8 +2222,8 @@
             document.querySelectorAll('.discover-group-btn').forEach(btn => {
                 const active = btn.dataset.group === group;
                 btn.className = active
-                    ? 'discover-group-btn py-2.5 px-2 rounded-2xl text-[11px] sm:text-xs font-bold transition text-center bg-white text-lb-bg shadow truncate'
-                    : 'discover-group-btn py-2.5 px-2 rounded-2xl text-[11px] sm:text-xs font-bold transition text-center bg-lb-card border border-lb-border text-slate-300 hover:bg-lb-elevated truncate';
+                    ? 'discover-group-btn py-2 px-2 rounded-full text-[11px] sm:text-xs font-extrabold transition text-center bg-sp-green text-black shadow truncate'
+                    : 'discover-group-btn py-2 px-2 rounded-full text-[11px] sm:text-xs font-bold transition text-center bg-sp-tile text-white hover:bg-sp-hover truncate';
             });
         }
 
@@ -2186,7 +2237,7 @@
                 document.querySelectorAll('.recs-toggle-btn').forEach(btn => {
                     const active = btn.dataset.sub === sub;
                     btn.className = active
-                        ? 'recs-toggle-btn py-2 rounded-xl text-xs font-bold bg-lb-purple text-white transition'
+                        ? 'recs-toggle-btn py-2 rounded-xl text-xs font-extrabold bg-sp-green text-black transition'
                         : 'recs-toggle-btn py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition';
                 });
                 if (sub === 'recs') loadRecommendations(false);
@@ -2273,7 +2324,7 @@
                             <p class="text-xs font-bold text-slate-400">@${escapeHTML(getActiveUsername())} × @${escapeHTML(friendName)}</p>
                             <p class="text-sm font-extrabold text-white mt-0.5">${verdict}</p>
                         </div>
-                        <div class="px-3.5 py-2 rounded-2xl bg-gradient-to-r from-lb-purple to-lb-orange text-white text-lg font-black">
+                        <div class="px-3.5 py-2 rounded-2xl bg-sp-green hover:bg-sp-greenBright text-black text-lg font-black">
                             ${score}%
                         </div>
                     </div>
@@ -2652,6 +2703,85 @@
             }
         }
 
+        function updateSpotifyGreeting() {
+            const el = document.getElementById('home-greeting');
+            if (!el) return;
+            const h = new Date().getHours();
+            let msg = '안녕하세요';
+            if (h >= 5 && h < 12) msg = '좋은 아침이에요';
+            else if (h >= 12 && h < 17) msg = '좋은 오후예요';
+            else if (h >= 17 && h < 22) msg = '좋은 저녁이에요';
+            else msg = '늦은 밤, 음악과 함께';
+            el.textContent = msg;
+        }
+
+        function buildPlaylistOpenURL(rawUrl) {
+            if (!rawUrl) return 'https://music.youtube.com';
+            const pkg = (settings.ytmPackage || '').trim();
+            const isAndroid = /Android/i.test(navigator.userAgent);
+            if (pkg && isAndroid && rawUrl.startsWith('https://')) {
+                const noScheme = rawUrl.replace(/^https:\/\//, '');
+                return `intent://${noScheme}#Intent;scheme=https;package=${encodeURIComponent(pkg)};S.browser_fallback_url=${encodeURIComponent(rawUrl)};end`;
+            }
+            return rawUrl;
+        }
+
+        async function loadQuickPlaylists() {
+            const grid = document.getElementById('quick-playlists-grid');
+            const badge = document.getElementById('quick-playlists-badge');
+            if (!grid) return;
+
+            try {
+                const res = await fetch(`./ytm-playlists.json?t=${Date.now()}`);
+                if (!res.ok) throw new Error('no playlists');
+                const data = await res.json();
+                const entries = Object.entries(data || {}).filter(([, url]) => typeof url === 'string' && url.startsWith('http'));
+                if (entries.length === 0) throw new Error('empty');
+
+                // 중복 구버전 제외하고 핵심 6개 우선 정렬
+                const priority = ['한·미·일', '한국 TOP', '미국 TOP', '일본 TOP', '내 맞춤 추천 TOP 50', '최애 가수'];
+                const sorted = entries.sort((a, b) => {
+                    const ia = priority.findIndex(k => a[0].includes(k));
+                    const ib = priority.findIndex(k => b[0].includes(k));
+                    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+                }).slice(0, 6);
+
+                const iconStyles = [
+                    { bg: 'from-emerald-500 to-teal-700', emoji: '🌏' },
+                    { bg: 'from-blue-500 to-indigo-700', emoji: '🇰🇷' },
+                    { bg: 'from-rose-500 to-red-700', emoji: '🇺🇸' },
+                    { bg: 'from-pink-500 to-fuchsia-700', emoji: '🇯🇵' },
+                    { bg: 'from-green-500 to-emerald-800', emoji: '✨' },
+                    { bg: 'from-amber-500 to-orange-700', emoji: '🎧' },
+                ];
+
+                grid.innerHTML = sorted.map(([rawTitle, url], idx) => {
+                    const cleanTitle = rawTitle.replace(/^[^가-힣a-zA-Z0-9]+/, '').replace(/\s*\([^)]*\)\s*$/, '').trim() || rawTitle;
+                    const matchEmoji = rawTitle.match(/^(\S+)/);
+                    const emoji = (matchEmoji && matchEmoji[1].length <= 3) ? matchEmoji[1] : iconStyles[idx % iconStyles.length].emoji;
+                    const grad = iconStyles[idx % iconStyles.length].bg;
+                    const openUrl = buildPlaylistOpenURL(url);
+
+                    return `
+                        <a href="${escapeHTML(openUrl)}" target="_blank" rel="noopener noreferrer"
+                           class="group flex items-center gap-2.5 rounded-lg bg-[#242424] hover:bg-[#303030] overflow-hidden pr-2.5 transition active:scale-[0.98] shadow-md">
+                            <div class="w-12 h-12 shrink-0 bg-gradient-to-br ${grad} flex items-center justify-center text-lg shadow-inner">
+                                ${escapeHTML(emoji)}
+                            </div>
+                            <span class="text-[11px] sm:text-xs font-extrabold text-white leading-tight line-clamp-2 flex-1">${escapeHTML(cleanTitle)}</span>
+                            <span class="w-7 h-7 rounded-full bg-sp-green text-black hidden sm:flex items-center justify-center opacity-0 group-hover:opacity-100 translate-y-1 group-hover:translate-y-0 transition shadow-lg shrink-0">
+                                <svg class="w-3.5 h-3.5 translate-x-[1px]" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                            </span>
+                        </a>
+                    `;
+                }).join('');
+
+                if (badge) badge.classList.remove('hidden');
+            } catch {
+                grid.innerHTML = '';
+            }
+        }
+
         function renderNowPlaying(data) {
             const np = data.nowPlaying;
             document.getElementById('np-track').textContent = np.track;
@@ -2693,6 +2823,33 @@
             document.getElementById('lb-profile-link').href = data.username
                 ? `https://listenbrainz.org/user/${encodeURIComponent(data.username)}/`
                 : 'https://listenbrainz.org/';
+
+            // 하단 플로팅 미니 플레이어 동기화
+            const miniTrack = document.getElementById('mini-track');
+            const miniArtist = document.getElementById('mini-artist');
+            const miniImg = document.getElementById('mini-art-img');
+            const miniFb = document.getElementById('mini-art-fallback');
+            const miniEq = document.getElementById('mini-eq');
+            const miniBtn = document.getElementById('mini-ytm-btn');
+            if (miniTrack) {
+                miniTrack.textContent = np.track;
+                miniArtist.textContent = np.artist;
+                miniBtn.href = data.username ? getYouTubeMusicSearchURL(np.artist, np.track) : 'https://music.youtube.com';
+                if (miniEq) miniEq.classList.toggle('hidden', !np.active);
+                miniImg.dataset.artKey = artKey;
+                if (cachedUrl) {
+                    miniImg.src = cachedUrl;
+                    miniImg.classList.remove('hidden');
+                    miniFb.classList.add('hidden');
+                } else {
+                    miniImg.classList.add('hidden');
+                    miniFb.classList.remove('hidden');
+                }
+                miniImg.onerror = () => {
+                    miniImg.classList.add('hidden');
+                    miniFb.classList.remove('hidden');
+                };
+            }
         }
 
         function renderGoalAndStreak(data) {
@@ -2807,9 +2964,9 @@
                 let colorCls = 'bg-lb-elevated/80 border-lb-border text-slate-500';
                 if (cell.count > 0) {
                     const ratio = cell.count / maxVal;
-                    if (ratio >= 0.75) colorCls = 'bg-lb-orange border-lb-orange/60 text-white shadow-md shadow-lb-orange/20';
-                    else if (ratio >= 0.45) colorCls = 'bg-lb-purple/80 border-lb-purple/50 text-white';
-                    else colorCls = 'bg-lb-purple/35 border-lb-purple/40 text-lb-lavender';
+                    if (ratio >= 0.75) colorCls = 'bg-[#1DB954] border-[#1ed760] text-black shadow-md shadow-[#1DB954]/25';
+                    else if (ratio >= 0.45) colorCls = 'bg-[#1DB954]/60 border-[#1DB954]/50 text-white';
+                    else colorCls = 'bg-[#1DB954]/25 border-[#1DB954]/30 text-[#1ed760]';
                 }
 
                 const btn = document.createElement('button');
@@ -3153,39 +3310,39 @@
             const H = canvas.height;
 
             const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-            bgGrad.addColorStop(0, '#1e163b');
-            bgGrad.addColorStop(0.5, '#10131e');
-            bgGrad.addColorStop(1, '#2a1510');
+            bgGrad.addColorStop(0, '#0c2918');
+            bgGrad.addColorStop(0.5, '#121212');
+            bgGrad.addColorStop(1, '#07140d');
             ctx.fillStyle = bgGrad;
             ctx.fillRect(0, 0, W, H);
 
             const glow1 = ctx.createRadialGradient(140, 140, 10, 140, 140, 320);
-            glow1.addColorStop(0, 'rgba(124, 92, 255, 0.35)');
-            glow1.addColorStop(1, 'rgba(124, 92, 255, 0)');
+            glow1.addColorStop(0, 'rgba(29, 185, 84, 0.32)');
+            glow1.addColorStop(1, 'rgba(29, 185, 84, 0)');
             ctx.fillStyle = glow1;
             ctx.fillRect(0, 0, W, H);
 
             const glow2 = ctx.createRadialGradient(W - 120, H - 160, 10, W - 120, H - 160, 340);
-            glow2.addColorStop(0, 'rgba(235, 116, 59, 0.28)');
-            glow2.addColorStop(1, 'rgba(235, 116, 59, 0)');
+            glow2.addColorStop(0, 'rgba(30, 215, 96, 0.22)');
+            glow2.addColorStop(1, 'rgba(30, 215, 96, 0)');
             ctx.fillStyle = glow2;
             ctx.fillRect(0, 0, W, H);
 
             drawRoundedRect(ctx, 64, 68, 250, 46, 23);
-            ctx.fillStyle = 'rgba(235, 116, 59, 0.2)';
+            ctx.fillStyle = 'rgba(29, 185, 84, 0.2)';
             ctx.fill();
-            ctx.strokeStyle = 'rgba(235, 116, 59, 0.5)';
+            ctx.strokeStyle = 'rgba(29, 185, 84, 0.6)';
             ctx.lineWidth = 2;
             ctx.stroke();
 
-            ctx.fillStyle = '#fb923c';
+            ctx.fillStyle = '#1ed760';
             ctx.font = '800 21px "Noto Sans KR", Inter, sans-serif';
             ctx.fillText('LISTENBRAINZ RECAP', 88, 98);
 
             ctx.fillStyle = '#ffffff';
             ctx.font = '900 50px "Noto Sans KR", Inter, sans-serif';
             ctx.fillText(truncateCanvasText(ctx, `${data.username || '나'}의`, W - 128), 64, 190);
-            ctx.fillStyle = '#a78bfa';
+            ctx.fillStyle = '#1DB954';
             ctx.fillText(`${PERIOD_LABELS[state.period]} 음악 결산`, 64, 255);
 
             const drawStatBox = (x, y, w, h, label, value, accent) => {
@@ -3206,7 +3363,7 @@
             };
 
             drawStatBox(64, 305, 372, 148, '총 재생 곡수', `${data.totalListens.toLocaleString()}곡`, '#ffffff');
-            drawStatBox(464, 305, 372, 148, '추정 청취 시간', formatMinutesKR(data.estimatedMinutes), '#eb743b');
+            drawStatBox(464, 305, 372, 148, '추정 청취 시간', formatMinutesKR(data.estimatedMinutes), '#1ed760');
 
             drawRoundedRect(ctx, 64, 485, W - 128, 445, 32);
             ctx.fillStyle = 'rgba(10, 12, 19, 0.65)';
@@ -3215,7 +3372,7 @@
             ctx.lineWidth = 2;
             ctx.stroke();
 
-            ctx.fillStyle = '#a78bfa';
+            ctx.fillStyle = '#1DB954';
             ctx.font = '800 24px "Noto Sans KR", sans-serif';
             ctx.fillText('🏆 TOP 3 아티스트', 100, 542);
 
@@ -3243,7 +3400,7 @@
             ctx.lineTo(W - 100, 735);
             ctx.stroke();
 
-            ctx.fillStyle = '#fb923c';
+            ctx.fillStyle = '#1ed760';
             ctx.font = '800 24px "Noto Sans KR", sans-serif';
             ctx.fillText('🔥 최애 곡 TOP 3', 100, 785);
 
@@ -3446,15 +3603,15 @@
             document.querySelectorAll('.nav-tab-btn').forEach(btn => {
                 const active = btn.dataset.tab === tabName;
                 btn.className = active
-                    ? 'nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition bg-lb-purple text-white shadow'
-                    : 'nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition text-slate-400 hover:text-white';
+                    ? 'nav-tab-btn px-4 py-1.5 rounded-full text-xs font-extrabold transition bg-sp-green text-black shadow'
+                    : 'nav-tab-btn px-4 py-1.5 rounded-full text-xs font-bold transition text-sp-subdued hover:text-white';
             });
 
             document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
                 const active = btn.dataset.tab === tabName;
                 btn.className = active
-                    ? 'mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-lb-orange transition'
-                    : 'mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-400 transition';
+                    ? 'mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-sp-green transition'
+                    : 'mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-sp-subdued transition';
             });
 
             if (tabName === 'discover') {
@@ -3657,9 +3814,9 @@
                 btn.addEventListener('click', async () => {
                     state.period = btn.dataset.period;
                     document.querySelectorAll('.period-btn').forEach(b => {
-                        b.className = 'period-btn px-4 py-2 rounded-2xl text-xs font-bold transition shrink-0 bg-lb-card border border-lb-border text-slate-300 hover:bg-lb-elevated';
+                        b.className = 'period-btn px-4 py-1.5 rounded-full text-xs font-bold transition shrink-0 bg-sp-tile text-white hover:bg-sp-hover';
                     });
-                    btn.className = 'period-btn px-4 py-2 rounded-2xl text-xs font-bold transition shrink-0 bg-white text-lb-bg shadow';
+                    btn.className = 'period-btn px-4 py-1.5 rounded-full text-xs font-extrabold transition shrink-0 bg-sp-green text-black shadow';
 
                     const activeUser = getActiveUsername();
                     if (activeUser && !state.liveData.officialStats[state.period]) {
@@ -3782,6 +3939,7 @@
                 }
 
                 setupAutoRefresh();
+                loadQuickPlaylists();
                 closeSettingsModal();
                 syncLiveListenBrainz({ silent: false });
             });
@@ -3792,6 +3950,8 @@
             });
 
             // 최초 진입 로직 (?tab=archive 파라미터 지원)
+            updateSpotifyGreeting();
+            loadQuickPlaylists();
             renderAll();
             const startTabParam = (urlParams.get('tab') || '').trim();
             if (getActiveUsername()) {
