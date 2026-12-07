@@ -3,6 +3,7 @@ import os
 import random
 import re
 import time
+from datetime import datetime, timedelta, timezone
 import requests
 from bs4 import BeautifulSoup
 from ytmusicapi import YTMusic
@@ -10,6 +11,10 @@ from ytmusicapi import YTMusic
 LB_USER = os.environ.get("LB_USERNAME", "SaveOurSoul")
 CACHE_FILE = "ytm-cache.json"
 PLAYLISTS_FILE = "ytm-playlists.json"
+HISTORY_FILE = "chart-history.json"
+STATS_FILE = "chart-stats.json"
+TG_SUMMARY_FILE = "tg-summary.txt"
+KST = timezone(timedelta(hours=9))
 
 HEADERS = {
     "User-Agent": (
@@ -30,9 +35,12 @@ def load_json(path, default):
     return default
 
 
-def save_json(path, data):
+def save_json(path, data, compact=False):
     with open(path, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
+        if compact:
+            json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+        else:
+            json.dump(data, f, ensure_ascii=False, indent=2)
 
 
 def normalize_title(text):
@@ -135,7 +143,7 @@ def search_video_id(yt, artist, track, cache):
     return video_id
 
 
-def build_combined_video_ids(yt, sources, cache, limit=100):
+def build_combined_video_ids(yt, sources, cache, track_meta, limit=100):
     valid_sources = [(name, w, tracks) for name, w, tracks in sources if tracks]
     if not valid_sources:
         return []
@@ -153,6 +161,8 @@ def build_combined_video_ids(yt, sources, cache, limit=100):
             if not vid or vid in seen_in_source:
                 continue
             seen_in_source.add(vid)
+            if vid not in track_meta:
+                track_meta[vid] = {"a": artist.strip(), "t": track.strip()}
             score = (101 - rank) * norm_weight
             scores[vid] = scores.get(vid, 0.0) + score
 
@@ -186,7 +196,6 @@ def build_personal_top50(yt, username, cache, top_artists=10, per_artist=5):
     played_titles = set()
     artist_counts = {}
 
-    # 1) ListenBrainz 최근 500곡 조회
     try:
         r = requests.get(
             f"https://api.listenbrainz.org/1/user/{username}/listens?count=500",
@@ -222,7 +231,6 @@ def build_personal_top50(yt, username, cache, top_artists=10, per_artist=5):
     for artist in seed_artists:
         added = 0
 
-        # 2-1) 1순위: 유튜브 뮤직 아티스트 공식 인기곡 조회
         try:
             a_results = yt.search(artist, filter="artists", limit=1)
             time.sleep(0.5)
@@ -232,7 +240,6 @@ def build_personal_top50(yt, username, cache, top_artists=10, per_artist=5):
                 songs_section = artist_data.get("songs") or {}
                 top_tracks = songs_section.get("results") or []
 
-                # 공식 인기곡 전체 목록(browseId)이 있으면 최대 25곡까지 확장 조회
                 songs_browse_id = songs_section.get("browseId")
                 if songs_browse_id:
                     try:
@@ -264,7 +271,6 @@ def build_personal_top50(yt, username, cache, top_artists=10, per_artist=5):
         except Exception as e:
             print(f"  - YTM 아티스트 조회 실패 ({artist}): {e}")
 
-        # 2-2) 2순위 보조: 5곡 미만일 경우 iTunes (KR → US)에서 추가 보충
         if added < per_artist:
             for country in ("KR", "US"):
                 if added >= per_artist:
@@ -308,7 +314,146 @@ def build_personal_top50(yt, username, cache, top_artists=10, per_artist=5):
 
 
 # ---------------------------------------------------------
-# 4. 유튜브 뮤직 재생목록 동기화
+# 4. 차트 아카이브 누적 & 기간별 통계(일일/주간/월간/분기/연간) 생성
+# ---------------------------------------------------------
+def update_chart_archive(country_ids_map, track_meta):
+    now_kst = datetime.now(KST)
+    today_str = now_kst.strftime("%Y-%m-%d")
+
+    history = load_json(HISTORY_FILE, {"meta": {}, "days": {}})
+    meta = history.get("meta") or {}
+    days = history.get("days") or {}
+
+    for vid, info in track_meta.items():
+        if info.get("t"):
+            meta[vid] = info
+
+    today_entry = days.get(today_str, {})
+    for code in ("kr", "us", "jp"):
+        if country_ids_map.get(code):
+            today_entry[code] = country_ids_map[code]
+    if today_entry:
+        days[today_str] = today_entry
+
+    all_dates = sorted(days.keys())
+    if len(all_dates) > 400:
+        for old_d in all_dates[:-400]:
+            days.pop(old_d, None)
+        all_dates = sorted(days.keys())
+
+    active_vids = set()
+    for d_map in days.values():
+        for vids in d_map.values():
+            active_vids.update(vids)
+    meta = {k: v for k, v in meta.items() if k in active_vids}
+
+    save_json(HISTORY_FILE, {"meta": meta, "days": days}, compact=True)
+
+    prev_dates = [d for d in all_dates if d < today_str]
+    prev_date = prev_dates[-1] if prev_dates else None
+
+    def get_info(vid):
+        info = meta.get(vid) or {}
+        return info.get("a", "알 수 없음"), info.get("t", vid)
+
+    period_defs = [
+        ("7d", 7),
+        ("30d", 30),
+        ("90d", 90),
+        ("365d", 365),
+    ]
+
+    stats = {
+        "updatedAt": now_kst.strftime("%Y-%m-%d %H:%M KST"),
+        "date": today_str,
+        "prevDate": prev_date,
+        "totalDays": len(all_dates),
+        "countries": {},
+    }
+
+    summary_lines = []
+    country_labels = {"kr": "🇰🇷 한국", "us": "🇺🇸 미국", "jp": "🇯🇵 일본"}
+
+    for code in ("kr", "us", "jp"):
+        today_ids = (days.get(today_str) or {}).get(code) or []
+        prev_ids = (days.get(prev_date) or {}).get(code) or [] if prev_date else []
+
+        today_rank = {vid: idx for idx, vid in enumerate(today_ids, start=1)}
+        prev_rank = {vid: idx for idx, vid in enumerate(prev_ids, start=1)}
+
+        entered = []
+        exited = []
+        if prev_ids:
+            for vid in today_ids:
+                if vid not in prev_rank:
+                    a, t = get_info(vid)
+                    entered.append({"videoId": vid, "artist": a, "track": t, "rank": today_rank[vid]})
+            for vid in prev_ids:
+                if vid not in today_rank:
+                    a, t = get_info(vid)
+                    exited.append({"videoId": vid, "artist": a, "track": t, "prevRank": prev_rank[vid]})
+
+        periods_out = {}
+        for p_key, p_days in period_defs:
+            cutoff_str = (now_kst - timedelta(days=p_days - 1)).strftime("%Y-%m-%d")
+            target_dates = [d for d in all_dates if d >= cutoff_str and (days.get(d) or {}).get(code)]
+
+            agg = {}
+            for d in target_dates:
+                vids = days[d][code]
+                for rank, vid in enumerate(vids[:100], start=1):
+                    rec = agg.get(vid)
+                    if not rec:
+                        rec = {"score": 0, "days": 0, "peak": rank}
+                        agg[vid] = rec
+                    rec["score"] += (101 - rank)
+                    rec["days"] += 1
+                    if rank < rec["peak"]:
+                        rec["peak"] = rank
+
+            ranked = sorted(agg.items(), key=lambda x: (-x[1]["score"], x[1]["peak"]))[:50]
+            tracks_out = []
+            for idx, (vid, rec) in enumerate(ranked, start=1):
+                a, t = get_info(vid)
+                tracks_out.append({
+                    "rank": idx,
+                    "videoId": vid,
+                    "artist": a,
+                    "track": t,
+                    "score": rec["score"],
+                    "days": rec["days"],
+                    "peak": rec["peak"],
+                })
+
+            periods_out[p_key] = {
+                "daysCount": len(target_dates),
+                "tracks": tracks_out,
+            }
+
+        stats["countries"][code] = {
+            "daily": {
+                "entered": entered,
+                "exited": exited,
+            },
+            "periods": periods_out,
+        }
+
+        if prev_ids:
+            summary_lines.append(f"{country_labels[code]}: +{len(entered)} / -{len(exited)}")
+        else:
+            summary_lines.append(f"{country_labels[code]}: 첫 기록 저장 완료 ({len(today_ids)}곡)")
+
+    save_json(STATS_FILE, stats, compact=True)
+    with open(TG_SUMMARY_FILE, "w", encoding="utf-8") as f:
+        f.write("\n".join(summary_lines))
+
+    print(f"\n>>> 차트 아카이브 저장 완료 (누적 {len(all_dates)}일)")
+    for line in summary_lines:
+        print(" ", line)
+
+
+# ---------------------------------------------------------
+# 5. 유튜브 뮤직 재생목록 동기화
 # ---------------------------------------------------------
 def sync_playlist_by_ids(yt, title, description, target_ids):
     print(f"\n=== [{title}] 동기화 시작 ({len(target_ids)}곡) ===")
@@ -364,8 +509,8 @@ def main():
     cache = load_json(CACHE_FILE, {})
     playlist_urls = load_json(PLAYLISTS_FILE, {})
     country_ids_map = {}
+    track_meta = {}
 
-    # 1) 국가별 통합 차트 TOP 100 (3개)
     chart_jobs = [
         (
             "kr",
@@ -399,7 +544,7 @@ def main():
 
     for code, title, desc, sources in chart_jobs:
         print(f"\n>>> [{title}] 통합 점수 계산 중...")
-        target_ids = build_combined_video_ids(yt, sources, cache, limit=100)
+        target_ids = build_combined_video_ids(yt, sources, cache, track_meta, limit=100)
         country_ids_map[code] = target_ids
         save_json(CACHE_FILE, cache)
         if not target_ids:
@@ -408,7 +553,8 @@ def main():
         url = sync_playlist_by_ids(yt, title, desc, target_ids)
         playlist_urls[title] = url
 
-    # 2) 한·미·일 믹스 TOP 50 (1개)
+    update_chart_archive(country_ids_map, track_meta)
+
     mix_title = "🌏 한·미·일 믹스 TOP 50"
     mix_ids = build_mixed_top50(country_ids_map, [("kr", 25), ("us", 15), ("jp", 10)])
     if mix_ids:
@@ -420,7 +566,6 @@ def main():
         )
         playlist_urls[mix_title] = url
 
-    # 3) 내 맞춤 추천 TOP 50 (1개)
     rec_title = f"✨ 내 맞춤 추천 TOP 50 ({LB_USER})"
     rec_ids = build_personal_top50(yt, LB_USER, cache, top_artists=10, per_artist=5)
     save_json(CACHE_FILE, cache)
