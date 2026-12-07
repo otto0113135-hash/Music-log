@@ -25,6 +25,16 @@ HEADERS = {
     )
 }
 
+VERSION_TAG_RE = re.compile(
+    r"\b("
+    r"live|acoustic|remix|inst|instrumental|ver|version|"
+    r"remaster|remastered|demo|edit|radio|sped\s*up|slowed|"
+    r"reverb|cover|piano|band|orchestra|korean|japanese|english|"
+    r"kr|jp|eng|feat|ft|prod|ost|mr|ar"
+    r")\b",
+    re.IGNORECASE,
+)
+
 
 def load_json(path, default):
     if os.path.exists(path):
@@ -47,13 +57,67 @@ def save_json(path, data, compact=False):
             json.dump(data, f, ensure_ascii=False, indent=2)
 
 
-def normalize_title(text):
-    """괄호, 특수문자, 공백을 제거해 이미 들은 곡 판별 정확도를 높입니다."""
+def normalize_text(text):
     if not text:
         return ""
-    s = re.sub(r"\(.*?\)|\[.*?\]", "", text.lower())
-    s = re.sub(r"[^a-z0-9가-힣ぁ-んァ-ヶ一-龥]", "", s)
-    return s
+    s = re.sub(r"\(.*?\)|\[.*?\]|（.*?）|【.*?】", " ", text.lower())
+    return re.sub(r"[^a-z0-9가-힣ぁ-んァ-ヶ一-龥]", "", s)
+
+
+def extract_title_keys(text):
+    """괄호·라이브·버전 꼬리표를 제거하고 비교용 핵심 제목 키 집합을 추출합니다."""
+    if not text:
+        return set()
+
+    raw = re.sub(r"\(.*?\)|\[.*?\]|（.*?）|【.*?】", " ", text.lower())
+    raw = re.sub(r"(feat\.|ft\.).*$", "", raw)
+
+    keys = set()
+    cleaned_parts = []
+    for part in re.split(r"\s*[-/|~·]\s*", raw):
+        part_clean = VERSION_TAG_RE.sub(" ", part)
+        norm = re.sub(r"[^a-z0-9가-힣ぁ-んァ-ヶ一-龥]", "", part_clean)
+        if norm:
+            cleaned_parts.append(norm)
+            if len(norm) >= 2:
+                keys.add(norm)
+
+    if cleaned_parts:
+        full_joined = "".join(cleaned_parts)
+        if full_joined:
+            keys.add(full_joined)
+
+    base = normalize_text(text)
+    if base:
+        keys.add(base)
+
+    return keys
+
+
+def is_already_played(artist, title, played_by_artist, played_global):
+    cand_keys = extract_title_keys(title)
+    if not cand_keys:
+        return True
+
+    # 1) 전체 들은 곡과 정확히 일치하는 핵심 키가 있는지 확인
+    for ck in cand_keys:
+        if len(ck) >= 2 and ck in played_global:
+            return True
+
+    # 2) 같은 가수의 들은 곡과 부분 일치(라이브/버전 변형 포함) 확인
+    norm_a = normalize_text(artist)
+    artist_played = played_by_artist.get(norm_a) or set()
+    if artist_played:
+        for ck in cand_keys:
+            if len(ck) < 2:
+                continue
+            for pk in artist_played:
+                if len(pk) < 2:
+                    continue
+                if ck == pk or ck in pk or pk in ck:
+                    return True
+
+    return False
 
 
 # ---------------------------------------------------------
@@ -207,7 +271,6 @@ def build_mixed_top50(country_ids_map, limit=50):
             if vid:
                 mixed.append(vid)
 
-    # 특정 국가 차트가 비어 50곡 미만일 경우 남은 국가에서 순위순 보충
     if len(mixed) < limit:
         for code in ("kr", "us", "jp"):
             while len(mixed) < limit:
@@ -220,126 +283,201 @@ def build_mixed_top50(country_ids_map, limit=50):
 
 
 # ---------------------------------------------------------
-# 3. 내 맞춤 추천 TOP 50 (많이 들은 가수 Top 10 × 안 들은 인기곡 5곡)
+# 3. ListenBrainz 최근 1달 분석 & 맞춤 플레이리스트 2종 생성
 # ---------------------------------------------------------
-def build_personal_top50(yt, username, cache, top_artists=10, per_artist=5):
-    print(f"\n>>> [✨ 내 맞춤 추천 TOP 50] ListenBrainz({username}) 분석 중...")
-    played_titles = set()
-    artist_counts = {}
+def fetch_listenbrainz_profile(username, days=30, max_listens=1000):
+    """
+    최근 listens를 최대 1,000곡까지 조회하여
+    - 최근 1달(30일) 기준 많이 들은 가수 순위
+    - 전체 조회 기간 동안 들은 곡(안 들어본 곡 필터용)
+    을 반환합니다.
+    """
+    all_listens = []
+    max_ts = None
+    while len(all_listens) < max_listens:
+        batch_size = min(500, max_listens - len(all_listens))
+        params = {"count": batch_size}
+        if max_ts is not None:
+            params["max_ts"] = max_ts
+        try:
+            r = requests.get(
+                f"https://api.listenbrainz.org/1/user/{username}/listens",
+                params=params,
+                timeout=20,
+            )
+            if not r.ok:
+                break
+            batch = (r.json().get("payload") or {}).get("listens") or []
+            if not batch:
+                break
+            all_listens.extend(batch)
+            last_ts = batch[-1].get("listened_at")
+            if not last_ts or len(batch) < 100:
+                break
+            max_ts = last_ts
+        except Exception as e:
+            print(f"ListenBrainz 조회 오류: {e}")
+            break
 
-    try:
-        r = requests.get(
-            f"https://api.listenbrainz.org/1/user/{username}/listens?count=500",
-            timeout=20,
-        )
-        if r.ok:
-            listens = (r.json().get("payload") or {}).get("listens") or []
-            for item in listens:
-                meta = item.get("track_metadata") or {}
-                a = (meta.get("artist_name") or "").strip()
-                t = (meta.get("track_name") or "").strip()
-                if a and t:
-                    played_titles.add(normalize_title(t))
-                    artist_counts[a] = artist_counts.get(a, 0) + 1
-    except Exception as e:
-        print(f"ListenBrainz 조회 오류: {e}")
+    cutoff_ts = int(time.time()) - days * 86400
+    monthly_counts = {}
+    all_counts = {}
+    played_global = set()
+    played_by_artist = {}
 
-    seed_artists = [
-        a for a, _ in sorted(artist_counts.items(), key=lambda x: -x[1])[:top_artists]
-    ]
-    if not seed_artists:
-        seed_artists = [
+    for item in all_listens:
+        meta = item.get("track_metadata") or {}
+        a = (meta.get("artist_name") or "").strip()
+        t = (meta.get("track_name") or "").strip()
+        ts = item.get("listened_at") or 0
+        if not a or not t:
+            continue
+
+        all_counts[a] = all_counts.get(a, 0) + 1
+        if ts >= cutoff_ts:
+            monthly_counts[a] = monthly_counts.get(a, 0) + 1
+
+        t_keys = extract_title_keys(t)
+        played_global.update(t_keys)
+        norm_a = normalize_text(a)
+        if norm_a:
+            played_by_artist.setdefault(norm_a, set()).update(t_keys)
+
+    # 최근 1달 기록이 있으면 1달 기준 우선, 부족하면 전체 기록으로 보충
+    ranked_monthly = [a for a, _ in sorted(monthly_counts.items(), key=lambda x: -x[1])]
+    ranked_all = [a for a, _ in sorted(all_counts.items(), key=lambda x: -x[1])]
+
+    combined_artists = list(ranked_monthly)
+    seen_a = set(combined_artists)
+    for a in ranked_all:
+        if a not in seen_a:
+            seen_a.add(a)
+            combined_artists.append(a)
+
+    if not combined_artists:
+        combined_artists = [
             "IU", "NewJeans", "Billie Eilish", "The Weeknd", "DAY6",
             "aespa", "YOASOBI", "Official HIGE DANdism", "Bruno Mars", "Taylor Swift",
         ]
 
-    print(f"  - 선정된 Top {len(seed_artists)} 가수: {', '.join(seed_artists)}")
+    print(
+        f"\n>>> ListenBrainz({username}) 분석 완료: "
+        f"총 {len(all_listens)}곡 로드 / 최근 {days}일 가수 {len(ranked_monthly)}명"
+    )
+    return combined_artists, played_by_artist, played_global
+
+
+def fetch_artist_popular_tracks(yt, artist, cache, artist_tracks_cache, min_needed=10):
+    """유튜브 뮤직(한국어 설정) 공식 인기곡 + 부족 시 iTunes 보충 (메모리 캐시 공유)."""
+    if artist in artist_tracks_cache:
+        return artist_tracks_cache[artist]
+
+    tracks = []
+    seen_vids = set()
+
+    # 1순위: 유튜브 뮤직 아티스트 공식 인기곡 (최대 25곡)
+    try:
+        a_results = yt.search(artist, filter="artists", limit=1)
+        time.sleep(0.4)
+        if a_results and a_results[0].get("browseId"):
+            artist_data = yt.get_artist(a_results[0]["browseId"])
+            time.sleep(0.4)
+            songs_section = artist_data.get("songs") or {}
+            top_tracks = songs_section.get("results") or []
+
+            songs_browse_id = songs_section.get("browseId")
+            if songs_browse_id:
+                try:
+                    pl_data = yt.get_playlist(songs_browse_id, limit=25)
+                    if pl_data and pl_data.get("tracks"):
+                        top_tracks = pl_data["tracks"]
+                    time.sleep(0.4)
+                except Exception:
+                    pass
+
+            for tr in top_tracks:
+                vid = tr.get("videoId")
+                title = (tr.get("title") or "").strip()
+                if vid and title and vid not in seen_vids:
+                    seen_vids.add(vid)
+                    tracks.append({"videoId": vid, "title": title, "artist": artist})
+    except Exception as e:
+        print(f"  - YTM 아티스트 조회 실패 ({artist}): {e}")
+
+    # 2순위 보조: 공식 인기곡이 부족할 때 iTunes (KR → US)에서 보충
+    if len(tracks) < min_needed:
+        for country in ("KR", "US"):
+            if len(tracks) >= min_needed:
+                break
+            try:
+                r = requests.get(
+                    "https://itunes.apple.com/search",
+                    params={
+                        "term": artist,
+                        "media": "music",
+                        "entity": "song",
+                        "country": country,
+                        "limit": 20,
+                    },
+                    timeout=10,
+                )
+                if not r.ok:
+                    continue
+                for item in r.json().get("results") or []:
+                    t = (item.get("trackName") or "").strip()
+                    a = (item.get("artistName") or artist).strip()
+                    if not t:
+                        continue
+                    vid = search_video_id(yt, a, t, cache)
+                    if vid and vid not in seen_vids:
+                        seen_vids.add(vid)
+                        tracks.append({"videoId": vid, "title": t, "artist": a})
+                        if len(tracks) >= min_needed:
+                            break
+            except Exception:
+                continue
+
+    artist_tracks_cache[artist] = tracks
+    return tracks
+
+
+def build_personal_unheard_top50(
+    yt, ranked_artists, played_by_artist, played_global, cache, artist_tracks_cache,
+    top_artists=10, per_artist=5
+):
+    """1) 최근 1달 많이 들은 가수 Top 10의 안 들은 인기곡 5곡씩 교차 배치 (최대 50곡)."""
+    seed_artists = ranked_artists[:top_artists]
+    print(f"\n>>> [✨ 내 맞춤 추천 TOP 50 (안 들은 곡)] Top {len(seed_artists)} 가수: {', '.join(seed_artists)}")
 
     artist_buckets = []
     seen_ids = set()
-    seen_titles = set()
+    seen_title_keys = set()
 
     for artist in seed_artists:
+        candidates = fetch_artist_popular_tracks(yt, artist, cache, artist_tracks_cache, min_needed=12)
         bucket = []
 
-        try:
-            a_results = yt.search(artist, filter="artists", limit=1)
-            time.sleep(0.5)
-            if a_results and a_results[0].get("browseId"):
-                artist_data = yt.get_artist(a_results[0]["browseId"])
-                time.sleep(0.5)
-                songs_section = artist_data.get("songs") or {}
-                top_tracks = songs_section.get("results") or []
+        for tr in candidates:
+            vid = tr["videoId"]
+            title = tr["title"]
+            if vid in seen_ids:
+                continue
+            if is_already_played(artist, title, played_by_artist, played_global):
+                continue
 
-                songs_browse_id = songs_section.get("browseId")
-                if songs_browse_id:
-                    try:
-                        pl_data = yt.get_playlist(songs_browse_id, limit=25)
-                        if pl_data and pl_data.get("tracks"):
-                            top_tracks = pl_data["tracks"]
-                        time.sleep(0.5)
-                    except Exception:
-                        pass
+            t_keys = extract_title_keys(title)
+            if any(len(k) >= 2 and k in seen_title_keys for k in t_keys):
+                continue
 
-                for tr in top_tracks:
-                    vid = tr.get("videoId")
-                    title = tr.get("title") or ""
-                    norm_t = normalize_title(title)
-                    if (
-                        not vid
-                        or vid in seen_ids
-                        or not norm_t
-                        or norm_t in played_titles
-                        or norm_t in seen_titles
-                    ):
-                        continue
-                    seen_ids.add(vid)
-                    seen_titles.add(norm_t)
-                    bucket.append(vid)
-                    if len(bucket) >= per_artist:
-                        break
-        except Exception as e:
-            print(f"  - YTM 아티스트 조회 실패 ({artist}): {e}")
-
-        if len(bucket) < per_artist:
-            for country in ("KR", "US"):
-                if len(bucket) >= per_artist:
-                    break
-                try:
-                    r = requests.get(
-                        "https://itunes.apple.com/search",
-                        params={
-                            "term": artist,
-                            "media": "music",
-                            "entity": "song",
-                            "country": country,
-                            "limit": 20,
-                        },
-                        timeout=15,
-                    )
-                    if not r.ok:
-                        continue
-                    for item in r.json().get("results") or []:
-                        t = item.get("trackName") or ""
-                        a = item.get("artistName") or artist
-                        norm_t = normalize_title(t)
-                        if not norm_t or norm_t in played_titles or norm_t in seen_titles:
-                            continue
-                        vid = search_video_id(yt, a, t, cache)
-                        if not vid or vid in seen_ids:
-                            continue
-                        seen_ids.add(vid)
-                        seen_titles.add(norm_t)
-                        bucket.append(vid)
-                        if len(bucket) >= per_artist:
-                            break
-                except Exception:
-                    continue
+            seen_ids.add(vid)
+            seen_title_keys.update(k for k in t_keys if len(k) >= 2)
+            bucket.append(vid)
+            if len(bucket) >= per_artist:
+                break
 
         artist_buckets.append(bucket)
-        print(f"  - [{artist}] 안 들은 인기곡 {len(bucket)}곡 추가")
+        print(f"  - [{artist}] 안 들은 인기곡 {len(bucket)}곡 선정")
 
-    # 가수별 라운드 로빈 교차 배치 (1위 가수 1번곡 → 2위 가수 1번곡 → ... → 10위 가수 1번곡 → 1위 가수 2번곡...)
     rec_ids = []
     for round_idx in range(per_artist):
         for bucket in artist_buckets:
@@ -347,6 +485,55 @@ def build_personal_top50(yt, username, cache, top_artists=10, per_artist=5):
                 rec_ids.append(bucket[round_idx])
 
     return rec_ids[: top_artists * per_artist]
+
+
+def build_favorite_artists_top30(
+    yt, ranked_artists, cache, artist_tracks_cache, top_artists=30, target_total=30
+):
+    """2) 최근 1달 많이 들은 가수 Top 30의 인기곡 30곡 교차 배치 (들었던 곡 포함)."""
+    seed_artists = ranked_artists[:top_artists]
+    print(f"\n>>> [🎧 최근 1달 최애 가수 인기곡 TOP 30] 대상 가수 {len(seed_artists)}명")
+
+    # 가수가 30명 미만이면 라운드당 여러 곡을 뽑아 30곡을 채움
+    per_artist_needed = max(1, (target_total + max(1, len(seed_artists)) - 1) // max(1, len(seed_artists)))
+    artist_buckets = []
+    seen_ids = set()
+    seen_title_keys = set()
+
+    for artist in seed_artists:
+        candidates = fetch_artist_popular_tracks(
+            yt, artist, cache, artist_tracks_cache, min_needed=max(3, per_artist_needed + 2)
+        )
+        bucket = []
+
+        for tr in candidates:
+            vid = tr["videoId"]
+            title = tr["title"]
+            if vid in seen_ids:
+                continue
+            t_keys = extract_title_keys(title)
+            if any(len(k) >= 2 and k in seen_title_keys for k in t_keys):
+                continue
+
+            seen_ids.add(vid)
+            seen_title_keys.update(k for k in t_keys if len(k) >= 2)
+            bucket.append(vid)
+            if len(bucket) >= per_artist_needed:
+                break
+
+        artist_buckets.append(bucket)
+
+    fav_ids = []
+    for round_idx in range(per_artist_needed):
+        for bucket in artist_buckets:
+            if len(fav_ids) >= target_total:
+                break
+            if round_idx < len(bucket):
+                fav_ids.append(bucket[round_idx])
+
+    print(f"  - 최종 선정 완료: {len(fav_ids)}곡")
+    return fav_ids[:target_total]
+
 
 # ---------------------------------------------------------
 # 4. 영구 차트 아카이브 (연도별 파일 분리) & 기간별/연·월별 통계 생성
@@ -391,7 +578,6 @@ def update_chart_archive(country_ids_map, track_meta):
 
     os.makedirs(HISTORY_DIR, exist_ok=True)
 
-    # 1) 기존 연도별 아카이브 파일들 + 레거시 chart-history.json 모두 로드
     all_meta = {}
     all_days = {}
 
@@ -405,12 +591,10 @@ def update_chart_archive(country_ids_map, track_meta):
         all_meta.update(ydata.get("meta") or {})
         all_days.update(ydata.get("days") or {})
 
-    # 최신 곡 제목·가수 메타데이터 병합
     for vid, info in track_meta.items():
         if info.get("t"):
             all_meta[vid] = info
 
-    # 오늘 데이터 반영
     today_entry = all_days.get(today_str, {})
     for code in ("kr", "us", "jp"):
         if country_ids_map.get(code):
@@ -418,7 +602,6 @@ def update_chart_archive(country_ids_map, track_meta):
     if today_entry:
         all_days[today_str] = today_entry
 
-    # 2) 연도별로 영구 저장 (삭제 제한 없음)
     years_to_save = {d[:4] for d in all_days.keys()}
     for y in sorted(years_to_save):
         y_days = {d: v for d, v in all_days.items() if d.startswith(f"{y}-")}
@@ -433,7 +616,6 @@ def update_chart_archive(country_ids_map, track_meta):
             compact=True,
         )
 
-    # 3) 통계 계산 (일일 변동 + 최근 7/30/90/365일 + 연도별 + 월별)
     all_dates = sorted(all_days.keys())
     prev_dates = [d for d in all_dates if d < today_str]
     prev_date = prev_dates[-1] if prev_dates else None
@@ -484,20 +666,17 @@ def update_chart_archive(country_ids_map, track_meta):
                     a, t = get_info(vid)
                     exited.append({"videoId": vid, "artist": a, "track": t, "prevRank": prev_rank[vid]})
 
-        # 최근 기간별
         periods_out = {}
         for p_key, p_days in period_defs:
             cutoff_str = (now_kst - timedelta(days=p_days - 1)).strftime("%Y-%m-%d")
             target_dates = [d for d in all_dates if d >= cutoff_str]
             periods_out[p_key] = aggregate_tracks(all_days, target_dates, code, get_info, limit=50)
 
-        # 연도별 전체 (예: 2026, 2027...)
         by_year = {}
         for y in available_years:
             y_dates = [d for d in all_dates if d.startswith(f"{y}-")]
             by_year[y] = aggregate_tracks(all_days, y_dates, code, get_info, limit=50)
 
-        # 월별 (예: 2026-12, 2027-01...)
         by_month = {}
         for ym in available_months:
             m_dates = [d for d in all_dates if d.startswith(f"{ym}-")]
@@ -580,7 +759,8 @@ def sync_playlist_by_ids(yt, title, description, target_ids):
 
 
 def main():
-    yt = YTMusic("browser.json")
+    # 한국어 설정으로 초기화해 ListenBrainz 한글 제목과 정확히 대조
+    yt = YTMusic("browser.json", language="ko")
     cache = load_json(CACHE_FILE, {})
     playlist_urls = load_json(PLAYLISTS_FILE, {})
     country_ids_map = {}
@@ -630,6 +810,7 @@ def main():
 
     update_chart_archive(country_ids_map, track_meta)
 
+    # 한·미·일 믹스 TOP 50 (인기순 교차 배치)
     mix_title = "🌏 한·미·일 믹스 TOP 50"
     mix_ids = build_mixed_top50(country_ids_map, limit=50)
     if mix_ids:
@@ -641,18 +822,43 @@ def main():
         )
         playlist_urls[mix_title] = url
 
-    rec_title = f"✨ 내 맞춤 추천 TOP 50 ({LB_USER})"
-    rec_ids = build_personal_top50(yt, LB_USER, cache, top_artists=10, per_artist=5)
-    save_json(CACHE_FILE, cache)
+    # ListenBrainz 최근 1달(30일) 분석 (1회 조회 후 2개 맞춤 재생목록에 공유)
+    ranked_artists, played_by_artist, played_global = fetch_listenbrainz_profile(
+        LB_USER, days=30, max_listens=1000
+    )
+    artist_tracks_cache = {}
 
+    # 맞춤 1) 최근 1달 많이 들은 가수 Top 10의 안 들은 인기곡 TOP 50
+    rec_title = f"✨ 내 맞춤 추천 TOP 50 ({LB_USER})"
+    rec_ids = build_personal_unheard_top50(
+        yt, ranked_artists, played_by_artist, played_global, cache, artist_tracks_cache,
+        top_artists=10, per_artist=5,
+    )
+    save_json(CACHE_FILE, cache)
     if rec_ids:
         url = sync_playlist_by_ids(
             yt,
             rec_title,
-            "많이 들은 가수 Top 10의 안 들은 인기곡 Top 5 모음 (매일 자동 갱신)",
+            "최근 1달 많이 들은 가수 Top 10의 안 들은 인기곡 5곡씩 교차 모음 (매일 자동 갱신)",
             rec_ids,
         )
         playlist_urls[rec_title] = url
+
+    # 맞춤 2) 최근 1달 많이 들은 가수 Top 30의 인기곡 TOP 30 (들었던 곡 포함)
+    fav_title = f"🎧 최근 1달 최애 가수 인기곡 TOP 30 ({LB_USER})"
+    fav_ids = build_favorite_artists_top30(
+        yt, ranked_artists, cache, artist_tracks_cache,
+        top_artists=30, target_total=30,
+    )
+    save_json(CACHE_FILE, cache)
+    if fav_ids:
+        url = sync_playlist_by_ids(
+            yt,
+            fav_title,
+            "최근 1달 많이 들은 가수 Top 30의 대표 인기곡 교차 모음 (매일 자동 갱신)",
+            fav_ids,
+        )
+        playlist_urls[fav_title] = url
 
     save_json(PLAYLISTS_FILE, playlist_urls)
     print("\n모든 재생목록 동기화 완료!")
