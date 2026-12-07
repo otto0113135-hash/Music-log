@@ -1,0 +1,592 @@
+{
+  "updatedAt": "2026-12-08 04:33 KST",
+  "users": {
+    "SaveOurSoul": {
+      "totalListens": 172,
+      "yearly": {
+        "2026": {
+          "key": "2026",
+          "label": "2026년",
+          "subLabel": "2026.01.01 ~ 2026.12.31",
+          "totalMinutes": 598,
+          "totalPlays": 172,
+          "uniqueTracks": 119,
+          "uniqueArtists": 88,
+          "activeDays": 4,
+          "longestStreak": 4,
+          "topTracks": [
+            {
+              "track": "체포하겠어",
+              "artist": "ILLIT",
+              "plays": 10,
+              "minutes": 30,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b9/40/bf/b940bf84-9f10-15e6-423f-3cdca2bbdd21/823375411949_Cover.jpg/300x300bb.jpg"
+            },
+            {
+              "track": "[MV] YENA (최예나)_사쿠란보 (Sakuranbo) : J-POP REMAKE Vol.5",
+              "artist": "동네친구 강나미 [Kangnami]",
+              "plays": 5,
+              "minutes": 19,
+              "artwork": ""
+            },
+            {
+              "track": "Starboy (feat. Daft Punk)",
+              "artist": "The Weeknd",
+              "plays": 4,
+              "minutes": 15,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/b5/92/bb/b592bb72-52e3-e756-9b26-9f56d08f47ab/16UMGIM67864.rgb.jpg/300x300bb.jpg"
+            },
+            {
+              "track": "삐그덕 (seesaw) (feat. 아이유(IU))",
+              "artist": "Crush",
+              "plays": 4,
+              "minutes": 12,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/88/be/eb/88beebd5-76f0-1845-91ad-6f80764488af/191953587608.jpg/300x300bb.jpg"
+            },
+            {
+              "track": "Flower In A Hurricane [From GTAVI: Original Score] (feat. King Gizzard, the Lizard Wizard)",
+              "artist": "Justice, Tame Impala, SZA 및 Grand Theft Auto VI",
+              "plays": 3,
+              "minutes": 11,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/af/23/54/af235448-23b3-a3bf-0738-87f6c44a4bbc/5056556187486_cover.jpg/300x300bb.jpg"
+            }
+          ],
+          "topArtists": [
+            {
+              "artist": "ILLIT",
+              "plays": 14,
+              "minutes": 40,
+              "sharePct": 8,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/3e/49/1e/3e491e43-4961-21ab-2abe-37fb1c0feb40/196922879227_Cover.jpg/300x300bb.jpg"
+            },
+            {
+              "artist": "음율",
+              "plays": 8,
+              "minutes": 30,
+              "sharePct": 5,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/4e/b4/1e/4eb41eed-eaff-bdf9-393b-2ec79a96d353/8809961043390.jpg/300x300bb.jpg"
+            },
+            {
+              "artist": "한로로",
+              "plays": 8,
+              "minutes": 27,
+              "sharePct": 5,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/95/56/ae/9556ae27-3a0d-014c-0335-172b72b2f4c5/8809936060797.jpg/300x300bb.jpg"
+            },
+            {
+              "artist": "tuki.",
+              "plays": 7,
+              "minutes": 24,
+              "sharePct": 4,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/8d/4f/9c/8d4f9c88-6734-55ee-f2b7-4f545c71e645/4547366770599.jpg/300x300bb.jpg"
+            },
+            {
+              "artist": "BIGBANG",
+              "plays": 7,
+              "minutes": 22,
+              "sharePct": 4,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/b9/9e/94/b99e9493-030c-5f73-b5c8-e69de5b04a6d/edit_3rd.jpg/300x300bb.jpg"
+            }
+          ],
+          "topGenres": [
+            {
+              "genre": "K-Pop",
+              "plays": 27,
+              "pct": 47
+            },
+            {
+              "genre": "R&B/Soul",
+              "plays": 8,
+              "pct": 14
+            },
+            {
+              "genre": "Alternative",
+              "plays": 6,
+              "pct": 10
+            },
+            {
+              "genre": "Rock",
+              "plays": 5,
+              "pct": 9
+            },
+            {
+              "genre": "J-Pop",
+              "plays": 4,
+              "pct": 7
+            }
+          ],
+          "topArtistCalendar": {
+            "artist": "ILLIT",
+            "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/3e/49/1e/3e491e43-4961-21ab-2abe-37fb1c0feb40/196922879227_Cover.jpg/300x300bb.jpg",
+            "totalDays": 3,
+            "months": {
+              "2026-12": [
+                6,
+                7,
+                8
+              ]
+            }
+          },
+          "personality": {
+            "row": 1,
+            "col": 2,
+            "yLabel": "중간",
+            "xLabel": "역동적",
+            "title": "역동적인 밸런스형",
+            "desc": "신나는 리듬 위에서 익숙함과 새로움을 함께 즐겨요",
+            "emoji": "🐬",
+            "diversityPct": 69
+          },
+          "prev": null
+        }
+      },
+      "monthly": {
+        "2026-12": {
+          "key": "2026-12",
+          "label": "2026년 12월",
+          "subLabel": "2026.12",
+          "totalMinutes": 598,
+          "totalPlays": 172,
+          "uniqueTracks": 119,
+          "uniqueArtists": 88,
+          "activeDays": 4,
+          "longestStreak": 4,
+          "topTracks": [
+            {
+              "track": "체포하겠어",
+              "artist": "ILLIT",
+              "plays": 10,
+              "minutes": 30,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b9/40/bf/b940bf84-9f10-15e6-423f-3cdca2bbdd21/823375411949_Cover.jpg/300x300bb.jpg"
+            },
+            {
+              "track": "[MV] YENA (최예나)_사쿠란보 (Sakuranbo) : J-POP REMAKE Vol.5",
+              "artist": "동네친구 강나미 [Kangnami]",
+              "plays": 5,
+              "minutes": 19,
+              "artwork": ""
+            },
+            {
+              "track": "Starboy (feat. Daft Punk)",
+              "artist": "The Weeknd",
+              "plays": 4,
+              "minutes": 15,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/b5/92/bb/b592bb72-52e3-e756-9b26-9f56d08f47ab/16UMGIM67864.rgb.jpg/300x300bb.jpg"
+            },
+            {
+              "track": "삐그덕 (seesaw) (feat. 아이유(IU))",
+              "artist": "Crush",
+              "plays": 4,
+              "minutes": 12,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/88/be/eb/88beebd5-76f0-1845-91ad-6f80764488af/191953587608.jpg/300x300bb.jpg"
+            },
+            {
+              "track": "Flower In A Hurricane [From GTAVI: Original Score] (feat. King Gizzard, the Lizard Wizard)",
+              "artist": "Justice, Tame Impala, SZA 및 Grand Theft Auto VI",
+              "plays": 3,
+              "minutes": 11,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/af/23/54/af235448-23b3-a3bf-0738-87f6c44a4bbc/5056556187486_cover.jpg/300x300bb.jpg"
+            }
+          ],
+          "topArtists": [
+            {
+              "artist": "ILLIT",
+              "plays": 14,
+              "minutes": 40,
+              "sharePct": 8,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/3e/49/1e/3e491e43-4961-21ab-2abe-37fb1c0feb40/196922879227_Cover.jpg/300x300bb.jpg"
+            },
+            {
+              "artist": "음율",
+              "plays": 8,
+              "minutes": 30,
+              "sharePct": 5,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/4e/b4/1e/4eb41eed-eaff-bdf9-393b-2ec79a96d353/8809961043390.jpg/300x300bb.jpg"
+            },
+            {
+              "artist": "한로로",
+              "plays": 8,
+              "minutes": 27,
+              "sharePct": 5,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/95/56/ae/9556ae27-3a0d-014c-0335-172b72b2f4c5/8809936060797.jpg/300x300bb.jpg"
+            },
+            {
+              "artist": "tuki.",
+              "plays": 7,
+              "minutes": 24,
+              "sharePct": 4,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/8d/4f/9c/8d4f9c88-6734-55ee-f2b7-4f545c71e645/4547366770599.jpg/300x300bb.jpg"
+            },
+            {
+              "artist": "BIGBANG",
+              "plays": 7,
+              "minutes": 22,
+              "sharePct": 4,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/b9/9e/94/b99e9493-030c-5f73-b5c8-e69de5b04a6d/edit_3rd.jpg/300x300bb.jpg"
+            }
+          ],
+          "topGenres": [
+            {
+              "genre": "K-Pop",
+              "plays": 27,
+              "pct": 47
+            },
+            {
+              "genre": "R&B/Soul",
+              "plays": 8,
+              "pct": 14
+            },
+            {
+              "genre": "Alternative",
+              "plays": 6,
+              "pct": 10
+            },
+            {
+              "genre": "Rock",
+              "plays": 5,
+              "pct": 9
+            },
+            {
+              "genre": "J-Pop",
+              "plays": 4,
+              "pct": 7
+            }
+          ],
+          "topArtistCalendar": {
+            "artist": "ILLIT",
+            "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/3e/49/1e/3e491e43-4961-21ab-2abe-37fb1c0feb40/196922879227_Cover.jpg/300x300bb.jpg",
+            "totalDays": 3,
+            "months": {
+              "2026-12": [
+                6,
+                7,
+                8
+              ]
+            }
+          },
+          "personality": {
+            "row": 1,
+            "col": 2,
+            "yLabel": "중간",
+            "xLabel": "역동적",
+            "title": "역동적인 밸런스형",
+            "desc": "신나는 리듬 위에서 익숙함과 새로움을 함께 즐겨요",
+            "emoji": "🐬",
+            "diversityPct": 69
+          },
+          "prev": null
+        }
+      },
+      "weekly": {
+        "2026-W50": {
+          "key": "2026-W50",
+          "label": "2026년 50주차",
+          "subLabel": "12.07 ~ 12.13",
+          "totalMinutes": 418,
+          "totalPlays": 122,
+          "uniqueTracks": 99,
+          "uniqueArtists": 75,
+          "activeDays": 2,
+          "longestStreak": 2,
+          "topTracks": [
+            {
+              "track": "체포하겠어",
+              "artist": "ILLIT",
+              "plays": 7,
+              "minutes": 21,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b9/40/bf/b940bf84-9f10-15e6-423f-3cdca2bbdd21/823375411949_Cover.jpg/300x300bb.jpg"
+            },
+            {
+              "track": "Flower In A Hurricane [From GTAVI: Original Score] (feat. King Gizzard, the Lizard Wizard)",
+              "artist": "Justice, Tame Impala, SZA 및 Grand Theft Auto VI",
+              "plays": 3,
+              "minutes": 11,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/af/23/54/af235448-23b3-a3bf-0738-87f6c44a4bbc/5056556187486_cover.jpg/300x300bb.jpg"
+            },
+            {
+              "track": "사랑하게 될 거야",
+              "artist": "한로로",
+              "plays": 3,
+              "minutes": 8,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/c2/ef/87/c2ef8779-f3bb-5a1c-ef6f-c27185e62446/8809936067307.jpg/300x300bb.jpg"
+            },
+            {
+              "track": "It's Me",
+              "artist": "ILLIT",
+              "plays": 3,
+              "minutes": 7,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/db/56/04/db5604ab-c7f4-b982-8c76-98ee766ac294/823375069195_Cover.jpg/300x300bb.jpg"
+            },
+            {
+              "track": "Die With A Smile",
+              "artist": "Lady Gaga 및 Bruno Mars",
+              "plays": 2,
+              "minutes": 8,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/11/ae/f2/11aef294-f57c-bab9-c9fc-529162984e62/24UMGIM85348.rgb.jpg/300x300bb.jpg"
+            }
+          ],
+          "topArtists": [
+            {
+              "artist": "ILLIT",
+              "plays": 11,
+              "minutes": 31,
+              "sharePct": 9,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/3e/49/1e/3e491e43-4961-21ab-2abe-37fb1c0feb40/196922879227_Cover.jpg/300x300bb.jpg"
+            },
+            {
+              "artist": "한로로",
+              "plays": 7,
+              "minutes": 23,
+              "sharePct": 6,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/95/56/ae/9556ae27-3a0d-014c-0335-172b72b2f4c5/8809936060797.jpg/300x300bb.jpg"
+            },
+            {
+              "artist": "음율",
+              "plays": 5,
+              "minutes": 19,
+              "sharePct": 4,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/4e/b4/1e/4eb41eed-eaff-bdf9-393b-2ec79a96d353/8809961043390.jpg/300x300bb.jpg"
+            },
+            {
+              "artist": "tuki.",
+              "plays": 5,
+              "minutes": 17,
+              "sharePct": 4,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/8d/4f/9c/8d4f9c88-6734-55ee-f2b7-4f545c71e645/4547366770599.jpg/300x300bb.jpg"
+            },
+            {
+              "artist": "BIGBANG",
+              "plays": 5,
+              "minutes": 16,
+              "sharePct": 4,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/b9/9e/94/b99e9493-030c-5f73-b5c8-e69de5b04a6d/edit_3rd.jpg/300x300bb.jpg"
+            }
+          ],
+          "topGenres": [
+            {
+              "genre": "K-Pop",
+              "plays": 19,
+              "pct": 49
+            },
+            {
+              "genre": "Rock",
+              "plays": 5,
+              "pct": 13
+            },
+            {
+              "genre": "Alternative",
+              "plays": 4,
+              "pct": 10
+            },
+            {
+              "genre": "J-Pop",
+              "plays": 3,
+              "pct": 8
+            },
+            {
+              "genre": "Pop",
+              "plays": 2,
+              "pct": 5
+            }
+          ],
+          "topArtistCalendar": {
+            "artist": "ILLIT",
+            "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/3e/49/1e/3e491e43-4961-21ab-2abe-37fb1c0feb40/196922879227_Cover.jpg/300x300bb.jpg",
+            "totalDays": 2,
+            "months": {
+              "2026-12": [
+                7,
+                8
+              ]
+            }
+          },
+          "personality": {
+            "row": 0,
+            "col": 2,
+            "yLabel": "탐색형",
+            "xLabel": "역동적",
+            "title": "역동적인 탐색형",
+            "desc": "에너지 넘치는 신곡을 누구보다 빠르게 찾아 듣는 트렌드세터",
+            "emoji": "🐉",
+            "diversityPct": 81
+          },
+          "prev": {
+            "key": "2026-W49",
+            "label": "2026년 49주차",
+            "topArtists": [
+              {
+                "artist": "The Weeknd",
+                "plays": 4,
+                "minutes": 15,
+                "sharePct": 8,
+                "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/b5/92/bb/b592bb72-52e3-e756-9b26-9f56d08f47ab/16UMGIM67864.rgb.jpg/300x300bb.jpg"
+              },
+              {
+                "artist": "동네친구 강나미 [Kangnami]",
+                "plays": 3,
+                "minutes": 12,
+                "sharePct": 6,
+                "artwork": ""
+              },
+              {
+                "artist": "음율",
+                "plays": 3,
+                "minutes": 11,
+                "sharePct": 6,
+                "artwork": "https://coverartarchive.org/release/156e2a45-85a3-41e7-836a-37b8361d1b5b/44280320674-250.jpg"
+              },
+              {
+                "artist": "Billie Eilish",
+                "plays": 3,
+                "minutes": 10,
+                "sharePct": 6,
+                "artwork": "https://coverartarchive.org/release/84ad6fdf-491a-4c33-9fba-b684c9063e37/22215152113-250.jpg"
+              },
+              {
+                "artist": "ILLIT",
+                "plays": 3,
+                "minutes": 9,
+                "sharePct": 6,
+                "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b9/40/bf/b940bf84-9f10-15e6-423f-3cdca2bbdd21/823375411949_Cover.jpg/300x300bb.jpg"
+              }
+            ]
+          }
+        },
+        "2026-W49": {
+          "key": "2026-W49",
+          "label": "2026년 49주차",
+          "subLabel": "11.30 ~ 12.06",
+          "totalMinutes": 179,
+          "totalPlays": 50,
+          "uniqueTracks": 39,
+          "uniqueArtists": 32,
+          "activeDays": 2,
+          "longestStreak": 2,
+          "topTracks": [
+            {
+              "track": "Starboy (feat. Daft Punk)",
+              "artist": "The Weeknd",
+              "plays": 4,
+              "minutes": 15,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/b5/92/bb/b592bb72-52e3-e756-9b26-9f56d08f47ab/16UMGIM67864.rgb.jpg/300x300bb.jpg"
+            },
+            {
+              "track": "[MV] YENA (최예나)_사쿠란보 (Sakuranbo) : J-POP REMAKE Vol.5",
+              "artist": "동네친구 강나미 [Kangnami]",
+              "plays": 3,
+              "minutes": 12,
+              "artwork": ""
+            },
+            {
+              "track": "체포하겠어",
+              "artist": "ILLIT",
+              "plays": 3,
+              "minutes": 9,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b9/40/bf/b940bf84-9f10-15e6-423f-3cdca2bbdd21/823375411949_Cover.jpg/300x300bb.jpg"
+            },
+            {
+              "track": "Warak - 끝났다는 것은 다시 시작된다는 것을 (Feat. 강아윤) ··· 산나비 엔딩곡",
+              "artist": "Warak",
+              "plays": 2,
+              "minutes": 8,
+              "artwork": ""
+            },
+            {
+              "track": "bad guy",
+              "artist": "Billie Eilish",
+              "plays": 2,
+              "minutes": 7,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/1a/37/d1/1a37d1b1-8508-54f2-f541-bf4e437dda76/19UMGIM05028.rgb.jpg/300x300bb.jpg"
+            }
+          ],
+          "topArtists": [
+            {
+              "artist": "The Weeknd",
+              "plays": 4,
+              "minutes": 15,
+              "sharePct": 8,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/b5/92/bb/b592bb72-52e3-e756-9b26-9f56d08f47ab/16UMGIM67864.rgb.jpg/300x300bb.jpg"
+            },
+            {
+              "artist": "동네친구 강나미 [Kangnami]",
+              "plays": 3,
+              "minutes": 12,
+              "sharePct": 6,
+              "artwork": ""
+            },
+            {
+              "artist": "음율",
+              "plays": 3,
+              "minutes": 11,
+              "sharePct": 6,
+              "artwork": "https://coverartarchive.org/release/156e2a45-85a3-41e7-836a-37b8361d1b5b/44280320674-250.jpg"
+            },
+            {
+              "artist": "Billie Eilish",
+              "plays": 3,
+              "minutes": 10,
+              "sharePct": 6,
+              "artwork": "https://coverartarchive.org/release/84ad6fdf-491a-4c33-9fba-b684c9063e37/22215152113-250.jpg"
+            },
+            {
+              "artist": "ILLIT",
+              "plays": 3,
+              "minutes": 9,
+              "sharePct": 6,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b9/40/bf/b940bf84-9f10-15e6-423f-3cdca2bbdd21/823375411949_Cover.jpg/300x300bb.jpg"
+            }
+          ],
+          "topGenres": [
+            {
+              "genre": "K-Pop",
+              "plays": 9,
+              "pct": 45
+            },
+            {
+              "genre": "R&B/Soul",
+              "plays": 6,
+              "pct": 30
+            },
+            {
+              "genre": "Alternative",
+              "plays": 2,
+              "pct": 10
+            },
+            {
+              "genre": "J-Pop",
+              "plays": 1,
+              "pct": 5
+            },
+            {
+              "genre": "Hip-Hop/Rap",
+              "plays": 1,
+              "pct": 5
+            }
+          ],
+          "topArtistCalendar": {
+            "artist": "The Weeknd",
+            "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/b5/92/bb/b592bb72-52e3-e756-9b26-9f56d08f47ab/16UMGIM67864.rgb.jpg/300x300bb.jpg",
+            "totalDays": 2,
+            "months": {
+              "2026-12": [
+                5,
+                6
+              ]
+            }
+          },
+          "personality": {
+            "row": 0,
+            "col": 2,
+            "yLabel": "탐색형",
+            "xLabel": "역동적",
+            "title": "역동적인 탐색형",
+            "desc": "에너지 넘치는 신곡을 누구보다 빠르게 찾아 듣는 트렌드세터",
+            "emoji": "🐉",
+            "diversityPct": 78
+          },
+          "prev": null
+        }
+      }
+    }
+  }
+}
