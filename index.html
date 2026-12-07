@@ -4111,6 +4111,7 @@
 
         const melonExplorerState = {
             data: null,
+            playlists: {},
             loading: false,
             selectedDecade: '2020s',
             selectedYear: 'DECADE', // 'DECADE' = 연대별 연간 1위 모음 | '2025' 등 = 해당 연도 상세 TOP 100
@@ -4128,9 +4129,23 @@
             renderMelonYearlyExplorer();
 
             try {
-                const res = await fetch(`./melon-yearly.json?t=${Date.now()}`);
-                if (!res.ok) throw new Error('melon-yearly.json 파일을 찾을 수 없습니다.');
-                melonExplorerState.data = await res.json();
+                const ts = Date.now();
+                const [yearlyRes, plRes] = await Promise.all([
+                    fetch(`./melon-yearly.json?t=${ts}`),
+                    fetch(`./melon-playlists.json?t=${ts}`).catch(() => null),
+                ]);
+                if (!yearlyRes.ok) throw new Error('melon-yearly.json 파일을 찾을 수 없습니다.');
+                melonExplorerState.data = await yearlyRes.json();
+                if (plRes && plRes.ok) {
+                    try {
+                        const plJson = await plRes.json();
+                        melonExplorerState.playlists = (plJson && typeof plJson === 'object') ? plJson : {};
+                    } catch {
+                        melonExplorerState.playlists = {};
+                    }
+                } else {
+                    melonExplorerState.playlists = {};
+                }
             } catch (err) {
                 console.error('멜론 역대 차트 로드 오류:', err);
                 melonExplorerState.data = null;
@@ -4247,8 +4262,11 @@
                     return;
                 }
 
+                const playlistsMap = melonExplorerState.playlists || {};
                 listEl.innerHTML = decadeTop1List.map(it => {
                     const url = getYouTubeMusicSearchURL(it.artist, it.track);
+                    const rawPlUrl = playlistsMap[String(it.year)];
+                    const plOpenUrl = (typeof rawPlUrl === 'string' && rawPlUrl.startsWith('http')) ? buildPlaylistOpenURL(rawPlUrl) : '';
                     const k = `${normalizeMatchText(it.artist)}|||${normalizeMatchText(it.track)}`;
                     const playCount = playedMap.get(k) || 0;
                     return `
@@ -4265,6 +4283,7 @@
                             </button>
                             <div class="flex items-center gap-1.5 shrink-0">
                                 ${buildBookmarkBtnHTML({ track: it.track, artist: it.artist, genre: '', artworkUrl: null })}
+                                ${plOpenUrl ? `<a href="${escapeHTML(plOpenUrl)}" target="_blank" rel="noopener noreferrer" title="${it.year}년 전체 플레이리스트 열기" class="px-2.5 py-1.5 rounded-xl bg-sp-green hover:bg-sp-greenBright text-sp-fg text-[11px] font-extrabold shrink-0 shadow transition">🎵 플리</a>` : ''}
                                 <a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer"
                                    class="px-2.5 py-1.5 rounded-xl bg-sp-tile hover:bg-sp-green text-white hover:text-sp-fg text-[11px] font-bold shrink-0 transition">▶ 재생</a>
                             </div>
@@ -4294,7 +4313,14 @@
                     || String(it.artist || '').toLowerCase().includes(q);
             });
 
-            statusEl.innerHTML = `<strong class="text-white">${curYear}년 멜론 연간 차트</strong> · 전체 ${rawTracks.length}곡 중 <strong class="text-lb-orange">${filtered.length}곡</strong> 표시`;
+            const rawCurPlUrl = (melonExplorerState.playlists || {})[String(curYear)];
+            const curPlOpenUrl = (typeof rawCurPlUrl === 'string' && rawCurPlUrl.startsWith('http')) ? buildPlaylistOpenURL(rawCurPlUrl) : '';
+            statusEl.innerHTML = `
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <span><strong class="text-white">${curYear}년 멜론 연간 차트</strong> · 전체 ${rawTracks.length}곡 중 <strong class="text-lb-orange">${filtered.length}곡</strong> 표시</span>
+                    ${curPlOpenUrl ? `<a href="${escapeHTML(curPlOpenUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sp-green hover:bg-sp-greenBright text-sp-fg text-xs font-extrabold shadow active:scale-95 transition">▶ ${curYear}년 전체 재생</a>` : ''}
+                </div>
+            `;
 
             if (filtered.length === 0) {
                 listEl.innerHTML = `<div class="py-10 text-center text-xs text-slate-500">조건에 맞는 곡이 없습니다.</div>`;
