@@ -431,112 +431,118 @@
         </section>
 
         <!-- =====================================================
-             TAB 2: 발견 (맞춤 추천 · 신곡 레이더 · 한·미·일 TOP 100 · 찜 목록 · 차트 아카이브)
+             TAB 2: 발견 (추천·레이더 / 실시간 차트 / 아카이브 / 찜)
              ===================================================== -->
         <section id="tab-discover" class="tab-panel hidden space-y-4">
 
-            <!-- 발견 서브 탭 & 안내 -->
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                    <button data-sub="recs" class="discover-sub-btn px-4 py-2 rounded-2xl text-xs font-bold transition shrink-0 bg-white text-lb-bg shadow">✨ 맞춤 추천</button>
-                    <button data-sub="radar" class="discover-sub-btn px-4 py-2 rounded-2xl text-xs font-bold transition shrink-0 bg-lb-card border border-lb-border text-slate-300 hover:bg-lb-elevated">📡 신곡 레이더</button>
-                    <button data-sub="kr" class="discover-sub-btn px-4 py-2 rounded-2xl text-xs font-bold transition shrink-0 bg-lb-card border border-lb-border text-slate-300 hover:bg-lb-elevated">🇰🇷 한국 TOP 100</button>
-                    <button data-sub="us" class="discover-sub-btn px-4 py-2 rounded-2xl text-xs font-bold transition shrink-0 bg-lb-card border border-lb-border text-slate-300 hover:bg-lb-elevated">🇺🇸 미국 TOP 100</button>
-                    <button data-sub="jp" class="discover-sub-btn px-4 py-2 rounded-2xl text-xs font-bold transition shrink-0 bg-lb-card border border-lb-border text-slate-300 hover:bg-lb-elevated">🇯🇵 일본 TOP 100</button>
-                    <button data-sub="bookmarks" class="discover-sub-btn px-4 py-2 rounded-2xl text-xs font-bold transition shrink-0 bg-lb-card border border-lb-border text-slate-300 hover:bg-lb-elevated">⭐ 찜 목록 <span id="bookmark-count-pill" class="ml-1 text-[10px] opacity-80">0</span></button>
-                    <button data-sub="archive" class="discover-sub-btn px-4 py-2 rounded-2xl text-xs font-bold transition shrink-0 bg-lb-card border border-lb-border text-slate-300 hover:bg-lb-elevated">📈 차트 아카이브</button>
+            <!-- 발견 메인 4분할 탭 (모바일 가로 스크롤 없이 한눈에 표시) -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div class="grid grid-cols-4 gap-1.5 flex-1">
+                    <button data-group="recs_group" class="discover-group-btn py-2.5 px-2 rounded-2xl text-[11px] sm:text-xs font-bold transition text-center bg-white text-lb-bg shadow truncate">✨ 추천</button>
+                    <button data-group="live_chart" class="discover-group-btn py-2.5 px-2 rounded-2xl text-[11px] sm:text-xs font-bold transition text-center bg-lb-card border border-lb-border text-slate-300 hover:bg-lb-elevated truncate">🔥 차트</button>
+                    <button data-group="archive" class="discover-group-btn py-2.5 px-2 rounded-2xl text-[11px] sm:text-xs font-bold transition text-center bg-lb-card border border-lb-border text-slate-300 hover:bg-lb-elevated truncate">📈 아카이브</button>
+                    <button data-group="bookmarks" class="discover-group-btn py-2.5 px-2 rounded-2xl text-[11px] sm:text-xs font-bold transition text-center bg-lb-card border border-lb-border text-slate-300 hover:bg-lb-elevated truncate">⭐ 찜 <span id="bookmark-count-pill" class="text-[10px] opacity-80">0</span></button>
                 </div>
 
-                <button id="btn-refresh-discover" class="self-start sm:self-auto px-3.5 py-2 rounded-xl bg-lb-card hover:bg-lb-elevated border border-lb-border text-xs font-bold text-slate-200 transition active:scale-95">
-                    🔄 새로 불러오기
+                <button id="btn-refresh-discover" class="self-end sm:self-auto px-3.5 py-2 rounded-xl bg-lb-card hover:bg-lb-elevated border border-lb-border text-xs font-bold text-slate-200 transition active:scale-95 shrink-0">
+                    🔄 새로고침
                 </button>
             </div>
 
-            <!-- 2-1. 맞춤 추천 패널 -->
-            <div id="discover-panel-recs" class="bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <!-- 2-A. 추천·신곡 레이더 통합 패널 -->
+            <div id="discover-group-recs_group" class="space-y-4">
+                <div class="grid grid-cols-2 gap-1.5 bg-lb-card p-1 rounded-2xl border border-lb-border">
+                    <button data-sub="recs" class="recs-toggle-btn py-2 rounded-xl text-xs font-bold bg-lb-purple text-white transition">✨ 맞춤 추천</button>
+                    <button data-sub="radar" class="recs-toggle-btn py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition">📡 신곡 레이더</button>
+                </div>
+
+                <!-- 맞춤 추천 -->
+                <div id="discover-panel-recs" class="bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
                     <div>
                         <h3 class="text-base sm:text-lg font-extrabold text-white">✨ 내 취향 기반 추천 음악</h3>
                         <p id="recs-desc" class="text-xs text-slate-400 mt-0.5">자주 들은 아티스트·장르를 분석해 비슷한 곡을 추천합니다. 곡을 누르면 모르페(YT Music)로 바로 연결됩니다.</p>
                     </div>
+                    <div id="recs-seed-chips" class="flex items-center gap-1.5 flex-wrap"></div>
+                    <div id="recs-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
                 </div>
 
-                <!-- 추천 기준 아티스트 칩 -->
-                <div id="recs-seed-chips" class="flex items-center gap-1.5 flex-wrap"></div>
-
-                <!-- 추천 곡 리스트 -->
-                <div id="recs-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
-            </div>
-
-            <!-- 2-1.5. 신규: 최애 아티스트 신곡 레이더 패널 -->
-            <div id="discover-panel-radar" class="hidden bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
-                <div>
-                    <h3 class="text-base sm:text-lg font-extrabold text-white">📡 내 최애 아티스트 신곡 레이더</h3>
-                    <p id="radar-desc" class="text-xs text-slate-400 mt-0.5">자주 듣는 아티스트들의 최신 발매곡을 발매일 순으로 모아 보여줍니다.</p>
-                </div>
-                <div id="radar-seed-chips" class="flex items-center gap-1.5 flex-wrap"></div>
-                <div id="radar-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
-            </div>
-
-            <!-- 2-2. 한국 TOP 100 패널 -->
-            <div id="discover-panel-kr" class="hidden bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <!-- 신곡 레이더 -->
+                <div id="discover-panel-radar" class="hidden bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
                     <div>
-                        <h3 class="text-base sm:text-lg font-extrabold text-white">🇰🇷 대한민국 인기 차트 TOP 100</h3>
-                        <p class="text-xs text-slate-400 mt-0.5">Apple Music / iTunes 공식 실시간 한국 차트 · 탭하면 모르페(YT Music)에서 바로 열립니다</p>
+                        <h3 class="text-base sm:text-lg font-extrabold text-white">📡 내 최애 아티스트 신곡 레이더</h3>
+                        <p id="radar-desc" class="text-xs text-slate-400 mt-0.5">자주 듣는 아티스트들의 최신 발매곡을 발매일 순으로 모아 보여줍니다.</p>
+                    </div>
+                    <div id="radar-seed-chips" class="flex items-center gap-1.5 flex-wrap"></div>
+                    <div id="radar-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                </div>
+            </div>
+
+            <!-- 2-B. 실시간 한·미·일 TOP 100 통합 패널 (국가 드롭다운 + 필터) -->
+            <div id="discover-group-live_chart" class="hidden bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5 flex-wrap">
+                        <select id="live-chart-country-select" class="bg-lb-bg border border-lb-border focus:border-lb-purple rounded-xl px-3.5 py-2 text-xs sm:text-sm font-extrabold text-white outline-none">
+                            <option value="kr">🇰🇷 한국 TOP 100</option>
+                            <option value="us">🇺🇸 미국 TOP 100</option>
+                            <option value="jp">🇯🇵 일본 TOP 100</option>
+                        </select>
+                        <span class="text-[11px] text-slate-400">Apple Music / iTunes 실시간</span>
                     </div>
                     <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
                         <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-lb-bg border border-lb-border text-[11px] font-bold text-slate-300 cursor-pointer shrink-0 select-none">
-                            <input id="chart-unheard-kr" type="checkbox" class="w-3.5 h-3.5 accent-lb-purple rounded">
+                            <input id="live-chart-unheard" type="checkbox" class="w-3.5 h-3.5 accent-lb-purple rounded">
                             <span>안 들어본 곡만</span>
                         </label>
-                        <input id="chart-search-kr" type="text" placeholder="차트 내 곡/가수 검색..."
+                        <input id="live-chart-search" type="text" placeholder="차트 내 곡/가수 검색..."
                             class="w-full sm:w-48 bg-lb-bg border border-lb-border focus:border-lb-purple rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 outline-none">
                     </div>
                 </div>
-                <div id="chart-list-kr" class="divide-y divide-lb-border/60"></div>
+                <div id="discover-panel-kr"><div id="chart-list-kr" class="divide-y divide-lb-border/60"></div></div>
+                <div id="discover-panel-us" class="hidden"><div id="chart-list-us" class="divide-y divide-lb-border/60"></div></div>
+                <div id="discover-panel-jp" class="hidden"><div id="chart-list-jp" class="divide-y divide-lb-border/60"></div></div>
             </div>
 
-            <!-- 2-3. 미국 TOP 100 패널 -->
-            <div id="discover-panel-us" class="hidden bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <!-- 2-C. 차트 아카이브 (드롭다운 + 연/월 트리 아코디언) -->
+            <div id="discover-group-archive" class="hidden bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
-                        <h3 class="text-base sm:text-lg font-extrabold text-white">🇺🇸 미국 인기 차트 TOP 100</h3>
-                        <p class="text-xs text-slate-400 mt-0.5">Apple Music / iTunes 공식 실시간 미국 차트 · 탭하면 모르페(YT Music)에서 바로 열립니다</p>
+                        <h3 class="text-base sm:text-lg font-extrabold text-white">📈 한·미·일 차트 아카이브</h3>
+                        <p id="archive-meta-desc" class="text-xs text-slate-400 mt-0.5">매일 누적되는 국가별 통합 TOP 100 기록을 기간·연월별로 확인합니다</p>
                     </div>
-                    <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-                        <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-lb-bg border border-lb-border text-[11px] font-bold text-slate-300 cursor-pointer shrink-0 select-none">
-                            <input id="chart-unheard-us" type="checkbox" class="w-3.5 h-3.5 accent-lb-purple rounded">
-                            <span>안 들어본 곡만</span>
-                        </label>
-                        <input id="chart-search-us" type="text" placeholder="차트 내 곡/가수 검색..."
-                            class="w-full sm:w-48 bg-lb-bg border border-lb-border focus:border-lb-purple rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 outline-none">
-                    </div>
+                    <span id="archive-days-badge" class="self-start sm:self-auto px-3 py-1 rounded-full bg-lb-purple/15 border border-lb-purple/30 text-[11px] font-bold text-lb-lavender">불러오는 중...</span>
                 </div>
-                <div id="chart-list-us" class="divide-y divide-lb-border/60"></div>
+
+                <!-- 상단 2분할 드롭다운 (국가 × 보기 모드) -->
+                <div class="grid grid-cols-2 gap-2">
+                    <select id="archive-country-select" class="w-full bg-lb-bg border border-lb-border focus:border-lb-purple rounded-xl px-3 py-2.5 text-xs font-bold text-white outline-none">
+                        <option value="kr">🇰🇷 한국 TOP 100</option>
+                        <option value="us">🇺🇸 미국 TOP 100</option>
+                        <option value="jp">🇯🇵 일본 TOP 100</option>
+                    </select>
+                    <select id="archive-mode-select" class="w-full bg-lb-bg border border-lb-border focus:border-lb-purple rounded-xl px-3 py-2.5 text-xs font-bold text-white outline-none">
+                        <option value="daily">🔥 일일 변동 (+ / -)</option>
+                        <option value="rolling">📊 최근 기간별</option>
+                        <option value="tree">📅 연도·월별 트리</option>
+                    </select>
+                </div>
+
+                <!-- 최근 기간별 4분할 바 (rolling 모드일 때 표시) -->
+                <div id="archive-rolling-bar" class="hidden grid grid-cols-4 gap-1.5 bg-lb-bg p-1 rounded-2xl border border-lb-border">
+                    <button data-rp="7d" class="archive-rp-btn py-1.5 rounded-xl text-xs font-bold bg-white text-lb-bg transition">7일</button>
+                    <button data-rp="30d" class="archive-rp-btn py-1.5 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition">30일</button>
+                    <button data-rp="90d" class="archive-rp-btn py-1.5 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition">90일</button>
+                    <button data-rp="365d" class="archive-rp-btn py-1.5 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition">1년</button>
+                </div>
+
+                <!-- 연도 → 월별 아코디언 트리 (tree 모드일 때 표시) -->
+                <div id="archive-tree-bar" class="hidden space-y-2"></div>
+
+                <!-- 결과 영역 -->
+                <div id="archive-content" class="space-y-4"></div>
             </div>
 
-            <!-- 2-4. 일본 TOP 100 패널 -->
-            <div id="discover-panel-jp" class="hidden bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
-                        <h3 class="text-base sm:text-lg font-extrabold text-white">🇯🇵 일본 인기 차트 TOP 100</h3>
-                        <p class="text-xs text-slate-400 mt-0.5">Apple Music / iTunes 공식 실시간 일본 차트 · 탭하면 모르페(YT Music)에서 바로 열립니다</p>
-                    </div>
-                    <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-                        <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-lb-bg border border-lb-border text-[11px] font-bold text-slate-300 cursor-pointer shrink-0 select-none">
-                            <input id="chart-unheard-jp" type="checkbox" class="w-3.5 h-3.5 accent-lb-purple rounded">
-                            <span>안 들어본 곡만</span>
-                        </label>
-                        <input id="chart-search-jp" type="text" placeholder="차트 내 곡/가수 검색..."
-                            class="w-full sm:w-48 bg-lb-bg border border-lb-border focus:border-lb-purple rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 outline-none">
-                    </div>
-                </div>
-                <div id="chart-list-jp" class="divide-y divide-lb-border/60"></div>
-            </div>
-
-            <!-- 2-5. 신규: 나중에 들을 곡 찜 목록 패널 -->
-            <div id="discover-panel-bookmarks" class="hidden bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
+            <!-- 2-D. 나중에 들을 곡 찜 목록 패널 -->
+            <div id="discover-group-bookmarks" class="hidden bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
                 <div class="flex items-center justify-between gap-2">
                     <div>
                         <h3 class="text-base sm:text-lg font-extrabold text-white">⭐ 나중에 들을 곡 (찜 목록)</h3>
@@ -547,43 +553,6 @@
                     </button>
                 </div>
                 <div id="bookmarks-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
-            </div>
-
-            <!-- 2-6. 차트 아카이브 (일일 변동 · 주간 · 월간 · 분기 · 연간) -->
-            <div id="discover-panel-archive" class="hidden bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div>
-                        <h3 class="text-base sm:text-lg font-extrabold text-white">📈 한·미·일 차트 아카이브</h3>
-                        <p id="archive-meta-desc" class="text-xs text-slate-400 mt-0.5">매일 누적되는 국가별 통합 TOP 100 기록을 기간별로 확인합니다</p>
-                    </div>
-                    <span id="archive-days-badge" class="self-start sm:self-auto px-3 py-1 rounded-full bg-lb-purple/15 border border-lb-purple/30 text-[11px] font-bold text-lb-lavender">불러오는 중...</span>
-                </div>
-
-                <!-- 국가 선택 -->
-                <div class="flex items-center gap-1.5 flex-wrap">
-                    <button data-ac="kr" class="archive-country-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-lb-purple text-white transition">🇰🇷 한국</button>
-                    <button data-ac="us" class="archive-country-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-lb-bg border border-lb-border text-slate-300 hover:bg-lb-elevated transition">🇺🇸 미국</button>
-                    <button data-ac="jp" class="archive-country-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-lb-bg border border-lb-border text-slate-300 hover:bg-lb-elevated transition">🇯🇵 일본</button>
-                </div>
-
-                <!-- 기간 선택 (일일 / 주간 / 월간 / 분기 / 연간 / 연·월별) -->
-                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-                    <button data-ap="daily" class="archive-period-btn px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 bg-white text-lb-bg transition">일일 변동</button>
-                    <button data-ap="7d" class="archive-period-btn px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 bg-lb-bg border border-lb-border text-slate-300 hover:bg-lb-elevated transition">주간 (7일)</button>
-                    <button data-ap="30d" class="archive-period-btn px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 bg-lb-bg border border-lb-border text-slate-300 hover:bg-lb-elevated transition">월간 (30일)</button>
-                    <button data-ap="90d" class="archive-period-btn px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 bg-lb-bg border border-lb-border text-slate-300 hover:bg-lb-elevated transition">분기 (90일)</button>
-                    <button data-ap="365d" class="archive-period-btn px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 bg-lb-bg border border-lb-border text-slate-300 hover:bg-lb-elevated transition">연간 (1년)</button>
-                    <button data-ap="calendar" class="archive-period-btn px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 bg-lb-bg border border-lb-border text-slate-300 hover:bg-lb-elevated transition">📅 연도/월별</button>
-                </div>
-
-                <!-- 연도 / 월 선택 드롭다운 (연도/월별 탭 선택 시 표시) -->
-                <div id="archive-calendar-bar" class="hidden flex items-center gap-2 flex-wrap">
-                    <select id="archive-year-select" class="bg-lb-bg border border-lb-border focus:border-lb-purple rounded-xl px-3 py-2 text-xs font-bold text-white outline-none"></select>
-                    <select id="archive-month-select" class="bg-lb-bg border border-lb-border focus:border-lb-purple rounded-xl px-3 py-2 text-xs font-bold text-white outline-none"></select>
-                </div>
-
-                <!-- 결과 영역 -->
-                <div id="archive-content" class="space-y-4"></div>
             </div>
 
         </section>
@@ -1937,9 +1906,15 @@
             data: null,
             loading: false,
             country: 'kr',
-            period: 'daily',
+            mode: 'daily',       // 'daily' | 'rolling' | 'tree'
+            rollingPeriod: '7d', // '7d' | '30d' | '90d' | '365d'
+            expandedYear: '',
             selectedYear: '',
             selectedMonth: 'ALL',
+        };
+
+        const liveChartState = {
+            country: 'kr',
         };
 
         function getYouTubeMusicWatchURL(videoId, artist, track) {
@@ -1976,10 +1951,89 @@
             }
         }
 
+        function renderArchiveTree(data) {
+            const treeEl = document.getElementById('archive-tree-bar');
+            const years = data.availableYears || [];
+            const months = data.availableMonths || [];
+
+            if (years.length === 0) {
+                treeEl.innerHTML = `<div class="text-xs text-slate-500 text-center py-3">기록된 연도가 없습니다.</div>`;
+                return;
+            }
+
+            if (!archiveState.selectedYear || !years.includes(archiveState.selectedYear)) {
+                archiveState.selectedYear = years[0];
+            }
+            if (!archiveState.expandedYear || !years.includes(archiveState.expandedYear)) {
+                archiveState.expandedYear = archiveState.selectedYear;
+            }
+
+            treeEl.innerHTML = years.map(y => {
+                const isExpanded = archiveState.expandedYear === y;
+                const isYearSelected = archiveState.selectedYear === y && archiveState.selectedMonth === 'ALL';
+                const monthsForYear = months.filter(ym => ym.startsWith(`${y}-`));
+
+                return `
+                    <div class="rounded-2xl bg-lb-bg border border-lb-border overflow-hidden">
+                        <div class="flex items-center justify-between px-3.5 py-2.5 gap-2">
+                            <button type="button" data-tree-toggle="${y}" class="tree-toggle-btn flex items-center gap-2 text-xs font-extrabold text-white flex-1 text-left">
+                                <span class="text-[10px] text-slate-400">${isExpanded ? '▼' : '▶'}</span>
+                                <span>📂 ${y}년</span>
+                                <span class="text-[10px] font-semibold text-slate-500">(${monthsForYear.length}개월)</span>
+                            </button>
+                            <button type="button" data-tree-year="${y}" class="tree-year-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${isYearSelected ? 'bg-lb-purple text-white' : 'bg-lb-elevated text-slate-300 hover:text-white'}">
+                                연간 전체
+                            </button>
+                        </div>
+                        ${isExpanded ? `
+                            <div class="px-3.5 pb-3 pt-1 border-t border-lb-border/60 flex items-center gap-1.5 flex-wrap">
+                                ${monthsForYear.map(ym => {
+                                    const mNum = parseInt(ym.split('-')[1], 10);
+                                    const active = archiveState.selectedYear === y && archiveState.selectedMonth === ym;
+                                    return `<button type="button" data-tree-month="${ym}" class="tree-month-btn px-3 py-1.5 rounded-xl text-xs font-bold transition ${active ? 'bg-white text-lb-bg shadow' : 'bg-lb-card border border-lb-border text-slate-300 hover:bg-lb-elevated'}">└ ${mNum}월</button>`;
+                                }).join('')}
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+
+            treeEl.querySelectorAll('.tree-toggle-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const y = btn.dataset.treeToggle;
+                    archiveState.expandedYear = archiveState.expandedYear === y ? '' : y;
+                    renderArchiveTree(data);
+                });
+            });
+            treeEl.querySelectorAll('.tree-year-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const y = btn.dataset.treeYear;
+                    archiveState.selectedYear = y;
+                    archiveState.expandedYear = y;
+                    archiveState.selectedMonth = 'ALL';
+                    renderChartArchive();
+                });
+            });
+            treeEl.querySelectorAll('.tree-month-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const ym = btn.dataset.treeMonth;
+                    archiveState.selectedYear = ym.split('-')[0];
+                    archiveState.expandedYear = archiveState.selectedYear;
+                    archiveState.selectedMonth = ym;
+                    renderChartArchive();
+                });
+            });
+        }
+
         function renderChartArchive() {
             const contentEl = document.getElementById('archive-content');
             const descEl = document.getElementById('archive-meta-desc');
             const badgeEl = document.getElementById('archive-days-badge');
+            const rollingBar = document.getElementById('archive-rolling-bar');
+            const treeBar = document.getElementById('archive-tree-bar');
+
+            rollingBar.classList.toggle('hidden', archiveState.mode !== 'rolling');
+            treeBar.classList.toggle('hidden', archiveState.mode !== 'tree');
 
             if (archiveState.loading) {
                 contentEl.innerHTML = `<div class="py-12 text-center text-xs text-slate-400">📈 차트 아카이브 데이터를 불러오는 중입니다...</div>`;
@@ -2001,10 +2055,9 @@
                 return;
             }
 
-            if (archiveState.period === 'daily') {
-                document.getElementById('archive-calendar-bar').classList.add('hidden');
+            if (archiveState.mode === 'daily') {
                 if (!data.prevDate) {
-                    contentEl.innerHTML = `<div class="py-10 text-center text-xs text-slate-400 rounded-2xl bg-lb-bg border border-lb-border">🌱 오늘이 첫 기록일입니다! 내일 갱신부터 신규 진입(+)과 이탈(-) 곡이 표시됩니다.<br><span class="text-slate-500">위에서 주간/월간 탭을 누르면 오늘 누적된 랭킹을 바로 볼 수 있어요.</span></div>`;
+                    contentEl.innerHTML = `<div class="py-10 text-center text-xs text-slate-400 rounded-2xl bg-lb-bg border border-lb-border">🌱 오늘이 첫 기록일입니다! 내일 갱신부터 신규 진입(+)과 이탈(-) 곡이 표시됩니다.<br><span class="text-slate-500">위 드롭다운에서 '최근 기간별'이나 '연도·월별 트리'를 선택하면 오늘 누적된 랭킹을 바로 볼 수 있어요.</span></div>`;
                     return;
                 }
                 const entered = (cData.daily && cData.daily.entered) || [];
@@ -2059,33 +2112,11 @@
                 return;
             }
 
-            const calBar = document.getElementById('archive-calendar-bar');
             let pData = { daysCount: 0, tracks: [] };
             let headerLabel = '';
 
-            if (archiveState.period === 'calendar') {
-                calBar.classList.remove('hidden');
-                const years = data.availableYears || [];
-                const months = data.availableMonths || [];
-                if (!archiveState.selectedYear || !years.includes(archiveState.selectedYear)) {
-                    archiveState.selectedYear = years[0] || '';
-                }
-
-                const yearSelect = document.getElementById('archive-year-select');
-                yearSelect.innerHTML = years.map(y => `<option value="${y}" ${y === archiveState.selectedYear ? 'selected' : ''}>${y}년</option>`).join('');
-
-                const monthsForYear = months.filter(ym => ym.startsWith(`${archiveState.selectedYear}-`));
-                if (archiveState.selectedMonth !== 'ALL' && !monthsForYear.includes(archiveState.selectedMonth)) {
-                    archiveState.selectedMonth = 'ALL';
-                }
-
-                const monthSelect = document.getElementById('archive-month-select');
-                monthSelect.innerHTML = `<option value="ALL" ${archiveState.selectedMonth === 'ALL' ? 'selected' : ''}>전체 (연간)</option>`
-                    + monthsForYear.map(ym => {
-                        const mNum = parseInt(ym.split('-')[1], 10);
-                        return `<option value="${ym}" ${ym === archiveState.selectedMonth ? 'selected' : ''}>${mNum}월</option>`;
-                    }).join('');
-
+            if (archiveState.mode === 'tree') {
+                renderArchiveTree(data);
                 if (archiveState.selectedMonth === 'ALL') {
                     pData = (cData.byYear && cData.byYear[archiveState.selectedYear]) || { daysCount: 0, tracks: [] };
                     headerLabel = `<strong class="text-white">${archiveState.selectedYear}년 전체</strong> (${pData.daysCount}일 누적) TOP ${pData.tracks.length}`;
@@ -2095,8 +2126,7 @@
                     headerLabel = `<strong class="text-white">${archiveState.selectedYear}년 ${mNum}월</strong> (${pData.daysCount}일 누적) TOP ${pData.tracks.length}`;
                 }
             } else {
-                calBar.classList.add('hidden');
-                pData = (cData.periods && cData.periods[archiveState.period]) || { daysCount: 0, tracks: [] };
+                pData = (cData.periods && cData.periods[archiveState.rollingPeriod]) || { daysCount: 0, tracks: [] };
                 headerLabel = `최근 <strong class="text-white">${pData.daysCount}일</strong> 누적 순위 점수 합산 TOP ${pData.tracks.length}`;
             }
 
@@ -2134,23 +2164,50 @@
             `;
         }
 
+        function switchDiscoverGroup(group) {
+            ['recs_group', 'live_chart', 'archive', 'bookmarks'].forEach(g => {
+                document.getElementById(`discover-group-${g}`).classList.toggle('hidden', g !== group);
+            });
+            document.querySelectorAll('.discover-group-btn').forEach(btn => {
+                const active = btn.dataset.group === group;
+                btn.className = active
+                    ? 'discover-group-btn py-2.5 px-2 rounded-2xl text-[11px] sm:text-xs font-bold transition text-center bg-white text-lb-bg shadow truncate'
+                    : 'discover-group-btn py-2.5 px-2 rounded-2xl text-[11px] sm:text-xs font-bold transition text-center bg-lb-card border border-lb-border text-slate-300 hover:bg-lb-elevated truncate';
+            });
+        }
+
         function switchDiscoverSub(sub) {
             state.discoverSub = sub;
-            ['recs', 'radar', 'kr', 'us', 'jp', 'bookmarks', 'archive'].forEach(s => {
-                document.getElementById(`discover-panel-${s}`).classList.toggle('hidden', s !== sub);
-            });
-            document.querySelectorAll('.discover-sub-btn').forEach(btn => {
-                const active = btn.dataset.sub === sub;
-                btn.className = active
-                    ? 'discover-sub-btn px-4 py-2 rounded-2xl text-xs font-bold transition shrink-0 bg-white text-lb-bg shadow'
-                    : 'discover-sub-btn px-4 py-2 rounded-2xl text-xs font-bold transition shrink-0 bg-lb-card border border-lb-border text-slate-300 hover:bg-lb-elevated';
-            });
 
-            if (sub === 'recs') loadRecommendations(false);
-            else if (sub === 'radar') loadRadar(false);
-            else if (sub === 'bookmarks') renderBookmarks();
-            else if (sub === 'archive') loadChartArchive(false);
-            else loadTopChart(sub, false);
+            if (sub === 'recs' || sub === 'radar') {
+                switchDiscoverGroup('recs_group');
+                document.getElementById('discover-panel-recs').classList.toggle('hidden', sub !== 'recs');
+                document.getElementById('discover-panel-radar').classList.toggle('hidden', sub !== 'radar');
+                document.querySelectorAll('.recs-toggle-btn').forEach(btn => {
+                    const active = btn.dataset.sub === sub;
+                    btn.className = active
+                        ? 'recs-toggle-btn py-2 rounded-xl text-xs font-bold bg-lb-purple text-white transition'
+                        : 'recs-toggle-btn py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition';
+                });
+                if (sub === 'recs') loadRecommendations(false);
+                else loadRadar(false);
+            } else if (sub === 'kr' || sub === 'us' || sub === 'jp') {
+                switchDiscoverGroup('live_chart');
+                liveChartState.country = sub;
+                document.getElementById('live-chart-country-select').value = sub;
+                document.getElementById('live-chart-search').value = state.discoverData.chartSearch[sub] || '';
+                document.getElementById('live-chart-unheard').checked = Boolean(state.discoverData.chartUnheardOnly[sub]);
+                ['kr', 'us', 'jp'].forEach(c => {
+                    document.getElementById(`discover-panel-${c}`).classList.toggle('hidden', c !== sub);
+                });
+                loadTopChart(sub, false);
+            } else if (sub === 'archive') {
+                switchDiscoverGroup('archive');
+                loadChartArchive(false);
+            } else if (sub === 'bookmarks') {
+                switchDiscoverGroup('bookmarks');
+                renderBookmarks();
+            }
         }
 
         async function runFriendCompatibility(friendName) {
@@ -3488,9 +3545,38 @@
                 btn.addEventListener('click', () => switchTab(btn.dataset.tab));
             });
 
-            document.querySelectorAll('.discover-sub-btn').forEach(btn => {
+            // 발견 4분할 그룹 탭
+            document.querySelectorAll('.discover-group-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const g = btn.dataset.group;
+                    if (g === 'recs_group') switchDiscoverSub(state.discoverSub === 'radar' ? 'radar' : 'recs');
+                    else if (g === 'live_chart') switchDiscoverSub(liveChartState.country || 'kr');
+                    else if (g === 'archive') switchDiscoverSub('archive');
+                    else if (g === 'bookmarks') switchDiscoverSub('bookmarks');
+                });
+            });
+
+            // 추천 / 신곡 레이더 토글
+            document.querySelectorAll('.recs-toggle-btn').forEach(btn => {
                 btn.addEventListener('click', () => switchDiscoverSub(btn.dataset.sub));
             });
+
+            // 실시간 차트 국가 드롭다운 + 검색/필터
+            document.getElementById('live-chart-country-select').addEventListener('change', (e) => {
+                switchDiscoverSub(e.target.value);
+            });
+            document.getElementById('live-chart-search').addEventListener('input', (e) => {
+                const c = liveChartState.country;
+                state.discoverData.chartSearch[c] = e.target.value;
+                renderTopChart(c);
+            });
+            document.getElementById('live-chart-unheard').addEventListener('change', (e) => {
+                const c = liveChartState.country;
+                state.discoverData.chartUnheardOnly[c] = e.target.checked;
+                renderTopChart(c);
+            });
+
+            // 발견 새로고침
             document.getElementById('btn-refresh-discover').addEventListener('click', () => {
                 if (state.discoverSub === 'recs') loadRecommendations(true);
                 else if (state.discoverSub === 'radar') loadRadar(true);
@@ -3499,49 +3585,25 @@
                 else loadTopChart(state.discoverSub, true);
             });
 
-            // 아카이브 국가/기간 버튼 이벤트
-            document.querySelectorAll('.archive-country-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    archiveState.country = btn.dataset.ac;
-                    document.querySelectorAll('.archive-country-btn').forEach(b => {
-                        const active = b.dataset.ac === archiveState.country;
-                        b.className = active
-                            ? 'archive-country-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-lb-purple text-white transition'
-                            : 'archive-country-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-lb-bg border border-lb-border text-slate-300 hover:bg-lb-elevated transition';
-                    });
-                    renderChartArchive();
-                });
-            });
-            document.querySelectorAll('.archive-period-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    archiveState.period = btn.dataset.ap;
-                    document.querySelectorAll('.archive-period-btn').forEach(b => {
-                        const active = b.dataset.ap === archiveState.period;
-                        b.className = active
-                            ? 'archive-period-btn px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 bg-white text-lb-bg transition'
-                            : 'archive-period-btn px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 bg-lb-bg border border-lb-border text-slate-300 hover:bg-lb-elevated transition';
-                    });
-                    renderChartArchive();
-                });
-            });
-            document.getElementById('archive-year-select').addEventListener('change', (e) => {
-                archiveState.selectedYear = e.target.value;
-                archiveState.selectedMonth = 'ALL';
+            // 아카이브 국가/모드 드롭다운 + 최근 기간 4분할
+            document.getElementById('archive-country-select').addEventListener('change', (e) => {
+                archiveState.country = e.target.value;
                 renderChartArchive();
             });
-            document.getElementById('archive-month-select').addEventListener('change', (e) => {
-                archiveState.selectedMonth = e.target.value;
+            document.getElementById('archive-mode-select').addEventListener('change', (e) => {
+                archiveState.mode = e.target.value;
                 renderChartArchive();
             });
-
-            ['kr', 'us', 'jp'].forEach(c => {
-                document.getElementById(`chart-search-${c}`).addEventListener('input', (e) => {
-                    state.discoverData.chartSearch[c] = e.target.value;
-                    renderTopChart(c);
-                });
-                document.getElementById(`chart-unheard-${c}`).addEventListener('change', (e) => {
-                    state.discoverData.chartUnheardOnly[c] = e.target.checked;
-                    renderTopChart(c);
+            document.querySelectorAll('.archive-rp-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    archiveState.rollingPeriod = btn.dataset.rp;
+                    document.querySelectorAll('.archive-rp-btn').forEach(b => {
+                        const active = b.dataset.rp === archiveState.rollingPeriod;
+                        b.className = active
+                            ? 'archive-rp-btn py-1.5 rounded-xl text-xs font-bold bg-white text-lb-bg transition'
+                            : 'archive-rp-btn py-1.5 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition';
+                    });
+                    renderChartArchive();
                 });
             });
 
