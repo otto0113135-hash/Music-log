@@ -3,6 +3,7 @@ import json
 import math
 import os
 import re
+import time
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 import requests
@@ -16,6 +17,8 @@ MELON_YEARLY_FILE = "melon-yearly.json"
 CHART_STATS_FILE = "chart-stats.json"
 HISTORY_DIR = "history"
 OUT_FILE = "insights.json"
+
+MAX_ITUNES_LOOKUPS_PER_RUN = 40
 
 
 def load_json(path, default):
@@ -52,32 +55,75 @@ def get_target_users():
 
 
 def extract_listen_record(item):
+    # 1) 리스트/튜플 축약 포맷: [ts, artist, track, ...]
+    if isinstance(item, (list, tuple)) and len(item) >= 3:
+        try:
+            ts = int(item[0])
+        except Exception:
+            ts = 0
+        artist = str(item[1] or "").strip()
+        track = str(item[2] or "").strip()
+        album = str(item[3] or "").strip() if len(item) >= 4 else ""
+        if ts > 0 and artist and track:
+            return {"ts": ts, "artist": artist, "track": track, "album": album}
+        return None
+
     if not isinstance(item, dict):
         return None
-    ts = item.get("listened_at") or item.get("ts") or item.get("timestamp") or 0
+
+    # 2) 타임스탬프 추출 (다양한 키 이름 지원)
+    ts_raw = (
+        item.get("listened_at")
+        or item.get("ts")
+        or item.get("timestamp")
+        or item.get("time")
+        or (item.get("t") if isinstance(item.get("t"), (int, float)) else 0)
+        or 0
+    )
     try:
-        ts = int(ts)
+        ts = int(ts_raw)
     except Exception:
         ts = 0
     if ts <= 0:
         return None
 
+    # 3) 아티스트 / 곡명 추출 (표준 ListenBrainz 구조 + 축약 키 구조 모두 지원)
     meta = item.get("track_metadata")
     if isinstance(meta, dict):
-        artist = (meta.get("artist_name") or "").strip()
-        track = (meta.get("track_name") or "").strip()
-        album = (meta.get("release_name") or "").strip()
+        artist = (meta.get("artist_name") or meta.get("artist") or "").strip()
+        track = (meta.get("track_name") or meta.get("track") or "").strip()
+        album = (meta.get("release_name") or meta.get("album") or "").strip()
     else:
-        artist = (item.get("artist") or item.get("artist_name") or "").strip()
-        track = (item.get("track") or item.get("track_name") or "").strip()
-        album = (item.get("album") or item.get("release_name") or "").strip()
+        artist = str(
+            item.get("artist")
+            or item.get("artist_name")
+            or item.get("a")
+            or ""
+        ).strip()
+        track_val = (
+            item.get("track")
+            or item.get("track_name")
+            or item.get("title")
+            or item.get("tr")
+            or item.get("n")
+            or item.get("s")
+            or (item.get("t") if isinstance(item.get("t"), str) else "")
+            or ""
+        )
+        track = str(track_val).strip()
+        album = str(
+            item.get("album")
+            or item.get("release_name")
+            or item.get("al")
+            or ""
+        ).strip()
 
     if not artist or not track:
         return None
     return {"ts": ts, "artist": artist, "track": track, "album": album}
 
 
-def fetch_listenbrainz_fallback(username, max_listens=1000):
+def fetch_listenbrainz_fallback(username, max_listens=1500):
     all_items = []
     max_ts = None
     while len(all_items) < max_listens:
@@ -107,26 +153,10 @@ def fetch_listenbrainz_fallback(username, max_listens=1000):
     return all_items
 
 
-def load_user_listens(username, raw_cache):
-    raw_list = None
-    if isinstance(raw_cache, dict):
-        # 여러 캐시 구조 지원
-        users_node = raw_cache.get("users") if isinstance(raw_cache.get("users"), dict) else raw_cache
-        for k, v in users_node.items():
-            if str(k).lower() == username.lower():
-                if isinstance(v, list):
-                    raw_list = v
-                elif isinstance(v, dict) and isinstance(v.get("listens"), list):
-                    raw_list = v["listens"]
-                break
-
-    if not raw_list:
-        print(f"  - [{username}] 캐시 없음 -> ListenBrainz API에서 최근 기록 조회")
-        raw_list = fetch_listenbrainz_fallback(username, max_listens=1000)
-
+def parse_records(raw_list):
     records = []
     seen = set()
-    for it in raw_list:
+    for it in (raw_list or []):
         rec = extract_listen_record(it)
         if not rec:
             continue
@@ -135,8 +165,28 @@ def load_user_listens(username, raw_cache):
             continue
         seen.add(dedup)
         records.append(rec)
-
     records.sort(key=lambda x: x["ts"])
+    return records
+
+
+def load_user_listens(username, raw_cache):
+    raw_list = None
+    if isinstance(raw_cache, dict):
+        users_node = raw_cache.get("users") if isinstance(raw_cache.get("users"), dict) else raw_cache
+        for k, v in users_node.items():
+            if str(k).lower() == username.lower():
+                if isinstance(v, list):
+                    raw_list = v
+                elif isinstance(v, dict):
+                    raw_list = v.get("listens") or v.get("items") or v.get("records")
+                break
+
+    records = parse_records(raw_list)
+    if not records:
+        print(f"  - [{username}] 캐시 파싱 결과 0곡 -> ListenBrainz API에서 직접 조회")
+        api_raw = fetch_listenbrainz_fallback(username, max_listens=1500)
+        records = parse_records(api_raw)
+
     return records
 
 
@@ -161,7 +211,7 @@ def build_year_lookup(melon_data, meta_cache):
                 track_year[key] = y
             artist_years[na].append(y)
 
-    # 2) recap-meta-cache.json 에 발매일/연도 정보가 있으면 보강
+    # 2) recap-meta-cache.json 발매일/연도 반영
     if isinstance(meta_cache, dict):
         for k, v in meta_cache.items():
             if not isinstance(v, dict):
@@ -186,6 +236,75 @@ def build_year_lookup(melon_data, meta_cache):
         artist_median[na] = ys_sorted[len(ys_sorted) // 2]
 
     return track_year, artist_median
+
+
+def enrich_years_with_itunes(records, track_year, meta_cache):
+    """멜론/캐시에 없는 곡의 발매 연도를 iTunes API로 조회해 recap-meta-cache.json에 누적 저장합니다."""
+    if not isinstance(meta_cache, dict):
+        return False
+
+    # 많이 들은 곡 우선으로 미매칭 곡 추출
+    pair_counts = Counter((rec["artist"], rec["track"]) for rec in records)
+    missing = []
+    seen_norm = set()
+
+    for (artist, track), _ in pair_counts.most_common():
+        na, nt = norm_text(artist), norm_text(track)
+        if not na or not nt:
+            continue
+        nkey = f"{na}|||{nt}"
+        if nkey in track_year or nkey in seen_norm:
+            continue
+        raw_key = f"{artist.lower().strip()}|||{track.lower().strip()}"
+        cached_entry = meta_cache.get(raw_key)
+        if isinstance(cached_entry, dict) and cached_entry.get("yearChecked"):
+            continue
+        seen_norm.add(nkey)
+        missing.append((artist, track, nkey, raw_key))
+        if len(missing) >= MAX_ITUNES_LOOKUPS_PER_RUN:
+            break
+
+    if not missing:
+        return False
+
+    print(f"  - iTunes 발매 연도 보강 조회 시작: {len(missing)}곡")
+    updated = False
+    for artist, track, nkey, raw_key in missing:
+        clean_a = re.sub(r"\(.*?\)|\[.*?\]", "", artist).strip() or artist
+        clean_t = re.sub(r"\(.*?\)|\[.*?\]", "", track).strip() or track
+        term = f"{clean_a} {clean_t}".strip()
+        year_found = None
+        rel_str = ""
+        try:
+            r = requests.get(
+                "https://itunes.apple.com/search",
+                params={"term": term, "media": "music", "entity": "song", "limit": 1},
+                timeout=8,
+            )
+            if r.ok:
+                results = r.json().get("results") or []
+                if results:
+                    rel_str = results[0].get("releaseDate") or ""
+                    m = re.search(r"(19\d{2}|20\d{2})", rel_str)
+                    if m:
+                        year_found = int(m.group(1))
+        except Exception:
+            pass
+
+        entry = meta_cache.get(raw_key)
+        if not isinstance(entry, dict):
+            entry = {}
+        entry["yearChecked"] = True
+        if year_found:
+            entry["year"] = year_found
+            if rel_str and not entry.get("releaseDate"):
+                entry["releaseDate"] = rel_str[:10]
+            track_year[nkey] = year_found
+        meta_cache[raw_key] = entry
+        updated = True
+        time.sleep(0.25)
+
+    return updated
 
 
 def compute_music_age(records, track_year, artist_median):
@@ -322,7 +441,6 @@ def compute_artist_journeys(records):
     cutoff_30 = int((now_kst - timedelta(days=30)).timestamp())
     cutoff_60 = int((now_kst - timedelta(days=60)).timestamp())
 
-    # 최근 6개월 키 생성
     recent_months = []
     y, m = now_kst.year, now_kst.month
     for _ in range(6):
@@ -393,7 +511,6 @@ def compute_routines_and_combos(records):
     if not records:
         return {"openers": {"morning": [], "afternoon": [], "night": []}, "combos": []}
 
-    # 시간대별 첫 곡 (날짜+슬롯별 최초 재생곡)
     slot_firsts = {}
     for rec in records:
         dt = datetime.fromtimestamp(rec["ts"], KST)
@@ -419,7 +536,6 @@ def compute_routines_and_combos(records):
             for (a, t), c in slot_counters[slot].most_common(3)
         ]
 
-    # 연쇄 콤보 (A 듣고 10분 내에 바로 B 들은 횟수, A != B)
     combo_counter = Counter()
     for i in range(len(records) - 1):
         r1 = records[i]
@@ -441,7 +557,6 @@ def compute_routines_and_combos(records):
 
 
 def compute_chart_trends(chart_stats):
-    # 1) history/*.json 로드
     all_meta = {}
     all_days = {}
     for path in sorted(glob.glob(os.path.join(HISTORY_DIR, "*.json"))):
@@ -455,7 +570,6 @@ def compute_chart_trends(chart_stats):
     latest_date = dates[-1] if dates else (chart_stats or {}).get("date")
 
     if len(dates) >= 2:
-        # 7일 전과 가장 가까운 과거 날짜 선택 (데이터가 7일 미만이면 가장 오래된 날짜)
         latest_dt = datetime.strptime(latest_date, "%Y-%m-%d")
         target_dt = latest_dt - timedelta(days=7)
         past_candidates = [d for d in dates[:-1] if datetime.strptime(d, "%Y-%m-%d") <= target_dt]
@@ -483,7 +597,6 @@ def compute_chart_trends(chart_stats):
             jumps.sort(key=lambda x: (-x["delta"], x["rank"]))
             movers[code] = jumps[:10]
 
-    # 2) 한·미·일 동시 차트인 글로벌 히트곡 (오늘 기준)
     countries_obj = (chart_stats or {}).get("countries") or {}
     vid_entries = defaultdict(lambda: {"countries": {}, "artist": "", "track": "", "videoId": ""})
     chart_track_keys = set()
@@ -551,9 +664,13 @@ def main():
         "users": {},
     }
 
+    meta_updated = False
     for user in users:
         records = load_user_listens(user, raw_cache)
         print(f"  - [{user}] 총 {len(records)}곡 분석 중...")
+        if records:
+            if enrich_years_with_itunes(records, track_year, meta_cache):
+                meta_updated = True
         out["users"][user] = {
             "totalAnalyzed": len(records),
             "musicAge": compute_music_age(records, track_year, artist_median),
@@ -561,6 +678,10 @@ def main():
             "artistJourneys": compute_artist_journeys(records),
             "routines": compute_routines_and_combos(records),
         }
+
+    if meta_updated:
+        save_json(META_CACHE_FILE, meta_cache)
+        print(f"  - {META_CACHE_FILE} 발매 연도 캐시 갱신 완료")
 
     save_json(OUT_FILE, out)
     print(f"=== 완료! {OUT_FILE} 저장됨 (유저 {len(out['users'])}명, 글로벌 히트 {len(chart_trends['globalHits'])}곡) ===")
