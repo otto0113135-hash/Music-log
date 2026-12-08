@@ -762,30 +762,30 @@ def classify_commute_record(rec, shifts_map):
     dt = datetime.fromtimestamp(rec["ts"], KST)
     h = dt.hour
     d_str = dt.strftime("%Y-%m-%d")
-    tomorrow_str = (dt.date() + timedelta(days=1)).strftime("%Y-%m-%d")
+    yesterday_str = (dt.date() - timedelta(days=1)).strftime("%Y-%m-%d")
 
     today_shift = shifts_map.get(d_str)
-    tomorrow_shift = shifts_map.get(tomorrow_str)
+    yesterday_shift = shifts_map.get(yesterday_str)
 
-    # 데이 / 오피스: 04~07시 출근, 14~19시 퇴근
+    # 데이 / 오피스: 당일 04~07시 출근, 당일 14~19시 퇴근
     if today_shift in ("데이", "오피스"):
         if 4 <= h < 7:
             return today_shift, "in", d_str
         if 14 <= h < 19:
             return today_shift, "out", d_str
 
-    # 스윙: 12~14시 출근, 22~24시 퇴근
+    # 스윙: 당일 12~14시 출근, 당일 22~24시 퇴근
     if today_shift == "스윙":
         if 12 <= h < 14:
             return "스윙", "in", d_str
         if 22 <= h < 24:
             return "스윙", "out", d_str
 
-    # GY: 전날 20~22시 출근 (caffeine_bot의 GY 01:00 기준), 당일 06~08시 퇴근
-    if tomorrow_shift == "GY" and 20 <= h < 22:
-        return "GY", "in", tomorrow_str
-    if today_shift == "GY" and 6 <= h < 8:
-        return "GY", "out", d_str
+    # GY: 당일 20~22시 출근, 다음날 06~08시 퇴근 (근무 기준일은 출근 당일)
+    if today_shift == "GY" and 20 <= h < 22:
+        return "GY", "in", d_str
+    if yesterday_shift == "GY" and 6 <= h < 8:
+        return "GY", "out", yesterday_str
 
     return None, None, None
 
@@ -800,6 +800,12 @@ def update_and_compute_commute_insights(diary, username, records, shifts_map):
     merged = {}
     for item in stored:
         if isinstance(item, dict) and item.get("ts") and item.get("artist") and item.get("track"):
+            # 기존에 잘못 분류된 GY 로그가 있으면 최신 로직으로 재검증
+            if shifts_map and item.get("shift") == "GY":
+                s_name, direction, shift_date = classify_commute_record(item, shifts_map)
+                if not s_name:
+                    continue
+                item = {**item, "shift": s_name, "dir": direction, "date": shift_date}
             key = (int(item["ts"]), item["artist"], item["track"])
             merged[key] = item
 
@@ -914,6 +920,58 @@ def update_and_compute_commute_insights(diary, username, records, shifts_map):
             "out": summarize_bucket(s_out, top_n=3),
         })
 
+    # 오늘/내일 근무 브리핑
+    now_kst = datetime.now(KST)
+    today_str = now_kst.strftime("%Y-%m-%d")
+    tomorrow_str = (now_kst.date() + timedelta(days=1)).strftime("%Y-%m-%d")
+    today_shift = (shifts_map or {}).get(today_str) or "휴무"
+    tomorrow_shift = (shifts_map or {}).get(tomorrow_str) or "휴무"
+    today_meta = SHIFT_COMMUTE_META.get(today_shift, {"icon": "🛋️", "inWindow": "", "outWindow": ""})
+
+    today_rec_in = None
+    today_rec_out = None
+    for s_obj in by_shift:
+        if s_obj["shift"] == today_shift:
+            if s_obj["in"]["topTracks"]:
+                today_rec_in = s_obj["in"]["topTracks"][0]
+            if s_obj["out"]["topTracks"]:
+                today_rec_out = s_obj["out"]["topTracks"][0]
+            break
+
+    # 근무일 vs 휴무일 비교 (캘린더에 등록된 날짜 범위 내의 재생 기록 기준)
+    work_vs_off = None
+    if shifts_map and records:
+        shift_dates = sorted(shifts_map.keys())
+        min_sd, max_sd = shift_dates[0], shift_dates[-1]
+        work_recs, off_recs = [], []
+        work_days, off_days = set(), set()
+        for rec in records:
+            rd = datetime.fromtimestamp(rec["ts"], KST).strftime("%Y-%m-%d")
+            if rd < min_sd or rd > max_sd:
+                continue
+            if rd in shifts_map:
+                work_recs.append(rec)
+                work_days.add(rd)
+            else:
+                off_recs.append(rec)
+                off_days.add(rd)
+
+        if work_recs or off_recs:
+            w_avg = round(len(work_recs) / max(1, len(work_days)), 1) if work_days else 0
+            o_avg = round(len(off_recs) / max(1, len(off_days)), 1) if off_days else 0
+            w_top_a = Counter(r["artist"] for r in work_recs).most_common(1)[0][0] if work_recs else "-"
+            o_top_a = Counter(r["artist"] for r in off_recs).most_common(1)[0][0] if off_recs else "-"
+            work_vs_off = {
+                "workDays": len(work_days),
+                "workTotal": len(work_recs),
+                "workAvg": w_avg,
+                "workTopArtist": w_top_a,
+                "offDays": len(off_days),
+                "offTotal": len(off_recs),
+                "offAvg": o_avg,
+                "offTopArtist": o_top_a,
+            }
+
     return {
         "total": total_c,
         "totalIn": total_in,
@@ -921,6 +979,16 @@ def update_and_compute_commute_insights(diary, username, records, shifts_map):
         "inPct": in_pct,
         "outPct": out_pct,
         "summary": summary,
+        "todayBrief": {
+            "today": today_shift,
+            "todayIcon": today_meta["icon"],
+            "inWindow": today_meta["inWindow"],
+            "outWindow": today_meta["outWindow"],
+            "tomorrow": tomorrow_shift,
+            "recIn": today_rec_in,
+            "recOut": today_rec_out,
+        },
+        "workVsOff": work_vs_off,
         "overall": {
             "in": summarize_bucket(in_logs, top_n=5),
             "out": summarize_bucket(out_logs, top_n=5),

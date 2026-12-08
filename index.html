@@ -7281,12 +7281,51 @@ function switchTab(tabName) {
                         }
                     }
 
+                    const tb = ci.todayBrief || null;
+                    const wvo = ci.workVsOff || null;
+                    const todayBriefHTML = tb ? `
+                        <div class="rounded-xl bg-lb-card border border-lb-border/80 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div class="space-y-0.5 min-w-0">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="px-2 py-0.5 rounded-lg bg-sp-green/15 text-sp-green text-[11px] font-black">${tb.todayIcon || '🏭'} 오늘: ${escapeHTML(tb.today)}</span>
+                                    <span class="text-[10px] font-bold text-slate-400">내일: ${escapeHTML(tb.tomorrow)}</span>
+                                </div>
+                                ${tb.inWindow ? `<p class="text-[10px] text-slate-400">출근 ${escapeHTML(tb.inWindow)} · 퇴근 ${escapeHTML(tb.outWindow)}</p>` : '<p class="text-[10px] text-slate-400">오늘은 쉬는 날! 편하게 음악 즐기세요</p>'}
+                            </div>
+                            <div class="flex items-center gap-1.5 flex-wrap shrink-0">
+                                ${tb.recIn ? `<a href="${escapeHTML(getYouTubeMusicSearchURL(tb.recIn.artist, tb.recIn.track))}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-[10px] font-extrabold text-amber-300 transition">⚡ 출근 1위: ${escapeHTML(tb.recIn.track).slice(0, 14)}</a>` : ''}
+                                ${tb.recOut ? `<a href="${escapeHTML(getYouTubeMusicSearchURL(tb.recOut.artist, tb.recOut.track))}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-[10px] font-extrabold text-sky-300 transition">🏠 퇴근 1위: ${escapeHTML(tb.recOut.track).slice(0, 14)}</a>` : ''}
+                            </div>
+                        </div>
+                    ` : '';
+
+                    const workVsOffHTML = wvo ? `
+                        <div class="grid grid-cols-2 gap-2">
+                            <div class="rounded-xl bg-lb-card/80 border border-lb-border/70 p-2.5 space-y-0.5">
+                                <div class="flex items-center justify-between text-[10px]">
+                                    <span class="font-extrabold text-amber-300">🏭 근무일 (${wvo.workDays}일)</span>
+                                    <span class="font-black text-white">일평균 ${wvo.workAvg}곡</span>
+                                </div>
+                                <p class="text-[10px] text-slate-400 truncate">최애: ${escapeHTML(wvo.workTopArtist)}</p>
+                            </div>
+                            <div class="rounded-xl bg-lb-card/80 border border-lb-border/70 p-2.5 space-y-0.5">
+                                <div class="flex items-center justify-between text-[10px]">
+                                    <span class="font-extrabold text-emerald-300">🛋️ 휴무일 (${wvo.offDays}일)</span>
+                                    <span class="font-black text-white">일평균 ${wvo.offAvg}곡</span>
+                                </div>
+                                <p class="text-[10px] text-slate-400 truncate">최애: ${escapeHTML(wvo.offTopArtist)}</p>
+                            </div>
+                        </div>
+                    ` : '';
+
                     commuteSectionHTML = `
                         <div class="mb-4 rounded-2xl bg-lb-bg/50 border border-lb-border p-3.5 space-y-3">
                             <div class="flex items-center justify-between gap-2 flex-wrap">
                                 <p class="text-xs font-extrabold text-white">🏭 교대근무 출퇴근 뮤직 리포트</p>
                                 <span class="text-[10px] font-bold text-sp-green">영구 누적 ${ci.total || 0}곡</span>
                             </div>
+                            ${todayBriefHTML}
+                            ${workVsOffHTML}
                             <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                                 ${pills.map(p => `
                                     <button type="button" data-cview="${escapeHTML(p.key)}"
