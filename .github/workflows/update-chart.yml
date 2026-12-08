@@ -74,6 +74,8 @@ jobs:
         continue-on-error: true
         env:
           LB_USERS: SaveOurSoul
+          SHIFT_USER: SaveOurSoul
+          SHIFT_ICAL_URL: ${{ secrets.SHIFT_ICAL_URL }}
         run: |
           if [ -f "build_insights.py" ]; then
             python -u build_insights.py
@@ -86,7 +88,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          for f in kr-chart.json ytm-cache.json ytm-playlists.json chart-stats.json users.json history recap-archive.json recap-raw-cache.json recap-meta-cache.json insights.json; do
+          for f in kr-chart.json ytm-cache.json ytm-playlists.json chart-stats.json users.json history recap-archive.json recap-raw-cache.json recap-meta-cache.json insights.json music-diary.json; do
             [ -e "$f" ] && git add "$f"
           done
           if ! git diff --staged --quiet; then
