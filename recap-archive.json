@@ -1,15 +1,15 @@
 {
-  "updatedAt": "2026-12-08 21:01 KST",
+  "updatedAt": "2026-12-08 23:40 KST",
   "users": {
     "SaveOurSoul": {
-      "totalListens": 176,
+      "totalListens": 178,
       "yearly": {
         "2026": {
           "key": "2026",
           "label": "2026년",
           "subLabel": "2026.01.01 ~ 2026.12.31",
-          "totalMinutes": 611,
-          "totalPlays": 176,
+          "totalMinutes": 617,
+          "totalPlays": 178,
           "uniqueTracks": 122,
           "uniqueArtists": 91,
           "activeDays": 4,
@@ -56,22 +56,29 @@
               "artist": "ILLIT",
               "plays": 15,
               "minutes": 43,
-              "sharePct": 9,
+              "sharePct": 8,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b9/40/bf/b940bf84-9f10-15e6-423f-3cdca2bbdd21/823375411949_Cover.jpg/300x300bb.jpg"
             },
             {
               "artist": "음율",
               "plays": 8,
               "minutes": 30,
-              "sharePct": 5,
+              "sharePct": 4,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/4e/b4/1e/4eb41eed-eaff-bdf9-393b-2ec79a96d353/8809961043390.jpg/300x300bb.jpg"
             },
             {
               "artist": "한로로",
               "plays": 8,
               "minutes": 27,
-              "sharePct": 5,
+              "sharePct": 4,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/95/56/ae/9556ae27-3a0d-014c-0335-172b72b2f4c5/8809936060797.jpg/300x300bb.jpg"
+            },
+            {
+              "artist": "BIGBANG",
+              "plays": 8,
+              "minutes": 25,
+              "sharePct": 4,
+              "artwork": "https://coverartarchive.org/release/c5bb2212-45db-3201-a8d3-b8bd06578409/6184589799-250.jpg"
             },
             {
               "artist": "tuki.",
@@ -79,13 +86,6 @@
               "minutes": 24,
               "sharePct": 4,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/8d/4f/9c/8d4f9c88-6734-55ee-f2b7-4f545c71e645/4547366770599.jpg/300x300bb.jpg"
-            },
-            {
-              "artist": "BIGBANG",
-              "plays": 7,
-              "minutes": 22,
-              "sharePct": 4,
-              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/b9/9e/94/b99e9493-030c-5f73-b5c8-e69de5b04a6d/edit_3rd.jpg/300x300bb.jpg"
             }
           ],
           "topGenres": [
@@ -145,8 +145,8 @@
           "key": "2026-12",
           "label": "2026년 12월",
           "subLabel": "2026.12",
-          "totalMinutes": 611,
-          "totalPlays": 176,
+          "totalMinutes": 617,
+          "totalPlays": 178,
           "uniqueTracks": 122,
           "uniqueArtists": 91,
           "activeDays": 4,
@@ -193,22 +193,29 @@
               "artist": "ILLIT",
               "plays": 15,
               "minutes": 43,
-              "sharePct": 9,
+              "sharePct": 8,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b9/40/bf/b940bf84-9f10-15e6-423f-3cdca2bbdd21/823375411949_Cover.jpg/300x300bb.jpg"
             },
             {
               "artist": "음율",
               "plays": 8,
               "minutes": 30,
-              "sharePct": 5,
+              "sharePct": 4,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/4e/b4/1e/4eb41eed-eaff-bdf9-393b-2ec79a96d353/8809961043390.jpg/300x300bb.jpg"
             },
             {
               "artist": "한로로",
               "plays": 8,
               "minutes": 27,
-              "sharePct": 5,
+              "sharePct": 4,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/95/56/ae/9556ae27-3a0d-014c-0335-172b72b2f4c5/8809936060797.jpg/300x300bb.jpg"
+            },
+            {
+              "artist": "BIGBANG",
+              "plays": 8,
+              "minutes": 25,
+              "sharePct": 4,
+              "artwork": "https://coverartarchive.org/release/c5bb2212-45db-3201-a8d3-b8bd06578409/6184589799-250.jpg"
             },
             {
               "artist": "tuki.",
@@ -216,13 +223,6 @@
               "minutes": 24,
               "sharePct": 4,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/8d/4f/9c/8d4f9c88-6734-55ee-f2b7-4f545c71e645/4547366770599.jpg/300x300bb.jpg"
-            },
-            {
-              "artist": "BIGBANG",
-              "plays": 7,
-              "minutes": 22,
-              "sharePct": 4,
-              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/b9/9e/94/b99e9493-030c-5f73-b5c8-e69de5b04a6d/edit_3rd.jpg/300x300bb.jpg"
             }
           ],
           "topGenres": [
@@ -282,8 +282,8 @@
           "key": "2026-W50",
           "label": "2026년 50주차",
           "subLabel": "12.07 ~ 12.13",
-          "totalMinutes": 432,
-          "totalPlays": 126,
+          "totalMinutes": 438,
+          "totalPlays": 128,
           "uniqueTracks": 102,
           "uniqueArtists": 78,
           "activeDays": 2,
@@ -304,6 +304,13 @@
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/af/23/54/af235448-23b3-a3bf-0738-87f6c44a4bbc/5056556187486_cover.jpg/300x300bb.jpg"
             },
             {
+              "track": "RUDE!",
+              "artist": "Hearts2Hearts",
+              "plays": 3,
+              "minutes": 10,
+              "artwork": "https://coverartarchive.org/release/47466bd0-35bc-4231-8bc5-628cd255360a/44429292422-250.jpg"
+            },
+            {
               "track": "사랑하게 될 거야",
               "artist": "한로로",
               "plays": 3,
@@ -316,13 +323,6 @@
               "plays": 3,
               "minutes": 7,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/db/56/04/db5604ab-c7f4-b982-8c76-98ee766ac294/823375069195_Cover.jpg/300x300bb.jpg"
-            },
-            {
-              "track": "Die With A Smile",
-              "artist": "Lady Gaga 및 Bruno Mars",
-              "plays": 2,
-              "minutes": 8,
-              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/11/ae/f2/11aef294-f57c-bab9-c9fc-529162984e62/24UMGIM85348.rgb.jpg/300x300bb.jpg"
             }
           ],
           "topArtists": [
@@ -330,15 +330,22 @@
               "artist": "ILLIT",
               "plays": 12,
               "minutes": 34,
-              "sharePct": 10,
+              "sharePct": 9,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b9/40/bf/b940bf84-9f10-15e6-423f-3cdca2bbdd21/823375411949_Cover.jpg/300x300bb.jpg"
             },
             {
               "artist": "한로로",
               "plays": 7,
               "minutes": 23,
-              "sharePct": 6,
+              "sharePct": 5,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/95/56/ae/9556ae27-3a0d-014c-0335-172b72b2f4c5/8809936060797.jpg/300x300bb.jpg"
+            },
+            {
+              "artist": "BIGBANG",
+              "plays": 6,
+              "minutes": 19,
+              "sharePct": 5,
+              "artwork": "https://coverartarchive.org/release/c5bb2212-45db-3201-a8d3-b8bd06578409/6184589799-250.jpg"
             },
             {
               "artist": "음율",
@@ -353,13 +360,6 @@
               "minutes": 17,
               "sharePct": 4,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/8d/4f/9c/8d4f9c88-6734-55ee-f2b7-4f545c71e645/4547366770599.jpg/300x300bb.jpg"
-            },
-            {
-              "artist": "BIGBANG",
-              "plays": 5,
-              "minutes": 16,
-              "sharePct": 4,
-              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/b9/9e/94/b99e9493-030c-5f73-b5c8-e69de5b04a6d/edit_3rd.jpg/300x300bb.jpg"
             }
           ],
           "topGenres": [
@@ -408,7 +408,7 @@
             "title": "역동적인 탐색형",
             "desc": "에너지 넘치는 신곡을 누구보다 빠르게 찾아 듣는 트렌드세터",
             "emoji": "🐉",
-            "diversityPct": 81
+            "diversityPct": 80
           },
           "prev": {
             "key": "2026-W49",
