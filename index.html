@@ -572,10 +572,16 @@
                         <h3 class="text-base font-extrabold text-white">❤️ 내가 제일 좋아하는 가수 &amp; 노래</h3>
                         <p id="easy-fav-desc" class="text-xs text-slate-400 mt-0.5">누르면 바로 노래를 들을 수 있어요</p>
                     </div>
-                    <div class="flex items-center gap-1 bg-lb-bg p-1 rounded-xl border border-lb-border self-start sm:self-auto">
-                        <button type="button" data-easy-period="this_week" class="easy-period-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-sp-green text-sp-fg transition">이번 주</button>
-                        <button type="button" data-easy-period="this_month" class="easy-period-btn px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white transition">이번 달</button>
-                        <button type="button" data-easy-period="all_time" class="easy-period-btn px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white transition">전체</button>
+                    <div class="flex items-center gap-1.5 flex-wrap self-start sm:self-auto">
+                        <div class="flex items-center gap-1 bg-lb-bg p-1 rounded-xl border border-lb-border">
+                            <button type="button" data-stats-mode="realtime" class="stats-mode-btn px-2 py-1 rounded-lg text-[10px] font-extrabold transition">⚡ 실시간</button>
+                            <button type="button" data-stats-mode="server" class="stats-mode-btn px-2 py-1 rounded-lg text-[10px] font-extrabold transition">🌐 서버연동</button>
+                        </div>
+                        <div class="flex items-center gap-1 bg-lb-bg p-1 rounded-xl border border-lb-border">
+                            <button type="button" data-easy-period="this_week" class="easy-period-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-sp-green text-sp-fg transition">이번 주</button>
+                            <button type="button" data-easy-period="this_month" class="easy-period-btn px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white transition">이번 달</button>
+                            <button type="button" data-easy-period="all_time" class="easy-period-btn px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white transition">전체</button>
+                        </div>
                     </div>
                 </div>
                 <div id="easy-favorites-body" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
@@ -1064,7 +1070,11 @@
                             <span>ℹ️</span>
                             <span id="ranking-source-note-text" class="truncate">ListenBrainz 공식 통계 API와 최근 재생 로그를 결합해 순위를 표시합니다.</span>
                         </div>
-                        <div class="flex items-center gap-1.5 shrink-0">
+                        <div class="flex items-center gap-1.5 flex-wrap shrink-0">
+                            <div class="flex items-center gap-1 bg-lb-card p-1 rounded-xl border border-lb-border">
+                                <button type="button" data-stats-mode="realtime" class="stats-mode-btn px-2 py-1 rounded-lg text-[10px] font-extrabold transition">⚡ 실시간</button>
+                                <button type="button" data-stats-mode="server" class="stats-mode-btn px-2 py-1 rounded-lg text-[10px] font-extrabold transition">🌐 서버연동</button>
+                            </div>
                             <button id="btn-export-csv" type="button" class="px-2.5 py-1.5 rounded-xl bg-lb-elevated hover:bg-lb-border border border-lb-border text-[11px] font-bold text-slate-200 transition">
                                 📄 CSV
                             </button>
@@ -1247,7 +1257,9 @@
          ========================================================= -->
     <div id="mini-player-bar" class="fixed bottom-[calc(4.1rem+env(safe-area-inset-bottom))] md:bottom-4 inset-x-2.5 md:left-auto md:right-6 md:w-96 z-40">
         <div class="rounded-xl mini-surface backdrop-blur-xl border border-lb-border px-3 py-2 shadow-2xl flex items-center justify-between gap-3">
-            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+            <a id="mini-queue-link" href="https://music.youtube.com" target="_blank" rel="noopener noreferrer"
+               title="유튜브 뮤직 / 모르페 열기"
+               class="flex items-center gap-2.5 min-w-0 flex-1 rounded-lg hover:bg-white/[0.04] transition">
                 <div class="relative w-10 h-10 rounded-lg overflow-hidden bg-sp-tile shrink-0 flex items-center justify-center border border-white/10">
                     <span id="mini-art-fallback" class="text-sm font-black text-sp-green">♪</span>
                     <img id="mini-art-img" alt="" class="hidden w-full h-full object-cover">
@@ -1263,7 +1275,7 @@
                     </div>
                     <p id="mini-artist" class="text-[11px] text-sp-subdued truncate">뮤직로그</p>
                 </div>
-            </div>
+            </a>
             <a id="mini-ytm-btn" href="https://music.youtube.com" target="_blank" rel="noopener noreferrer" title="YT Music / 모르페에서 열기"
                class="w-9 h-9 rounded-full bg-sp-green hover:bg-sp-greenBright text-sp-fg flex items-center justify-center shrink-0 shadow-lg active:scale-95 transition">
                 <svg class="w-4 h-4 translate-x-[1px]" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
@@ -1582,6 +1594,7 @@
             homeWidgets: { ...DEFAULT_WIDGETS },
             recapBgIndex: 0,
             appMode: 'expert',
+            statsSourceMode: 'auto', // 'auto' | 'realtime' | 'server'
         };
         const _savedSettings = safeStorage.get('lbkr_settings_v2', {});
         const settings = Object.assign({}, DEFAULT_SETTINGS, _savedSettings, {
@@ -3405,6 +3418,8 @@
                     pct: genreSampled > 0 ? Math.round((count / genreSampled) * 100) : 0
                 }));
 
+            const modePref = settings.statsSourceMode || 'auto';
+            const hasOfficialData = Boolean(official && official.hasOfficial);
             const allLoaded = state.liveData.allTimeCount > 0
                 ? rawListens.length >= state.liveData.allTimeCount
                 : !state.liveData.hasMore;
@@ -3415,8 +3430,17 @@
                 allLoaded || (cutoffSec > 0 && oldestLoadedTs > 0 && oldestLoadedTs <= cutoffSec)
             );
 
-            // 기간 전체가 실시간 로그에 포함되면 브라우저 실시간 집계 우선 (지연 없음)
-            const usingOfficialStats = Boolean(!coversFullPeriod && official && official.hasOfficial);
+            // 'realtime': 내 재생 로그 기준 집계
+            // 'server': 서버 공식 통계(+ 이후 새 기록 합산) 우선
+            // 'auto': 기간 전체가 불러온 로그(기본 100곡) 안에 들어오면 실시간 집계, 넘어가면 서버 통계로 자동 전환
+            let usingOfficialStats = false;
+            if (modePref === 'server') {
+                usingOfficialStats = hasOfficialData;
+            } else if (modePref === 'realtime') {
+                usingOfficialStats = false;
+            } else {
+                usingOfficialStats = Boolean(!coversFullPeriod && hasOfficialData);
+            }
 
             // 공식 통계 사용 시에도 서버 갱신(lastUpdated) 이후 새로 들은 곡을 실시간 합산
             let topArtists;
@@ -3599,9 +3623,48 @@
             };
         }
 
+        function syncStatsModeButtons() {
+            const cur = settings.statsSourceMode || 'auto';
+            const effectiveServer = Boolean(state.computed && state.computed.usingOfficialStats);
+            document.querySelectorAll('.stats-mode-btn').forEach(btn => {
+                const m = btn.dataset.statsMode;
+                const isSelected = cur === m || (cur === 'auto' && ((m === 'server' && effectiveServer) || (m === 'realtime' && !effectiveServer)));
+                btn.className = isSelected
+                    ? 'stats-mode-btn px-2 py-1 rounded-lg text-[10px] font-extrabold bg-sp-green text-sp-fg transition'
+                    : 'stats-mode-btn px-2 py-1 rounded-lg text-[10px] font-bold text-slate-400 hover:text-white transition';
+            });
+            const easyDesc = document.getElementById('easy-fav-desc');
+            if (easyDesc) {
+                const modeText = cur === 'auto'
+                    ? (effectiveServer ? '자동(서버연동)' : '자동(실시간)')
+                    : (cur === 'server' ? '서버연동' : '실시간');
+                easyDesc.textContent = `누르면 바로 노래를 들을 수 있어요 · 현재 ${modeText}`;
+            }
+        }
+
         function renderEasyFavorites(data) {
             const bodyEl = document.getElementById('easy-favorites-body');
             if (!bodyEl) return;
+
+            document.querySelectorAll('.stats-mode-btn').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const targetMode = btn.dataset.statsMode;
+                    // 같은 버튼을 다시 누르면 자동전환('auto')으로 복귀, 다른 모드면 해당 모드로 고정
+                    settings.statsSourceMode = (settings.statsSourceMode === targetMode) ? 'auto' : targetMode;
+                    safeStorage.set('lbkr_settings_v2', settings);
+                    const activeUser = getActiveUsername();
+                    if (activeUser && !state.liveData.officialStats[state.period]) {
+                        await fetchOfficialStatsForPeriod(activeUser, state.period);
+                    }
+                    renderAll();
+                    const labelMap = {
+                        auto: '🔄 자동전환 (100곡 기준 자동 전환)',
+                        realtime: '⚡ 실시간 로그 집계',
+                        server: '🌐 서버연동 공식 통계',
+                    };
+                    showToast(`${labelMap[settings.statsSourceMode]} 모드로 변경했습니다.`, 'info');
+                });
+            });
 
             document.querySelectorAll('.easy-period-btn').forEach(btn => {
                 const active = btn.dataset.easyPeriod === state.period;
@@ -3696,6 +3759,7 @@
             renderChart(data);
             renderRankings(data);
             renderEasyFavorites(data);
+            syncStatsModeButtons();
             renderGenreChart(data);
             renderTimeline(data);
             updateBookmarkPill();
@@ -3739,9 +3803,12 @@
                     ? state.liveData.fetchedAt.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
                     : '대기 중';
                 sub.textContent = `@${data.username} · 동기화 ${syncTime}`;
+                const modeTag = (settings.statsSourceMode || 'auto') === 'auto'
+                    ? (data.usingOfficialStats ? '자동전환·서버연동' : '자동전환·실시간')
+                    : (data.usingOfficialStats ? '서버연동' : '실시간');
                 dsText.textContent = data.usingOfficialStats
-                    ? '공식 서버 통계 + 실시간 연동'
-                    : `실시간 로그 집계 (${data.loadedLogCount}곡 로드됨)`;
+                    ? `공식 서버 통계 + 실시간 합산 (${modeTag})`
+                    : `실시간 로그 집계 ${data.loadedLogCount}곡 (${modeTag})`;
             }
         }
 
@@ -3929,10 +3996,13 @@
             const miniFb = document.getElementById('mini-art-fallback');
             const miniEq = document.getElementById('mini-eq');
             const miniBtn = document.getElementById('mini-ytm-btn');
+            const miniQueueLink = document.getElementById('mini-queue-link');
             if (miniTrack) {
                 miniTrack.textContent = np.track;
                 miniArtist.textContent = np.artist;
-                miniBtn.href = data.username ? getYouTubeMusicSearchURL(np.artist, np.track) : 'https://music.youtube.com';
+                const ytmTarget = data.username ? getYouTubeMusicSearchURL(np.artist, np.track) : 'https://music.youtube.com';
+                if (miniBtn) miniBtn.href = ytmTarget;
+                if (miniQueueLink) miniQueueLink.href = buildPlaylistOpenURL('https://music.youtube.com');
                 if (miniEq) miniEq.classList.toggle('hidden', !np.active);
                 miniImg.dataset.artKey = artKey;
                 if (cachedUrl) {
@@ -4194,9 +4264,12 @@
             const pLabel = PERIOD_LABELS[state.period];
             document.getElementById('ranking-artist-period').textContent = pLabel;
             document.getElementById('ranking-track-period').textContent = pLabel;
+            const prefLabel = (settings.statsSourceMode || 'auto') === 'auto'
+                ? (data.usingOfficialStats ? '자동전환 → 서버연동' : '자동전환 → 실시간')
+                : (data.usingOfficialStats ? '서버연동' : '실시간');
             document.getElementById('ranking-source-note-text').textContent = data.usingOfficialStats
-                ? `ListenBrainz 공식 서버 통계(${pLabel})가 반영되었습니다.`
-                : `서버 공식 통계 집계 전이므로 불러온 최근 로그(${data.loadedLogCount}곡)를 브라우저에서 실시간 집계했습니다.`;
+                ? `[${prefLabel}] 공식 서버 통계(${pLabel}) + 이후 새 기록 실시간 합산`
+                : `[${prefLabel}] 불러온 최근 로그(${data.loadedLogCount}곡) 기준 실시간 집계`;
 
             const artistsEl = document.getElementById('top-artists-list');
             const tracksEl = document.getElementById('top-tracks-list');
