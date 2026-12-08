@@ -3425,7 +3425,9 @@
             renderTimeline(data);
             updateBookmarkPill();
 
+            renderInsightsWidget();
             if (state.activeTab === 'studio') {
+                renderRecapArchivePanel();
                 renderRecapCanvas(data);
                 renderCollageCanvas(data);
             }
@@ -4723,11 +4725,12 @@
         }
 
         function getRecapUserBucket() {
+            const active = (getActiveUsername() || '').trim().toLowerCase();
+            if (!active) return null;
             const usersObj = (recapArchiveState.data && recapArchiveState.data.users) || {};
             const keys = Object.keys(usersObj);
-            if (keys.length === 0) return null;
-            const active = (getActiveUsername() || '').toLowerCase();
-            const matchedKey = keys.find(k => k.toLowerCase() === active) || keys[0];
+            const matchedKey = keys.find(k => k.toLowerCase() === active);
+            if (!matchedKey) return null;
             return { username: matchedKey, bucket: usersObj[matchedKey] };
         }
 
@@ -6967,11 +6970,12 @@ function switchTab(tabName) {
         }
 
         function getInsightsUserBucket() {
+            const active = (getActiveUsername() || '').trim().toLowerCase();
+            if (!active) return null;
             const users = (insightsState.data && insightsState.data.users) || {};
             const keys = Object.keys(users);
-            if (!keys.length) return null;
-            const active = (getActiveUsername() || '').toLowerCase();
-            const match = keys.find(k => k.toLowerCase() === active) || keys[0];
+            const match = keys.find(k => k.toLowerCase() === active);
+            if (!match) return null;
             return { username: match, data: users[match] };
         }
 
@@ -7039,9 +7043,17 @@ function switchTab(tabName) {
             });
 
             const found = getInsightsUserBucket();
+            const activeUser = (getActiveUsername() || '').trim();
             if (!found || !found.data) {
-                if (descEl) descEl.textContent = '아직 생성된 인사이트가 없습니다. 통합 워크플로우를 1회 실행해 주세요.';
-                bodyEl.innerHTML = `<div class="py-8 text-center text-xs text-slate-500 rounded-2xl bg-lb-bg border border-lb-border">GitHub Actions에서 통합 워크플로우가 1회 실행되면<br>음악 나이 · 6각형 능력치 · 아티스트 입덕사 · 루틴 분석이 자동으로 채워집니다.</div>`;
+                if (!activeUser) {
+                    if (descEl) descEl.textContent = '계정 미연동 상태입니다. 설정(⚙️)에서 본인 아이디를 입력해 주세요.';
+                    if (badgeEl) badgeEl.textContent = '미연동';
+                    bodyEl.innerHTML = `<div class="py-8 text-center text-xs text-slate-500 rounded-2xl bg-lb-bg border border-lb-border">상단 설정(⚙️)에서 본인의 ListenBrainz 아이디를 연동하면<br>나만의 음악 나이 · 6각형 능력치 · 업적 · 월드컵이 표시됩니다.</div>`;
+                } else {
+                    if (descEl) descEl.textContent = `@${activeUser} · 아직 생성된 인사이트가 없습니다.`;
+                    if (badgeEl) badgeEl.textContent = '대기 중';
+                    bodyEl.innerHTML = `<div class="py-8 text-center text-xs text-slate-500 rounded-2xl bg-lb-bg border border-lb-border">@${escapeHTML(activeUser)} 계정의 인사이트가 아직 없습니다.<br>텔레그램 <strong class="text-white">/add ${escapeHTML(activeUser)}</strong> 등록 후 워크플로우가 1회 실행되면 자동으로 채워집니다.</div>`;
+                }
                 return;
             }
 
