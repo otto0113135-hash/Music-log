@@ -6949,8 +6949,9 @@ function switchTab(tabName) {
         // =====================================================================
         const insightsState = {
             data: null,
-            activeTab: 'radar', // 'radar' | 'age' | 'journeys' | 'routines'
-            trendTab: 'global', // 'global' | 'movers'
+            activeTab: 'radar',
+            trendTab: 'global',
+            commuteView: 'overall', // 'overall' | '데이' | '오피스' | '스윙' | 'GY'
         };
 
         async function loadInsightsData() {
@@ -7173,9 +7174,132 @@ function switchTab(tabName) {
                         ` : ''}
                     </div>
                 `;
-                // 생활 리듬 & 교대근무별 음악 패턴을 루틴 탭 상단에 덧붙이기
                 const lr = u.lifeRhythm || {};
-                const shifts = u.shiftMusic || [];
+                const ci = u.commuteInsights || null;
+                const renderCommuteTrackRows = (tracks, accentCls) => {
+                    if (!tracks || !tracks.length) return `<p class="text-[11px] text-slate-500 py-3 text-center">아직 누적된 기록이 없어요</p>`;
+                    return tracks.map((t, i) => `
+                        <a href="${escapeHTML(getYouTubeMusicSearchURL(t.artist, t.track))}" target="_blank" rel="noopener noreferrer"
+                           class="flex items-center justify-between gap-2 py-1.5 hover:opacity-85 transition">
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-white truncate"><span class="${accentCls} font-black mr-1">${i + 1}.</span>${escapeHTML(t.track)}</p>
+                                <p class="text-[10px] text-slate-400 truncate pl-3.5">${escapeHTML(t.artist)}</p>
+                            </div>
+                            <span class="text-[10px] font-black ${accentCls} shrink-0">${t.count}회</span>
+                        </a>
+                    `).join('');
+                };
+
+                let commuteSectionHTML = '';
+                if (ci) {
+                    const curView = insightsState.commuteView || 'overall';
+                    const byShift = ci.byShift || [];
+                    const pills = [
+                        { key: 'overall', label: '🚗 출근 vs 퇴근' },
+                        ...byShift.map(s => ({ key: s.shift, label: `${s.icon} ${s.shift}` })),
+                    ];
+
+                    let detailHTML = '';
+                    if (ci.total === 0) {
+                        detailHTML = `<p class="text-xs text-slate-500 text-center py-4">근무 캘린더와 출퇴근 시간대 기록이 쌓이면 자동으로 분석됩니다.</p>`;
+                    } else if (curView === 'overall') {
+                        const ov = ci.overall || { in: {}, out: {}, onlyIn: [], onlyOut: [] };
+                        detailHTML = `
+                            <div class="space-y-3">
+                                <div class="rounded-2xl bg-lb-bg border border-lb-border p-3.5 space-y-2">
+                                    <p class="text-xs font-black text-white">${escapeHTML(ci.summary || '')}</p>
+                                    <div class="flex items-center justify-between text-[11px] font-extrabold">
+                                        <span class="text-amber-300">⚡ 출근길 ${ci.totalIn}곡 (${ci.inPct}%)</span>
+                                        <span class="text-sky-400">🏠 퇴근길 ${ci.totalOut}곡 (${ci.outPct}%)</span>
+                                    </div>
+                                    <div class="w-full h-2.5 rounded-full overflow-hidden bg-sky-500/30 flex">
+                                        <div class="h-full bg-gradient-to-r from-amber-400 to-orange-500" style="width:${ci.inPct}%"></div>
+                                        <div class="h-full bg-gradient-to-r from-sky-400 to-indigo-500" style="width:${ci.outPct}%"></div>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    <div class="rounded-2xl bg-lb-bg border border-lb-border p-3.5 space-y-1.5">
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-xs font-black text-amber-300">⚡ 출근길 TOP 5</span>
+                                            <span class="text-[10px] text-slate-400">${(ov.in && ov.in.days) || 0}일 누적</span>
+                                        </div>
+                                        ${ov.in && ov.in.topOpener ? `<p class="text-[10px] text-amber-200/90 bg-amber-500/10 rounded-lg px-2 py-1 truncate">🚩 단골 첫곡: ${escapeHTML(ov.in.topOpener.track)} (${ov.in.topOpener.count}회)</p>` : ''}
+                                        <div class="divide-y divide-lb-border/50">${renderCommuteTrackRows(ov.in && ov.in.topTracks, 'text-amber-300')}</div>
+                                    </div>
+                                    <div class="rounded-2xl bg-lb-bg border border-lb-border p-3.5 space-y-1.5">
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-xs font-black text-sky-400">🏠 퇴근길 TOP 5</span>
+                                            <span class="text-[10px] text-slate-400">${(ov.out && ov.out.days) || 0}일 누적</span>
+                                        </div>
+                                        ${ov.out && ov.out.topOpener ? `<p class="text-[10px] text-sky-200/90 bg-sky-500/10 rounded-lg px-2 py-1 truncate">🚩 단골 첫곡: ${escapeHTML(ov.out.topOpener.track)} (${ov.out.topOpener.count}회)</p>` : ''}
+                                        <div class="divide-y divide-lb-border/50">${renderCommuteTrackRows(ov.out && ov.out.topTracks, 'text-sky-400')}</div>
+                                    </div>
+                                </div>
+
+                                ${((ov.onlyIn && ov.onlyIn.length) || (ov.onlyOut && ov.onlyOut.length)) ? `
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                        <div class="rounded-2xl bg-lb-bg/80 border border-lb-border p-3 space-y-1.5">
+                                            <p class="text-[11px] font-black text-amber-300">🔥 출근길 전용 각성곡</p>
+                                            ${(ov.onlyIn || []).length ? (ov.onlyIn || []).map(x => `<p class="text-[11px] text-slate-200 truncate">• ${escapeHTML(x.track)} <span class="text-slate-400">(${x.inCount}회)</span></p>`).join('') : '<p class="text-[10px] text-slate-500">데이터 누적 중</p>'}
+                                        </div>
+                                        <div class="rounded-2xl bg-lb-bg/80 border border-lb-border p-3 space-y-1.5">
+                                            <p class="text-[11px] font-black text-sky-400">🌙 퇴근길 전용 힐링곡</p>
+                                            ${(ov.onlyOut || []).length ? (ov.onlyOut || []).map(x => `<p class="text-[11px] text-slate-200 truncate">• ${escapeHTML(x.track)} <span class="text-slate-400">(${x.outCount}회)</span></p>`).join('') : '<p class="text-[10px] text-slate-500">데이터 누적 중</p>'}
+                                        </div>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        `;
+                    } else {
+                        const s = byShift.find(x => x.shift === curView) || byShift[0];
+                        if (s) {
+                            detailHTML = `
+                                <div class="space-y-2.5">
+                                    <div class="flex items-center justify-between text-[11px] px-1 flex-wrap gap-1">
+                                        <span class="font-extrabold text-white">${s.icon} ${escapeHTML(s.shift)} 근무 출퇴근 기록 <span class="text-slate-400 font-semibold">(${s.days}일 · 총 ${s.total}곡)</span></span>
+                                        <span class="text-slate-400">출근 ${escapeHTML(s.inWindow)} / 퇴근 ${escapeHTML(s.outWindow)}</span>
+                                    </div>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                        <div class="rounded-2xl bg-lb-bg border border-lb-border p-3.5 space-y-1.5">
+                                            <div class="flex items-center justify-between">
+                                                <span class="text-xs font-black text-amber-300">⚡ 출근 (${escapeHTML(s.inWindow)})</span>
+                                                <span class="text-[10px] text-slate-400">${(s.in && s.in.total) || 0}곡</span>
+                                            </div>
+                                            <div class="divide-y divide-lb-border/50">${renderCommuteTrackRows(s.in && s.in.topTracks, 'text-amber-300')}</div>
+                                        </div>
+                                        <div class="rounded-2xl bg-lb-bg border border-lb-border p-3.5 space-y-1.5">
+                                            <div class="flex items-center justify-between">
+                                                <span class="text-xs font-black text-sky-400">🏠 퇴근 (${escapeHTML(s.outWindow)})</span>
+                                                <span class="text-[10px] text-slate-400">${(s.out && s.out.total) || 0}곡</span>
+                                            </div>
+                                            <div class="divide-y divide-lb-border/50">${renderCommuteTrackRows(s.out && s.out.topTracks, 'text-sky-400')}</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+                        }
+                    }
+
+                    commuteSectionHTML = `
+                        <div class="mb-4 rounded-2xl bg-lb-bg/50 border border-lb-border p-3.5 space-y-3">
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                <p class="text-xs font-extrabold text-white">🏭 교대근무 출퇴근 뮤직 리포트</p>
+                                <span class="text-[10px] font-bold text-sp-green">영구 누적 ${ci.total || 0}곡</span>
+                            </div>
+                            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                                ${pills.map(p => `
+                                    <button type="button" data-cview="${escapeHTML(p.key)}"
+                                        class="commute-view-btn shrink-0 px-2.5 py-1 rounded-xl text-[11px] font-extrabold transition ${curView === p.key ? 'bg-sp-green text-sp-fg shadow' : 'bg-lb-card border border-lb-border text-slate-300 hover:text-white'}">
+                                        ${escapeHTML(p.label)}
+                                    </button>
+                                `).join('')}
+                            </div>
+                            ${detailHTML}
+                        </div>
+                    `;
+                }
+
                 const extraTop = `
                     <div class="grid grid-cols-3 gap-2 mb-3">
                         <div class="rounded-2xl bg-lb-bg border border-lb-border p-3 text-center">
@@ -7191,25 +7315,15 @@ function switchTab(tabName) {
                             <p class="text-base font-black text-sp-green mt-0.5">${lr.avgDailyPlays || 0}곡</p>
                         </div>
                     </div>
-                    ${shifts.length ? `
-                        <div class="mb-4 space-y-2">
-                            <p class="text-xs font-extrabold text-white">🏭 교대근무별 음악 패턴</p>
-                            <div class="grid grid-cols-2 gap-2">
-                                ${shifts.map(s => `
-                                    <div class="rounded-2xl bg-lb-bg border border-lb-border p-3 space-y-1">
-                                        <div class="flex items-center justify-between">
-                                            <span class="px-2 py-0.5 rounded-lg bg-sp-green/15 text-sp-green text-[11px] font-black">${escapeHTML(s.shift)}</span>
-                                            <span class="text-[10px] font-bold text-slate-400">일평균 ${s.avgPerDay}곡 (${s.days}일)</span>
-                                        </div>
-                                        <p class="text-xs font-extrabold text-white truncate">${escapeHTML(s.topTrack)}</p>
-                                        <p class="text-[10px] text-slate-400 truncate">최애: ${escapeHTML(s.topArtist)}</p>
-                                    </div>
-                                `).join('')}
-                            </div>
-                        </div>
-                    ` : ''}
+                    ${commuteSectionHTML}
                 `;
                 bodyEl.innerHTML = extraTop + bodyEl.innerHTML;
+                bodyEl.querySelectorAll('.commute-view-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        insightsState.commuteView = btn.dataset.cview;
+                        renderInsightsWidget();
+                    });
+                });
             } else if (tab === 'achievements') {
                 const ach = u.achievements || { unlocked: 0, total: 0, items: [] };
                 bodyEl.innerHTML = `

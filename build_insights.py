@@ -748,8 +748,190 @@ def compute_seasonal_taste(records):
     return out
 
 
-# 8번: 💤 생활 리듬 & 🏭 교대근무별 음악 패턴
-def compute_life_and_shift_rhythm(records, shifts_map, include_shifts=False):
+# 8번: 💤 생활 리듬 & 🏭 교대근무 출퇴근 음악 패턴 (영구 누적)
+SHIFT_COMMUTE_META = {
+    "데이": {"icon": "☀️", "inWindow": "04~07시", "outWindow": "14~19시"},
+    "오피스": {"icon": "💼", "inWindow": "04~07시", "outWindow": "14~19시"},
+    "스윙": {"icon": "🌆", "inWindow": "12~14시", "outWindow": "22~24시"},
+    "GY": {"icon": "🌙", "inWindow": "20~22시", "outWindow": "06~08시"},
+}
+
+
+def classify_commute_record(rec, shifts_map):
+    """재생 시각(KST)과 근무표(shifts_map)를 대조해 (근무명, 'in'|'out', 근무기준일) 반환"""
+    dt = datetime.fromtimestamp(rec["ts"], KST)
+    h = dt.hour
+    d_str = dt.strftime("%Y-%m-%d")
+    tomorrow_str = (dt.date() + timedelta(days=1)).strftime("%Y-%m-%d")
+
+    today_shift = shifts_map.get(d_str)
+    tomorrow_shift = shifts_map.get(tomorrow_str)
+
+    # 데이 / 오피스: 04~07시 출근, 14~19시 퇴근
+    if today_shift in ("데이", "오피스"):
+        if 4 <= h < 7:
+            return today_shift, "in", d_str
+        if 14 <= h < 19:
+            return today_shift, "out", d_str
+
+    # 스윙: 12~14시 출근, 22~24시 퇴근
+    if today_shift == "스윙":
+        if 12 <= h < 14:
+            return "스윙", "in", d_str
+        if 22 <= h < 24:
+            return "스윙", "out", d_str
+
+    # GY: 전날 20~22시 출근 (caffeine_bot의 GY 01:00 기준), 당일 06~08시 퇴근
+    if tomorrow_shift == "GY" and 20 <= h < 22:
+        return "GY", "in", tomorrow_str
+    if today_shift == "GY" and 6 <= h < 8:
+        return "GY", "out", d_str
+
+    return None, None, None
+
+
+def update_and_compute_commute_insights(diary, username, records, shifts_map):
+    """출퇴근 음악 로그를 music-diary.json에 영구 누적하고 출근 vs 퇴근 / 근무별 인사이트 산출"""
+    commute_root = diary.setdefault("commuteLogs", {})
+    stored = commute_root.get(username)
+    if not isinstance(stored, list):
+        stored = []
+
+    merged = {}
+    for item in stored:
+        if isinstance(item, dict) and item.get("ts") and item.get("artist") and item.get("track"):
+            key = (int(item["ts"]), item["artist"], item["track"])
+            merged[key] = item
+
+    if shifts_map:
+        for rec in records:
+            s_name, direction, shift_date = classify_commute_record(rec, shifts_map)
+            if not s_name:
+                continue
+            key = (int(rec["ts"]), rec["artist"], rec["track"])
+            merged[key] = {
+                "ts": int(rec["ts"]),
+                "date": shift_date,
+                "shift": s_name,
+                "dir": direction,
+                "artist": rec["artist"],
+                "track": rec["track"],
+            }
+
+    all_logs = sorted(merged.values(), key=lambda x: x["ts"])
+    commute_root[username] = all_logs
+
+    if not all_logs:
+        return {
+            "total": 0,
+            "totalIn": 0,
+            "totalOut": 0,
+            "inPct": 50,
+            "outPct": 50,
+            "summary": "근무 캘린더와 출퇴근 시간대 기록이 쌓이면 자동으로 분석됩니다.",
+            "overall": {"in": {}, "out": {}, "onlyIn": [], "onlyOut": []},
+            "byShift": [],
+        }
+
+    in_logs = [x for x in all_logs if x.get("dir") == "in"]
+    out_logs = [x for x in all_logs if x.get("dir") == "out"]
+
+    def summarize_bucket(bucket, top_n=5):
+        t_cnt = Counter((x["artist"], x["track"]) for x in bucket)
+        a_cnt = Counter(x["artist"] for x in bucket)
+        days = {x["date"] for x in bucket if x.get("date")}
+        # 해당 출근/퇴근 세션의 첫 곡(오프닝 단골곡)
+        first_by_session = {}
+        for x in bucket:
+            skey = (x.get("date"), x.get("shift"), x.get("dir"))
+            if skey not in first_by_session:
+                first_by_session[skey] = (x["artist"], x["track"])
+        opener_cnt = Counter(first_by_session.values())
+        top_opener = None
+        if opener_cnt:
+            (oa, ot), oc = opener_cnt.most_common(1)[0]
+            top_opener = {"artist": oa, "track": ot, "count": oc}
+
+        return {
+            "total": len(bucket),
+            "days": len(days),
+            "topTracks": [{"artist": a, "track": t, "count": c} for (a, t), c in t_cnt.most_common(top_n)],
+            "topArtists": [{"artist": a, "count": c} for a, c in a_cnt.most_common(3)],
+            "topOpener": top_opener,
+        }
+
+    # 출근 전용곡(각성곡) vs 퇴근 전용곡(힐링곡)
+    in_track_cnt = Counter((x["artist"], x["track"]) for x in in_logs)
+    out_track_cnt = Counter((x["artist"], x["track"]) for x in out_logs)
+
+    only_in = []
+    for pair, c_in in in_track_cnt.most_common(40):
+        c_out = out_track_cnt.get(pair, 0)
+        if c_in >= 2 and (c_in / (c_in + c_out)) >= 0.75:
+            only_in.append({"artist": pair[0], "track": pair[1], "inCount": c_in, "outCount": c_out})
+        if len(only_in) >= 3:
+            break
+
+    only_out = []
+    for pair, c_out in out_track_cnt.most_common(40):
+        c_in = in_track_cnt.get(pair, 0)
+        if c_out >= 2 and (c_out / (c_in + c_out)) >= 0.75:
+            only_out.append({"artist": pair[0], "track": pair[1], "inCount": c_in, "outCount": c_out})
+        if len(only_out) >= 3:
+            break
+
+    total_c = len(all_logs)
+    total_in = len(in_logs)
+    total_out = len(out_logs)
+    in_pct = round(total_in * 100 / max(1, total_c))
+    out_pct = 100 - in_pct
+
+    if total_in == 0 and total_out > 0:
+        summary = "퇴근길 해방감과 함께 음악을 몰아 듣는 스타일이에요 🏠"
+    elif total_out == 0 and total_in > 0:
+        summary = "출근길 텐션업에 음악을 집중 활용하는 스타일이에요 ⚡"
+    elif out_pct >= 62:
+        summary = f"출근길보다 퇴근길에 {round(total_out / max(1, total_in), 1)}배 더 들어요 — 퇴근 텐션 폭발형! 🎉"
+    elif in_pct >= 62:
+        summary = f"퇴근길보다 출근길에 {round(total_in / max(1, total_out), 1)}배 더 들어요 — 출근 각성 부스터형! ⚡"
+    else:
+        summary = f"출근({in_pct}%)과 퇴근({out_pct}%) 모두 균형 있게 음악과 함께해요 🚗"
+
+    by_shift = []
+    for s_name in SHIFT_KEYWORDS:
+        meta = SHIFT_COMMUTE_META.get(s_name, {"icon": "🏭", "inWindow": "", "outWindow": ""})
+        s_in = [x for x in in_logs if x.get("shift") == s_name]
+        s_out = [x for x in out_logs if x.get("shift") == s_name]
+        s_days = {x["date"] for x in (s_in + s_out) if x.get("date")}
+        by_shift.append({
+            "shift": s_name,
+            "icon": meta["icon"],
+            "inWindow": meta["inWindow"],
+            "outWindow": meta["outWindow"],
+            "total": len(s_in) + len(s_out),
+            "days": len(s_days),
+            "in": summarize_bucket(s_in, top_n=3),
+            "out": summarize_bucket(s_out, top_n=3),
+        })
+
+    return {
+        "total": total_c,
+        "totalIn": total_in,
+        "totalOut": total_out,
+        "inPct": in_pct,
+        "outPct": out_pct,
+        "summary": summary,
+        "overall": {
+            "in": summarize_bucket(in_logs, top_n=5),
+            "out": summarize_bucket(out_logs, top_n=5),
+            "onlyIn": only_in,
+            "onlyOut": only_out,
+        },
+        "byShift": by_shift,
+    }
+
+
+def compute_life_and_shift_rhythm(records, shifts_map, include_shifts=False, diary=None, username=""):
     now_kst = datetime.now(KST)
     cutoff_30 = int((now_kst - timedelta(days=30)).timestamp())
     by_day = defaultdict(list)
@@ -777,35 +959,39 @@ def compute_life_and_shift_rhythm(records, shifts_map, include_shifts=False):
     }
 
     shift_music = []
-    if include_shifts and shifts_map:
-        shift_buckets = defaultdict(list)
-        shift_days = defaultdict(set)
-        for rec in records:
-            d_str = datetime.fromtimestamp(rec["ts"], KST).strftime("%Y-%m-%d")
-            s_name = shifts_map.get(d_str)
-            if s_name:
-                shift_buckets[s_name].append(rec)
-                shift_days[s_name].add(d_str)
+    commute_insights = None
+    if include_shifts:
+        if diary is not None:
+            commute_insights = update_and_compute_commute_insights(diary, username, records, shifts_map or {})
+        if shifts_map:
+            shift_buckets = defaultdict(list)
+            shift_days = defaultdict(set)
+            for rec in records:
+                d_str = datetime.fromtimestamp(rec["ts"], KST).strftime("%Y-%m-%d")
+                s_name = shifts_map.get(d_str)
+                if s_name:
+                    shift_buckets[s_name].append(rec)
+                    shift_days[s_name].add(d_str)
 
-        for s_name in SHIFT_KEYWORDS:
-            recs = shift_buckets.get(s_name) or []
-            if not recs:
-                continue
-            t_cnt = Counter((r["artist"], r["track"]) for r in recs)
-            a_cnt = Counter(r["artist"] for r in recs)
-            top_t = t_cnt.most_common(1)[0]
-            shift_music.append({
-                "shift": s_name,
-                "days": len(shift_days[s_name]),
-                "total": len(recs),
-                "avgPerDay": round(len(recs) / max(1, len(shift_days[s_name])), 1),
-                "topArtist": a_cnt.most_common(1)[0][0] if a_cnt else "",
-                "topTrack": top_t[0][1],
-                "topTrackArtist": top_t[0][0],
-                "topTrackCount": top_t[1],
-            })
+            for s_name in SHIFT_KEYWORDS:
+                recs = shift_buckets.get(s_name) or []
+                if not recs:
+                    continue
+                t_cnt = Counter((r["artist"], r["track"]) for r in recs)
+                a_cnt = Counter(r["artist"] for r in recs)
+                top_t = t_cnt.most_common(1)[0]
+                shift_music.append({
+                    "shift": s_name,
+                    "days": len(shift_days[s_name]),
+                    "total": len(recs),
+                    "avgPerDay": round(len(recs) / max(1, len(shift_days[s_name])), 1),
+                    "topArtist": a_cnt.most_common(1)[0][0] if a_cnt else "",
+                    "topTrack": top_t[0][1],
+                    "topTrackArtist": top_t[0][0],
+                    "topTrackCount": top_t[1],
+                })
 
-    return life_rhythm, shift_music
+    return life_rhythm, shift_music, commute_insights
 
 
 # 9번: 📅 타임캡슐 ("N개월 전 / 작년 오늘의 나")
@@ -1010,10 +1196,12 @@ def main():
 
         music_age = compute_music_age(records, track_year, artist_median)
         hipster = compute_hipster_index(records, melon_track_keys, chart_track_keys)
-        life_rhythm, shift_music = compute_life_and_shift_rhythm(
+        life_rhythm, shift_music, commute_insights = compute_life_and_shift_rhythm(
             records,
             diary.get("shifts") or {},
             include_shifts=(user.lower() == shift_owner),
+            diary=diary,
+            username=user,
         )
         rank_hist = update_rank_history(diary, user, records)
 
@@ -1028,6 +1216,7 @@ def main():
             "seasons": compute_seasonal_taste(records),
             "lifeRhythm": life_rhythm,
             "shiftMusic": shift_music,
+            "commuteInsights": commute_insights,
             "timeCapsule": compute_time_capsule(records),
             "weatherMusic": compute_weather_music(records, diary.get("weather") or {}),
             "rankHistory": rank_hist,
