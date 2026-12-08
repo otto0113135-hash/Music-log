@@ -7136,7 +7136,29 @@ function switchTab(tabName) {
                 switchTab('discover');
                 switchDiscoverSub('archive');
             }
-        }
+        
+            // 실시간 / 서버연동 전환 버튼 (이벤트 위임으로 확실히 동작)
+            document.addEventListener('click', async (e) => {
+                const modeBtn = e.target.closest('.stats-mode-btn');
+                if (!modeBtn) return;
+                e.preventDefault();
+                e.stopPropagation();
+                const targetMode = modeBtn.dataset.statsMode;
+                settings.statsSourceMode = (settings.statsSourceMode === targetMode) ? 'auto' : targetMode;
+                safeStorage.set('lbkr_settings_v2', settings);
+                const activeUser = getActiveUsername();
+                if (activeUser && !state.liveData.officialStats[state.period]) {
+                    await fetchOfficialStatsForPeriod(activeUser, state.period);
+                }
+                renderAll();
+                const labelMap = {
+                    auto: '🔄 자동전환 (100곡 기준 자동 전환)',
+                    realtime: '⚡ 실시간 로그 집계',
+                    server: '🌐 서버연동 공식 통계',
+                };
+                showToast(`${labelMap[settings.statsSourceMode]} 모드로 변경했습니다.`, 'info');
+            });
+}
 
 
         const jukeboxState = { melonPlaylists: {}, loaded: false };
