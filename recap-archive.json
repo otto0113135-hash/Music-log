@@ -1,25 +1,25 @@
 {
-  "updatedAt": "2026-12-08 05:02 KST",
+  "updatedAt": "2026-12-08 09:26 KST",
   "users": {
     "SaveOurSoul": {
-      "totalListens": 172,
+      "totalListens": 176,
       "yearly": {
         "2026": {
           "key": "2026",
           "label": "2026년",
           "subLabel": "2026.01.01 ~ 2026.12.31",
-          "totalMinutes": 598,
-          "totalPlays": 172,
-          "uniqueTracks": 119,
-          "uniqueArtists": 88,
+          "totalMinutes": 611,
+          "totalPlays": 176,
+          "uniqueTracks": 122,
+          "uniqueArtists": 91,
           "activeDays": 4,
           "longestStreak": 4,
           "topTracks": [
             {
               "track": "체포하겠어",
               "artist": "ILLIT",
-              "plays": 10,
-              "minutes": 30,
+              "plays": 11,
+              "minutes": 33,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b9/40/bf/b940bf84-9f10-15e6-423f-3cdca2bbdd21/823375411949_Cover.jpg/300x300bb.jpg"
             },
             {
@@ -54,10 +54,10 @@
           "topArtists": [
             {
               "artist": "ILLIT",
-              "plays": 14,
-              "minutes": 40,
-              "sharePct": 8,
-              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/3e/49/1e/3e491e43-4961-21ab-2abe-37fb1c0feb40/196922879227_Cover.jpg/300x300bb.jpg"
+              "plays": 15,
+              "minutes": 43,
+              "sharePct": 9,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b9/40/bf/b940bf84-9f10-15e6-423f-3cdca2bbdd21/823375411949_Cover.jpg/300x300bb.jpg"
             },
             {
               "artist": "음율",
@@ -91,13 +91,13 @@
           "topGenres": [
             {
               "genre": "K-Pop",
-              "plays": 28,
-              "pct": 47
+              "plays": 29,
+              "pct": 48
             },
             {
               "genre": "R&B/Soul",
               "plays": 8,
-              "pct": 14
+              "pct": 13
             },
             {
               "genre": "Alternative",
@@ -117,7 +117,7 @@
           ],
           "topArtistCalendar": {
             "artist": "ILLIT",
-            "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/3e/49/1e/3e491e43-4961-21ab-2abe-37fb1c0feb40/196922879227_Cover.jpg/300x300bb.jpg",
+            "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b9/40/bf/b940bf84-9f10-15e6-423f-3cdca2bbdd21/823375411949_Cover.jpg/300x300bb.jpg",
             "totalDays": 3,
             "months": {
               "2026-12": [
@@ -145,18 +145,18 @@
           "key": "2026-12",
           "label": "2026년 12월",
           "subLabel": "2026.12",
-          "totalMinutes": 598,
-          "totalPlays": 172,
-          "uniqueTracks": 119,
-          "uniqueArtists": 88,
+          "totalMinutes": 611,
+          "totalPlays": 176,
+          "uniqueTracks": 122,
+          "uniqueArtists": 91,
           "activeDays": 4,
           "longestStreak": 4,
           "topTracks": [
             {
               "track": "체포하겠어",
               "artist": "ILLIT",
-              "plays": 10,
-              "minutes": 30,
+              "plays": 11,
+              "minutes": 33,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b9/40/bf/b940bf84-9f10-15e6-423f-3cdca2bbdd21/823375411949_Cover.jpg/300x300bb.jpg"
             },
             {
@@ -191,10 +191,10 @@
           "topArtists": [
             {
               "artist": "ILLIT",
-              "plays": 14,
-              "minutes": 40,
-              "sharePct": 8,
-              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/3e/49/1e/3e491e43-4961-21ab-2abe-37fb1c0feb40/196922879227_Cover.jpg/300x300bb.jpg"
+              "plays": 15,
+              "minutes": 43,
+              "sharePct": 9,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b9/40/bf/b940bf84-9f10-15e6-423f-3cdca2bbdd21/823375411949_Cover.jpg/300x300bb.jpg"
             },
             {
               "artist": "음율",
@@ -228,13 +228,13 @@
           "topGenres": [
             {
               "genre": "K-Pop",
-              "plays": 28,
-              "pct": 47
+              "plays": 29,
+              "pct": 48
             },
             {
               "genre": "R&B/Soul",
               "plays": 8,
-              "pct": 14
+              "pct": 13
             },
             {
               "genre": "Alternative",
@@ -254,7 +254,7 @@
           ],
           "topArtistCalendar": {
             "artist": "ILLIT",
-            "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/3e/49/1e/3e491e43-4961-21ab-2abe-37fb1c0feb40/196922879227_Cover.jpg/300x300bb.jpg",
+            "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b9/40/bf/b940bf84-9f10-15e6-423f-3cdca2bbdd21/823375411949_Cover.jpg/300x300bb.jpg",
             "totalDays": 3,
             "months": {
               "2026-12": [
@@ -282,18 +282,18 @@
           "key": "2026-W50",
           "label": "2026년 50주차",
           "subLabel": "12.07 ~ 12.13",
-          "totalMinutes": 418,
-          "totalPlays": 122,
-          "uniqueTracks": 99,
-          "uniqueArtists": 75,
+          "totalMinutes": 432,
+          "totalPlays": 126,
+          "uniqueTracks": 102,
+          "uniqueArtists": 78,
           "activeDays": 2,
           "longestStreak": 2,
           "topTracks": [
             {
               "track": "체포하겠어",
               "artist": "ILLIT",
-              "plays": 7,
-              "minutes": 21,
+              "plays": 8,
+              "minutes": 24,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b9/40/bf/b940bf84-9f10-15e6-423f-3cdca2bbdd21/823375411949_Cover.jpg/300x300bb.jpg"
             },
             {
@@ -328,10 +328,10 @@
           "topArtists": [
             {
               "artist": "ILLIT",
-              "plays": 11,
-              "minutes": 31,
-              "sharePct": 9,
-              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/3e/49/1e/3e491e43-4961-21ab-2abe-37fb1c0feb40/196922879227_Cover.jpg/300x300bb.jpg"
+              "plays": 12,
+              "minutes": 34,
+              "sharePct": 10,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b9/40/bf/b940bf84-9f10-15e6-423f-3cdca2bbdd21/823375411949_Cover.jpg/300x300bb.jpg"
             },
             {
               "artist": "한로로",
@@ -365,13 +365,13 @@
           "topGenres": [
             {
               "genre": "K-Pop",
-              "plays": 19,
-              "pct": 49
+              "plays": 21,
+              "pct": 50
             },
             {
               "genre": "Rock",
               "plays": 5,
-              "pct": 13
+              "pct": 12
             },
             {
               "genre": "Alternative",
@@ -381,7 +381,7 @@
             {
               "genre": "J-Pop",
               "plays": 3,
-              "pct": 8
+              "pct": 7
             },
             {
               "genre": "Pop",
@@ -391,7 +391,7 @@
           ],
           "topArtistCalendar": {
             "artist": "ILLIT",
-            "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/3e/49/1e/3e491e43-4961-21ab-2abe-37fb1c0feb40/196922879227_Cover.jpg/300x300bb.jpg",
+            "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b9/40/bf/b940bf84-9f10-15e6-423f-3cdca2bbdd21/823375411949_Cover.jpg/300x300bb.jpg",
             "totalDays": 2,
             "months": {
               "2026-12": [
