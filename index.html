@@ -1342,7 +1342,7 @@
             <div class="p-3.5 rounded-2xl bg-lb-bg border border-lb-border space-y-2.5">
                 <div class="flex items-center justify-between gap-2">
                     <span class="text-xs font-extrabold text-white">🎛️ 앱 사용 모드</span>
-                    <button type="button" id="btn-copy-easy-link" class="text-[11px] font-bold text-sp-green hover:underline">🔗 부모님용 링크 복사</button>
+                    <button type="button" id="btn-copy-easy-link" class="text-[11px] font-bold text-sp-green hover:underline">🔗 초보자 링크 복사</button>
                 </div>
                 <div class="grid grid-cols-2 gap-1.5">
                     <button type="button" data-app-mode-opt="easy" class="app-mode-opt-btn py-2.5 px-3 rounded-xl text-xs font-extrabold transition border">
@@ -2148,10 +2148,15 @@
             const recordings = (recordingsJson && recordingsJson.payload && recordingsJson.payload.recordings) || null;
             const releases = (releasesJson && releasesJson.payload && releasesJson.payload.releases) || null;
 
+            const lastUpdated = (artistsJson && artistsJson.payload && artistsJson.payload.last_updated)
+                || (recordingsJson && recordingsJson.payload && recordingsJson.payload.last_updated)
+                || 0;
+
             state.liveData.officialStats[period] = {
                 artists,
                 recordings,
                 releases,
+                lastUpdated,
                 totalArtistCount: (artistsJson && artistsJson.payload && artistsJson.payload.total_artist_count) || 0,
                 hasOfficial: Boolean((artists && artists.length) || (recordings && recordings.length))
             };
@@ -3383,22 +3388,83 @@
                     pct: genreSampled > 0 ? Math.round((count / genreSampled) * 100) : 0
                 }));
 
-            const usingOfficialStats = Boolean(official && official.hasOfficial);
+            const allLoaded = state.liveData.allTimeCount > 0
+                ? rawListens.length >= state.liveData.allTimeCount
+                : !state.liveData.hasMore;
+            const oldestLoadedTs = rawListens.length > 0
+                ? (rawListens[rawListens.length - 1].listened_at || 0)
+                : 0;
+            const coversFullPeriod = rawListens.length > 0 && (
+                allLoaded || (cutoffSec > 0 && oldestLoadedTs > 0 && oldestLoadedTs <= cutoffSec)
+            );
 
-            const topArtists = (usingOfficialStats && official.artists && official.artists.length > 0)
-                ? official.artists.slice(0, 10).map(a => ({ name: a.artist_name, count: a.listen_count }))
-                : Array.from(artistMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([name, count]) => ({ name, count }));
+            // 기간 전체가 실시간 로그에 포함되면 브라우저 실시간 집계 우선 (지연 없음)
+            const usingOfficialStats = Boolean(!coversFullPeriod && official && official.hasOfficial);
 
-            const topTracks = (usingOfficialStats && official.recordings && official.recordings.length > 0)
-                ? official.recordings.slice(0, 10).map(r => ({
-                    track: r.track_name,
-                    artist: r.artist_name,
-                    album: r.release_name || '',
-                    count: r.listen_count,
-                    caaReleaseMbid: r.caa_release_mbid || r.release_mbid || null,
-                    caaId: r.caa_id || null
-                }))
-                : Array.from(trackMap.values()).sort((a, b) => b.count - a.count).slice(0, 10);
+            // 공식 통계 사용 시에도 서버 갱신(lastUpdated) 이후 새로 들은 곡을 실시간 합산
+            let topArtists;
+            if (usingOfficialStats && official.artists && official.artists.length > 0) {
+                const mergedA = new Map();
+                official.artists.forEach(a => {
+                    mergedA.set(a.artist_name.toLowerCase(), { name: a.artist_name, count: a.listen_count });
+                });
+                if (official.lastUpdated > 0) {
+                    periodListens.forEach(item => {
+                        if ((item.listened_at || 0) > official.lastUpdated) {
+                            const name = (item.track_metadata && item.track_metadata.artist_name) || '';
+                            if (!name) return;
+                            const k = name.toLowerCase();
+                            const prev = mergedA.get(k) || { name, count: 0 };
+                            prev.count += 1;
+                            mergedA.set(k, prev);
+                        }
+                    });
+                }
+                topArtists = Array.from(mergedA.values()).sort((a, b) => b.count - a.count).slice(0, 10);
+            } else {
+                topArtists = Array.from(artistMap.entries())
+                    .sort((a, b) => b[1] - a[1])
+                    .slice(0, 10)
+                    .map(([name, count]) => ({ name, count }));
+            }
+
+            let topTracks;
+            if (usingOfficialStats && official.recordings && official.recordings.length > 0) {
+                const mergedT = new Map();
+                official.recordings.forEach(r => {
+                    const k = `${(r.artist_name || '').toLowerCase()}|||${(r.track_name || '').toLowerCase()}`;
+                    mergedT.set(k, {
+                        track: r.track_name,
+                        artist: r.artist_name,
+                        album: r.release_name || '',
+                        count: r.listen_count,
+                        caaReleaseMbid: r.caa_release_mbid || r.release_mbid || null,
+                        caaId: r.caa_id || null
+                    });
+                });
+                if (official.lastUpdated > 0) {
+                    periodListens.forEach(item => {
+                        if ((item.listened_at || 0) > official.lastUpdated) {
+                            const m = item.track_metadata || {};
+                            const map = m.mbid_mapping || {};
+                            const artist = m.artist_name || '';
+                            const track = m.track_name || '';
+                            if (!track) return;
+                            const k = `${artist.toLowerCase()}|||${track.toLowerCase()}`;
+                            const prev = mergedT.get(k) || {
+                                track, artist, album: m.release_name || '', count: 0,
+                                caaReleaseMbid: map.caa_release_mbid || null,
+                                caaId: map.caa_id || null
+                            };
+                            prev.count += 1;
+                            mergedT.set(k, prev);
+                        }
+                    });
+                }
+                topTracks = Array.from(mergedT.values()).sort((a, b) => b.count - a.count).slice(0, 10);
+            } else {
+                topTracks = Array.from(trackMap.values()).sort((a, b) => b.count - a.count).slice(0, 10);
+            }
 
             const topAlbums = (usingOfficialStats && official.releases && official.releases.length > 0)
                 ? official.releases.slice(0, 9).map(r => ({
@@ -6484,7 +6550,7 @@ function switchTab(tabName) {
             if (copyEasyBtn) {
                 copyEasyBtn.addEventListener('click', () => {
                     const easyUrl = `${window.location.origin}${window.location.pathname}?mode=easy`;
-                    copyTextToClipboard(easyUrl, '🔗 부모님용 초보자 모드 링크를 복사했습니다!');
+                    copyTextToClipboard(easyUrl, '🔗 초보자 링크를 복사했습니다!');
                 });
             }
 
