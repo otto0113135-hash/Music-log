@@ -720,6 +720,28 @@
                 </div>
             </div>
 
+            <!-- 1-4.5. 🧠 파이썬 심층 인사이트 (능력치 레이더 · 음악 나이 · 아티스트 연애사 · 오프닝/콤보) -->
+            <div data-widget="insights" class="bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-base font-extrabold text-white flex items-center gap-2">🧠 파이썬 심층 인사이트</h3>
+                        <p id="insights-meta-desc" class="text-xs text-slate-400 mt-0.5">GitHub Actions 파이썬 분석(insights.json)을 불러오는 중...</p>
+                    </div>
+                    <span id="insights-badge" class="self-start sm:self-auto px-2.5 py-1 rounded-full bg-sp-green/15 border border-sp-green/30 text-[10px] font-extrabold text-sp-green">Python 분석</span>
+                </div>
+
+                <div class="grid grid-cols-4 gap-1.5 bg-lb-bg p-1 rounded-2xl border border-lb-border">
+                    <button type="button" data-itab="radar" class="insight-tab-btn py-1.5 px-1 rounded-xl text-[11px] font-extrabold bg-sp-green text-sp-fg transition truncate">🕸️ 능력치</button>
+                    <button type="button" data-itab="age" class="insight-tab-btn py-1.5 px-1 rounded-xl text-[11px] font-bold text-slate-400 hover:text-white transition truncate">🕰️ 음악나이</button>
+                    <button type="button" data-itab="journeys" class="insight-tab-btn py-1.5 px-1 rounded-xl text-[11px] font-bold text-slate-400 hover:text-white transition truncate">📈 입덕사</button>
+                    <button type="button" data-itab="routines" class="insight-tab-btn py-1.5 px-1 rounded-xl text-[11px] font-bold text-slate-400 hover:text-white transition truncate">🌅 루틴</button>
+                </div>
+
+                <div id="insights-content" class="min-h-[160px]">
+                    <div class="py-8 text-center text-xs text-slate-500">워크플로우를 1회 실행하면 insights.json이 자동 생성됩니다.</div>
+                </div>
+            </div>
+
             <!-- 1-5. 최근 28일 청취 잔디 히트맵 -->
             <div data-widget="heatmap" class="bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -873,6 +895,18 @@
 
                 <!-- 연도 → 월별 아코디언 트리 (tree 모드일 때 표시) -->
                 <div id="archive-tree-bar" class="hidden space-y-2"></div>
+
+                <!-- 🚀 한·미·일 차트 역주행 & 글로벌 동시 차트인 감지기 -->
+                <div id="chart-trends-box" class="hidden rounded-2xl bg-lb-bg/85 border border-lb-border p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" data-trend-tab="global" class="trend-tab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-sp-green text-sp-fg transition">🌍 한·미·일 동시 차트인</button>
+                            <button type="button" data-trend-tab="movers" class="trend-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-lb-card border border-lb-border text-slate-300 hover:text-white transition">🚀 급상승 역주행</button>
+                        </div>
+                        <span id="chart-trends-date" class="text-[10px] font-bold text-slate-400"></span>
+                    </div>
+                    <div id="chart-trends-body" class="space-y-2"></div>
+                </div>
 
                 <!-- 결과 영역 -->
                 <div id="archive-content" class="space-y-4"></div>
@@ -1281,6 +1315,7 @@
                         <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" data-wkey="kpis" class="widget-toggle-chk w-4 h-4 accent-lb-purple rounded"> 요약 KPI 4종</label>
                         <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" data-wkey="heatmap" class="widget-toggle-chk w-4 h-4 accent-lb-purple rounded"> 28일 잔디</label>
                         <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" data-wkey="rhythm" class="widget-toggle-chk w-4 h-4 accent-lb-purple rounded"> 시간·요일 리듬</label>
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" data-wkey="insights" class="widget-toggle-chk w-4 h-4 accent-lb-purple rounded"> 파이썬 인사이트</label>
                     </div>
                 </div>
 
@@ -1444,7 +1479,7 @@
 
         const DEFAULT_WIDGETS = {
             quickPlaylists: true, jukebox: true, goalStreak: true, milestone: true,
-            shelves: true, kpis: true, heatmap: true, rhythm: true,
+            shelves: true, kpis: true, insights: true, heatmap: true, rhythm: true,
         };
         const DEFAULT_SETTINGS = {
             username: '',
@@ -6085,18 +6120,14 @@
             btn.disabled = true;
             btn.textContent = '⏳ 요청 중...';
             try {
-                const activeUser = getActiveUsername() || 'SaveOurSoul';
-                const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/update-recap.yml/dispatches`, {
+                const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/update-chart.yml/dispatches`, {
                     method: 'POST',
                     headers: {
                         'Accept': 'application/vnd.github+json',
                         'Authorization': `Bearer ${token}`,
                         'Content-Type': 'application/json',
                     },
-                    body: JSON.stringify({
-                        ref: 'main',
-                        inputs: { users: activeUser }
-                    }),
+                    body: JSON.stringify({ ref: 'main' }),
                 });
                 if (res.status === 204) {
                     showToast('🚀 GitHub Actions 리캡 갱신을 시작했습니다! 약 1분 뒤 새로고침하세요.', 'success');
@@ -6302,6 +6333,7 @@ function switchTab(tabName) {
             document.getElementById('archive-country-select').addEventListener('change', (e) => {
                 archiveState.country = e.target.value;
                 renderChartArchive();
+                renderChartTrendsBox();
             });
             document.getElementById('archive-mode-select').addEventListener('change', (e) => {
                 archiveState.mode = e.target.value;
@@ -6610,6 +6642,19 @@ function switchTab(tabName) {
 
             applyHomeWidgetVisibility();
             initJukeboxData();
+            loadInsightsData();
+            document.querySelectorAll('.insight-tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    insightsState.activeTab = btn.dataset.itab;
+                    renderInsightsWidget();
+                });
+            });
+            document.querySelectorAll('.trend-tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    insightsState.trendTab = btn.dataset.trendTab;
+                    renderChartTrendsBox();
+                });
+            });
 
             const btnJbOpt = document.getElementById('btn-jukebox-toggle-opt');
             const jbOptPanel = document.getElementById('jukebox-options-panel');
@@ -6891,6 +6936,309 @@ function switchTab(tabName) {
                 out += `<div class="space-y-2"><h4 class="text-xs font-extrabold text-sky-400">🔥 한·미·일 통합 차트 (${chartHits.length}건)</h4><div class="divide-y divide-lb-border/60 rounded-2xl bg-lb-bg/80 border border-lb-border px-3">${chartHits.slice(0, 15).map(it => `<a href="${escapeHTML(getYouTubeMusicWatchURL(it.videoId, it.artist, it.track))}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-2 py-2.5 hover:opacity-85 transition"><div class="flex items-center gap-2 min-w-0"><span class="text-sm shrink-0">${it.country}</span><span class="text-[11px] font-extrabold text-sky-300 w-7 shrink-0">#${it.rank}</span><div class="min-w-0"><p class="text-xs sm:text-sm font-bold text-white truncate">${escapeHTML(it.track)}</p><p class="text-[11px] text-slate-400 truncate">${escapeHTML(it.artist)}</p></div></div><span class="text-xs text-slate-400 shrink-0">▶</span></a>`).join('')}</div></div>`;
             }
             resEl.innerHTML = out;
+        }
+
+
+        // =====================================================================
+        // 🧠 파이썬 심층 인사이트 (insights.json) 렌더러
+        // =====================================================================
+        const insightsState = {
+            data: null,
+            activeTab: 'radar', // 'radar' | 'age' | 'journeys' | 'routines'
+            trendTab: 'global', // 'global' | 'movers'
+        };
+
+        async function loadInsightsData() {
+            try {
+                const res = await fetch(`./insights.json?t=${Date.now()}`);
+                if (!res.ok) throw new Error('NO_INSIGHTS');
+                insightsState.data = await res.json();
+            } catch {
+                insightsState.data = null;
+            }
+            renderInsightsWidget();
+            renderChartTrendsBox();
+        }
+
+        function getInsightsUserBucket() {
+            const users = (insightsState.data && insightsState.data.users) || {};
+            const keys = Object.keys(users);
+            if (!keys.length) return null;
+            const active = (getActiveUsername() || '').toLowerCase();
+            const match = keys.find(k => k.toLowerCase() === active) || keys[0];
+            return { username: match, data: users[match] };
+        }
+
+        function buildHexRadarSVG(scores) {
+            if (!scores || scores.length < 6) return '';
+            const cx = 130, cy = 120, rMax = 76;
+            const ptsForScale = (scale) => scores.map((_, i) => {
+                const ang = (-Math.PI / 2) + (i * Math.PI * 2 / 6);
+                return `${(cx + Math.cos(ang) * rMax * scale).toFixed(1)},${(cy + Math.sin(ang) * rMax * scale).toFixed(1)}`;
+            }).join(' ');
+
+            const dataPts = scores.map((s, i) => {
+                const ang = (-Math.PI / 2) + (i * Math.PI * 2 / 6);
+                const ratio = Math.max(0.12, Math.min(1, (Number(s.value) || 0) / 100));
+                return {
+                    x: cx + Math.cos(ang) * rMax * ratio,
+                    y: cy + Math.sin(ang) * rMax * ratio,
+                    lx: cx + Math.cos(ang) * (rMax + 24),
+                    ly: cy + Math.sin(ang) * (rMax + 20),
+                    label: s.label,
+                    value: s.value,
+                };
+            });
+
+            const axes = scores.map((_, i) => {
+                const ang = (-Math.PI / 2) + (i * Math.PI * 2 / 6);
+                return `<line x1="${cx}" y1="${cy}" x2="${(cx + Math.cos(ang) * rMax).toFixed(1)}" y2="${(cy + Math.sin(ang) * rMax).toFixed(1)}" stroke="currentColor" stroke-opacity="0.14" stroke-width="1"/>`;
+            }).join('');
+
+            return `
+                <svg viewBox="0 0 260 240" class="w-full max-w-[260px] mx-auto text-slate-300">
+                    ${[0.33, 0.66, 1.0].map(sc => `<polygon points="${ptsForScale(sc)}" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="1"/>`).join('')}
+                    ${axes}
+                    <polygon points="${dataPts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}"
+                        fill="rgb(var(--c-accent))" fill-opacity="0.28" stroke="rgb(var(--c-accent))" stroke-width="2.5" stroke-linejoin="round"/>
+                    ${dataPts.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.8" fill="rgb(var(--c-accent-bright))"/>`).join('')}
+                    ${dataPts.map(p => `<text x="${p.lx.toFixed(1)}" y="${p.ly.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" fill="currentColor" font-size="11" font-weight="800">${escapeHTML(p.label)}</text>`).join('')}
+                </svg>
+            `;
+        }
+
+        function buildSparklineSVG(vals) {
+            const arr = (vals && vals.length) ? vals : [0, 0, 0, 0, 0, 0];
+            const maxV = Math.max(...arr, 1);
+            const w = 92, h = 28, pad = 3;
+            const pts = arr.map((v, i) => {
+                const x = pad + (i * (w - pad * 2)) / Math.max(1, arr.length - 1);
+                const y = (h - pad) - ((v / maxV) * (h - pad * 2));
+                return `${x.toFixed(1)},${y.toFixed(1)}`;
+            }).join(' ');
+            return `<svg viewBox="0 0 ${w} ${h}" class="w-24 h-7 shrink-0"><polyline fill="none" stroke="rgb(var(--c-accent))" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/></svg>`;
+        }
+
+        function renderInsightsWidget() {
+            const descEl = document.getElementById('insights-meta-desc');
+            const badgeEl = document.getElementById('insights-badge');
+            const bodyEl = document.getElementById('insights-content');
+            if (!bodyEl) return;
+
+            document.querySelectorAll('.insight-tab-btn').forEach(btn => {
+                const active = btn.dataset.itab === insightsState.activeTab;
+                btn.className = active
+                    ? 'insight-tab-btn py-1.5 px-1 rounded-xl text-[11px] font-extrabold bg-sp-green text-sp-fg transition truncate'
+                    : 'insight-tab-btn py-1.5 px-1 rounded-xl text-[11px] font-bold text-slate-400 hover:text-white transition truncate';
+            });
+
+            const found = getInsightsUserBucket();
+            if (!found || !found.data) {
+                if (descEl) descEl.textContent = '아직 생성된 인사이트가 없습니다. 통합 워크플로우를 1회 실행해 주세요.';
+                bodyEl.innerHTML = `<div class="py-8 text-center text-xs text-slate-500 rounded-2xl bg-lb-bg border border-lb-border">GitHub Actions에서 통합 워크플로우가 1회 실행되면<br>음악 나이 · 6각형 능력치 · 아티스트 입덕사 · 루틴 분석이 자동으로 채워집니다.</div>`;
+                return;
+            }
+
+            const u = found.data;
+            if (descEl) descEl.textContent = `@${found.username} · 누적 ${(u.totalAnalyzed || 0).toLocaleString()}곡 분석 (${insightsState.data.updatedAt || ''})`;
+            if (badgeEl && u.radar && u.radar.badge) badgeEl.textContent = u.radar.badge;
+
+            const tab = insightsState.activeTab;
+            if (tab === 'radar') {
+                const r = u.radar || { scores: [], badge: '', summary: '' };
+                bodyEl.innerHTML = `
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                        <div class="flex flex-col items-center">${buildHexRadarSVG(r.scores)}</div>
+                        <div class="space-y-3">
+                            <div class="rounded-2xl bg-lb-bg border border-lb-border p-3.5">
+                                <p class="text-sm font-black text-white">${escapeHTML(r.badge || '🎧 음악 능력치')}</p>
+                                <p class="text-xs text-slate-400 mt-0.5">${escapeHTML(r.summary || '')}</p>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                ${(r.scores || []).map(s => `
+                                    <div class="rounded-xl bg-lb-bg/80 border border-lb-border px-3 py-2 flex items-center justify-between text-xs">
+                                        <span class="font-bold text-slate-300">${escapeHTML(s.label)}</span>
+                                        <span class="font-black text-sp-green">${s.value}점</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else if (tab === 'age') {
+                const age = u.musicAge || {};
+                if (!age.avgYear) {
+                    bodyEl.innerHTML = `<div class="py-8 text-center text-xs text-slate-500">연도 매칭 가능한 곡이 아직 부족합니다.</div>`;
+                    return;
+                }
+                bodyEl.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="rounded-2xl bg-lb-bg border border-lb-border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <p class="text-xs font-bold text-slate-400">나의 평균 음악 시대</p>
+                                <p class="text-3xl font-black text-white mt-0.5">${age.avgYear}년 <span class="text-xs font-bold text-lb-orange">(${escapeHTML(age.goldenDecade || '')} 최애)</span></p>
+                                <p class="text-xs text-slate-300 mt-1">${escapeHTML(age.comment || '')}</p>
+                            </div>
+                            <div class="px-3.5 py-2 rounded-2xl bg-sp-green/15 border border-sp-green/30 text-center shrink-0">
+                                <p class="text-[10px] font-bold text-sp-green">최애 황금기</p>
+                                <p class="text-lg font-black text-white">${age.goldenYear}년</p>
+                            </div>
+                        </div>
+                        <div class="space-y-2">
+                            ${(age.decades || []).map(d => `
+                                <div class="space-y-1">
+                                    <div class="flex items-center justify-between text-xs">
+                                        <span class="font-bold text-white">${escapeHTML(d.label)}</span>
+                                        <span class="font-extrabold text-slate-300">${d.pct}% <span class="text-slate-500 font-semibold">(${d.count}곡)</span></span>
+                                    </div>
+                                    <div class="w-full h-2 bg-lb-bg rounded-full overflow-hidden">
+                                        <div class="h-full rounded-full bg-gradient-to-r from-lb-purple to-lb-orange" style="width:${Math.max(4, d.pct)}%"></div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            } else if (tab === 'journeys') {
+                const list = u.artistJourneys || [];
+                if (!list.length) {
+                    bodyEl.innerHTML = `<div class="py-8 text-center text-xs text-slate-500">아티스트 타임라인 데이터가 아직 없습니다.</div>`;
+                    return;
+                }
+                const toneMap = {
+                    emerald: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+                    sky: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+                    amber: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+                    rose: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+                    slate: 'bg-white/10 text-slate-300 border-white/15',
+                };
+                bodyEl.innerHTML = `
+                    <div class="divide-y divide-lb-border/60">
+                        ${list.slice(0, 8).map(j => `
+                            <div class="py-2.5 flex items-center justify-between gap-2.5">
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        <span class="text-sm font-extrabold text-white truncate">${escapeHTML(j.artist)}</span>
+                                        <span class="px-2 py-0.5 rounded-full border text-[10px] font-extrabold shrink-0 ${toneMap[j.tone] || toneMap.slate}">${escapeHTML(j.status)}</span>
+                                    </div>
+                                    <p class="text-[11px] text-slate-400 mt-0.5 truncate">첫 만남 ${escapeHTML(j.firstSeen)} · 전성기 ${escapeHTML(j.peakMonth)} (${j.peakCount}회) · 총 ${j.total}회</p>
+                                </div>
+                                ${buildSparklineSVG(j.sparkline)}
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            } else if (tab === 'routines') {
+                const r = u.routines || { openers: {}, combos: [] };
+                const slots = [
+                    { key: 'morning', label: '🌅 아침 단골 오프닝' },
+                    { key: 'afternoon', label: '☀️ 오후 단골 오프닝' },
+                    { key: 'night', label: '🌙 밤 단골 오프닝' },
+                ];
+                bodyEl.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            ${slots.map(s => {
+                                const top = ((r.openers && r.openers[s.key]) || [])[0];
+                                return `
+                                    <div class="rounded-2xl bg-lb-bg border border-lb-border p-3.5 space-y-1">
+                                        <p class="text-[11px] font-extrabold text-lb-lavender">${s.label}</p>
+                                        ${top ? `
+                                            <a href="${escapeHTML(getYouTubeMusicSearchURL(top.artist, top.track))}" target="_blank" rel="noopener noreferrer" class="block group">
+                                                <p class="text-xs font-black text-white truncate group-hover:text-sp-green transition">${escapeHTML(top.track)}</p>
+                                                <p class="text-[11px] text-slate-400 truncate">${escapeHTML(top.artist)} · ${top.count}회</p>
+                                            </a>
+                                        ` : '<p class="text-[11px] text-slate-500">기록 부족</p>'}
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                        ${(r.combos && r.combos.length) ? `
+                            <div class="space-y-1.5">
+                                <p class="text-xs font-extrabold text-white">🔗 자주 이어 듣는 연쇄 콤보</p>
+                                <div class="space-y-1.5">
+                                    ${r.combos.slice(0, 4).map(c => `
+                                        <div class="rounded-xl bg-lb-bg/80 border border-lb-border px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                                            <span class="truncate text-slate-200 font-bold">${escapeHTML(c.fromTrack)} <span class="text-sp-green">→</span> ${escapeHTML(c.toTrack)}</span>
+                                            <span class="text-[11px] font-extrabold text-lb-orange shrink-0">${c.count}회</span>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }
+        }
+
+        function renderChartTrendsBox() {
+            const box = document.getElementById('chart-trends-box');
+            const body = document.getElementById('chart-trends-body');
+            const dateEl = document.getElementById('chart-trends-date');
+            if (!box || !body) return;
+
+            const trends = insightsState.data && insightsState.data.chartTrends;
+            if (!trends) {
+                box.classList.add('hidden');
+                return;
+            }
+            box.classList.remove('hidden');
+
+            document.querySelectorAll('.trend-tab-btn').forEach(btn => {
+                const active = btn.dataset.trendTab === insightsState.trendTab;
+                btn.className = active
+                    ? 'trend-tab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-sp-green text-sp-fg transition'
+                    : 'trend-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-lb-card border border-lb-border text-slate-300 hover:text-white transition';
+            });
+
+            if (insightsState.trendTab === 'global') {
+                if (dateEl) dateEl.textContent = trends.latestDate ? `${trends.latestDate} 기준` : '';
+                const hits = trends.globalHits || [];
+                if (!hits.length) {
+                    body.innerHTML = `<p class="text-xs text-slate-500 py-3 text-center">동시 차트인 곡이 아직 없습니다.</p>`;
+                    return;
+                }
+                const flag = { kr: '🇰🇷', us: '🇺🇸', jp: '🇯🇵' };
+                body.innerHTML = hits.slice(0, 8).map(it => {
+                    const url = getYouTubeMusicWatchURL(it.videoId, it.artist, it.track);
+                    const badges = Object.entries(it.ranks || {}).map(([c, rk]) => `<span class="px-1.5 py-0.5 rounded bg-lb-card border border-lb-border text-[10px] font-extrabold text-slate-200">${flag[c] || c} #${rk}</span>`).join(' ');
+                    return `
+                        <a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer"
+                           class="group flex items-center justify-between gap-2 p-2 rounded-xl bg-lb-card/80 hover:bg-lb-elevated border border-lb-border/70 transition">
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-white truncate group-hover:text-sp-green transition">${escapeHTML(it.track)}</p>
+                                <p class="text-[11px] text-slate-400 truncate">${escapeHTML(it.artist)}</p>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0 flex-wrap justify-end">${badges}</div>
+                        </a>
+                    `;
+                }).join('');
+            } else {
+                const c = archiveState.country || 'kr';
+                const cName = { kr: '한국', us: '미국', jp: '일본' }[c] || c;
+                if (dateEl) dateEl.textContent = trends.compareDate ? `${trends.compareDate} → ${trends.latestDate} (${cName})` : '비교 데이터 누적 중';
+                const list = (trends.movers && trends.movers[c]) || [];
+                if (!list.length) {
+                    body.innerHTML = `<p class="text-xs text-slate-500 py-3 text-center">${cName} 차트에 3계단 이상 급상승한 곡이 아직 없습니다.</p>`;
+                    return;
+                }
+                body.innerHTML = list.slice(0, 8).map(it => {
+                    const url = getYouTubeMusicWatchURL(it.videoId, it.artist, it.track);
+                    return `
+                        <a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer"
+                           class="group flex items-center justify-between gap-2 p-2 rounded-xl bg-lb-card/80 hover:bg-lb-elevated border border-lb-border/70 transition">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[11px] font-black shrink-0">▲${it.delta}</span>
+                                <div class="min-w-0">
+                                    <p class="text-xs font-bold text-white truncate group-hover:text-sp-green transition">${escapeHTML(it.track)}</p>
+                                    <p class="text-[11px] text-slate-400 truncate">${escapeHTML(it.artist)} · #${it.prevRank} → #${it.rank}</p>
+                                </div>
+                            </div>
+                            <span class="text-xs text-slate-400 shrink-0">▶</span>
+                        </a>
+                    `;
+                }).join('');
+            }
         }
 
         window.addEventListener('DOMContentLoaded', init);
