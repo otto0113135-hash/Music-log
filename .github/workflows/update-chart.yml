@@ -70,16 +70,27 @@ jobs:
             echo "build_recap_archive.py 없음 - 리캡 아카이브 건너뜀"
           fi
 
+      - name: Build Music Insights
+        continue-on-error: true
+        env:
+          LB_USERS: SaveOurSoul
+        run: |
+          if [ -f "build_insights.py" ]; then
+            python -u build_insights.py
+          else
+            echo "build_insights.py 없음 - 인사이트 생성 건너뜀"
+          fi
+
       - name: Commit and push if updated
         if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          for f in kr-chart.json ytm-cache.json ytm-playlists.json chart-stats.json users.json history recap-archive.json recap-raw-cache.json recap-meta-cache.json; do
+          for f in kr-chart.json ytm-cache.json ytm-playlists.json chart-stats.json users.json history recap-archive.json recap-raw-cache.json recap-meta-cache.json insights.json; do
             [ -e "$f" ] && git add "$f"
           done
           if ! git diff --staged --quiet; then
-            git commit -m "Auto-update charts, archive, recap & YTM playlists"
+            git commit -m "Auto-update charts, archive, recap, insights & YTM playlists"
             git pull --rebase --autostash origin main
             git push
           fi
