@@ -356,6 +356,40 @@
             border: 2px solid rgba(253,224,71,0.55);
             box-shadow: 0 12px 30px rgba(0,0,0,0.45);
         }
+
+        /* =========================================================
+           초보자(간편) 모드 전용 스타일 (부모님용 핵심 기능만 표시)
+           ========================================================= */
+        html:not([data-app-mode="easy"]) .easy-only-widget {
+            display: none !important;
+        }
+        html[data-app-mode="easy"] #now-playing-card,
+        html[data-app-mode="easy"] [data-widget="goalStreak"],
+        html[data-app-mode="easy"] [data-widget="milestone"],
+        html[data-app-mode="easy"] [data-widget="shelves"],
+        html[data-app-mode="easy"] [data-widget="kpis"],
+        html[data-app-mode="easy"] [data-widget="insights"],
+        html[data-app-mode="easy"] [data-widget="heatmap"],
+        html[data-app-mode="easy"] [data-widget="rhythm"],
+        html[data-app-mode="easy"] #mini-player-bar,
+        html[data-app-mode="easy"] #btn-share-profile,
+        html[data-app-mode="easy"] #header-status-pill,
+        html[data-app-mode="easy"] [data-tab="timeline"],
+        html[data-app-mode="easy"] [data-tab="studio"],
+        html[data-app-mode="easy"] .expert-only-setting {
+            display: none !important;
+        }
+        html[data-app-mode="easy"] body {
+            padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+        }
+        html[data-app-mode="easy"] nav.md\:hidden > div {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        html[data-app-mode="easy"] #btn-jukebox-play {
+            padding-top: 0.85rem;
+            padding-bottom: 0.85rem;
+            font-size: 0.875rem;
+        }
     </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-lb-purple/40 selection:text-white overflow-x-hidden">
@@ -529,6 +563,22 @@
                         <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-300 font-bold"><input id="jukebox-inc-melon" type="checkbox" class="w-3.5 h-3.5 accent-lb-purple rounded"><span>멜론 연간 플리 포함</span></label>
                     </div>
                 </div>
+            </div>
+
+            <!-- 1-0.8. 초보자 모드 전용: 내가 제일 좋아하는 가수 & 노래 -->
+            <div id="easy-favorites-card" class="easy-only-widget bg-lb-card border border-lb-border rounded-3xl p-4 sm:p-5 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div>
+                        <h3 class="text-base font-extrabold text-white">❤️ 내가 제일 좋아하는 가수 &amp; 노래</h3>
+                        <p id="easy-fav-desc" class="text-xs text-slate-400 mt-0.5">누르면 바로 노래를 들을 수 있어요</p>
+                    </div>
+                    <div class="flex items-center gap-1 bg-lb-bg p-1 rounded-xl border border-lb-border self-start sm:self-auto">
+                        <button type="button" data-easy-period="this_week" class="easy-period-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-sp-green text-sp-fg transition">이번 주</button>
+                        <button type="button" data-easy-period="this_month" class="easy-period-btn px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white transition">이번 달</button>
+                        <button type="button" data-easy-period="all_time" class="easy-period-btn px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white transition">전체</button>
+                    </div>
+                </div>
+                <div id="easy-favorites-body" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
             </div>
 
             <!-- 1-1. 현재 재생 중 (Now Playing) 스포티파이 스타일 히어로 카드 -->
@@ -1289,6 +1339,21 @@
                 <button id="btn-close-settings" class="w-8 h-8 rounded-full bg-lb-elevated hover:bg-lb-border flex items-center justify-center text-slate-300 transition">✕</button>
             </div>
 
+            <div class="p-3.5 rounded-2xl bg-lb-bg border border-lb-border space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-extrabold text-white">🎛️ 앱 사용 모드</span>
+                    <button type="button" id="btn-copy-easy-link" class="text-[11px] font-bold text-sp-green hover:underline">🔗 부모님용 링크 복사</button>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5">
+                    <button type="button" data-app-mode-opt="easy" class="app-mode-opt-btn py-2.5 px-3 rounded-xl text-xs font-extrabold transition border">
+                        🌿 초보자 모드<br><span class="text-[10px] font-normal opacity-80">추천·최애·멜론·랜덤</span>
+                    </button>
+                    <button type="button" data-app-mode-opt="expert" class="app-mode-opt-btn py-2.5 px-3 rounded-xl text-xs font-extrabold transition border">
+                        ⚡ 숙련자 모드<br><span class="text-[10px] font-normal opacity-80">전체 기능 사용</span>
+                    </button>
+                </div>
+            </div>
+
             <form id="settings-form" class="space-y-4">
                 <div class="space-y-1.5">
                     <label for="setting-username" class="text-xs font-bold text-slate-300">ListenBrainz 아이디 (대소문자 구분)</label>
@@ -1296,7 +1361,7 @@
                         class="w-full bg-lb-bg border border-lb-border focus:border-lb-purple rounded-2xl px-4 py-3 text-sm text-white outline-none transition">
                 </div>
 
-                <div class="space-y-1.5">
+                <div class="space-y-1.5 expert-only-setting">
                     <div class="flex items-center justify-between">
                         <label for="setting-daily-goal" class="text-xs font-bold text-slate-300">하루 목표 재생 곡수</label>
                         <span id="setting-goal-preview" class="text-xs font-extrabold text-lb-orange">15곡</span>
@@ -1313,7 +1378,7 @@
                     <p class="text-[10px] text-slate-500">안드로이드에서 브라우저로만 열릴 때 패키지명(예: com.google.android.apps.youtube.music)을 입력하면 앱을 직접 호출합니다.</p>
                 </div>
 
-                <div class="space-y-2 p-3.5 rounded-2xl bg-lb-bg border border-lb-border">
+                <div class="space-y-2 p-3.5 rounded-2xl bg-lb-bg border border-lb-border expert-only-setting">
                     <span class="text-xs font-extrabold text-white block">🧩 홈 화면 위젯 표시</span>
                     <div class="grid grid-cols-2 gap-2 text-xs text-slate-300">
                         <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" data-wkey="quickPlaylists" class="widget-toggle-chk w-4 h-4 accent-lb-purple rounded"> 퀵 플레이리스트</label>
@@ -1329,7 +1394,7 @@
                 </div>
 
                 <!-- GitHub Actions 원격 실행 설정 (선택) -->
-                <div class="space-y-2 p-3.5 rounded-2xl bg-lb-bg border border-lb-border">
+                <div class="space-y-2 p-3.5 rounded-2xl bg-lb-bg border border-lb-border expert-only-setting">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-extrabold text-white">🚀 앱에서 워크플로우 바로 실행 (선택)</span>
                         <span class="text-[10px] font-bold text-sp-green">이 기기만 저장</span>
@@ -1341,7 +1406,7 @@
                     <p class="text-[10px] text-slate-500 leading-relaxed">토큰을 입력하면 스튜디오의 '지금 갱신' 버튼으로 GitHub Actions를 바로 실행할 수 있습니다. (미입력 시에도 매일 새벽 자동 갱신)</p>
                 </div>
 
-                <div class="space-y-2.5 pt-1">
+                <div class="space-y-2.5 pt-1 expert-only-setting">
                     <label class="flex items-center justify-between p-3.5 rounded-2xl bg-lb-bg border border-lb-border cursor-pointer">
                         <div>
                             <p class="text-xs font-bold text-white">30초마다 실시간 자동 새로고침</p>
@@ -1506,6 +1571,7 @@
             jukeboxIncMelon: true,
             homeWidgets: { ...DEFAULT_WIDGETS },
             recapBgIndex: 0,
+            appMode: 'expert',
         };
         const _savedSettings = safeStorage.get('lbkr_settings_v2', {});
         const settings = Object.assign({}, DEFAULT_SETTINGS, _savedSettings, {
@@ -1517,6 +1583,52 @@
 
         const urlParams = new URLSearchParams(window.location.search);
         const sharedUserParam = (urlParams.get('user') || '').trim();
+        const modeParam = (urlParams.get('mode') || '').trim().toLowerCase();
+        if (modeParam === 'easy' || modeParam === 'beginner') {
+            settings.appMode = 'easy';
+            safeStorage.set('lbkr_settings_v2', settings);
+        } else if (modeParam === 'expert') {
+            settings.appMode = 'expert';
+            safeStorage.set('lbkr_settings_v2', settings);
+        }
+
+        function isEasyMode() {
+            return settings.appMode === 'easy';
+        }
+
+        function applyAppMode() {
+            const easy = isEasyMode();
+            document.documentElement.dataset.appMode = easy ? 'easy' : 'expert';
+
+            // 설정 모달 내 모드 버튼 스타일 갱신
+            document.querySelectorAll('.app-mode-opt-btn').forEach(btn => {
+                const active = btn.dataset.appModeOpt === (easy ? 'easy' : 'expert');
+                btn.className = active
+                    ? 'app-mode-opt-btn py-2.5 px-3 rounded-xl text-xs font-extrabold transition border bg-sp-green text-sp-fg border-sp-green shadow'
+                    : 'app-mode-opt-btn py-2.5 px-3 rounded-xl text-xs font-bold transition border bg-lb-card text-slate-300 border-lb-border hover:bg-lb-elevated';
+            });
+
+            // 초보자 모드에서는 ListenBrainz 아이디 필수 입력 해제
+            const userInput = document.getElementById('setting-username');
+            if (userInput) userInput.required = !easy;
+
+            // 내비게이션 탭 이름 직관적으로 변경
+            document.querySelectorAll('[data-tab="discover"]').forEach(el => {
+                const sp = el.querySelector('span');
+                if (sp) sp.textContent = easy ? '추천·차트' : '발견';
+                else el.textContent = easy ? '추천·차트' : '발견';
+            });
+            document.querySelectorAll('[data-tab="rankings"]').forEach(el => {
+                const sp = el.querySelector('span');
+                if (sp) sp.textContent = easy ? '멜론 랭킹' : '역대 차트';
+                else el.textContent = easy ? '멜론 랭킹' : '역대 차트';
+            });
+
+            // 초보자 모드에서 숨겨진 탭에 있으면 홈으로 이동
+            if (easy && (state.activeTab === 'timeline' || state.activeTab === 'studio')) {
+                switchTab('home');
+            }
+        }
 
         const state = {
             sharedUser: sharedUserParam,
@@ -3404,6 +3516,81 @@
             };
         }
 
+        function renderEasyFavorites(data) {
+            const bodyEl = document.getElementById('easy-favorites-body');
+            if (!bodyEl) return;
+
+            document.querySelectorAll('.easy-period-btn').forEach(btn => {
+                const active = btn.dataset.easyPeriod === state.period;
+                btn.className = active
+                    ? 'easy-period-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-sp-green text-sp-fg transition'
+                    : 'easy-period-btn px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white transition';
+            });
+
+            if (!data.username) {
+                bodyEl.innerHTML = `
+                    <div class="col-span-full rounded-2xl bg-lb-bg border border-lb-border p-5 text-center space-y-3">
+                        <p class="text-xs text-slate-300 leading-relaxed">계정을 한 번만 연결해 두시면<br><strong class="text-white">제일 좋아하는 가수·노래</strong>와 <strong class="text-white">맞춤 추천곡</strong>이 자동으로 나와요.</p>
+                        <button type="button" id="btn-easy-connect" class="px-5 py-2.5 rounded-2xl bg-sp-green hover:bg-sp-greenBright text-sp-fg text-xs font-extrabold shadow active:scale-95 transition">🔑 계정 연결하기</button>
+                    </div>
+                `;
+                const cBtn = document.getElementById('btn-easy-connect');
+                if (cBtn) cBtn.addEventListener('click', openSettingsModal);
+                return;
+            }
+
+            const topA = (data.topArtists || []).slice(0, 5);
+            const topT = (data.topTracks || []).slice(0, 5);
+
+            const artistListHTML = topA.length === 0
+                ? `<p class="text-xs text-slate-500 py-4 text-center">아직 들은 기록이 없어요.</p>`
+                : topA.map((a, idx) => {
+                    const url = getYouTubeMusicSearchURL(a.name, '');
+                    const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}`;
+                    return `
+                        <a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer"
+                           class="group flex items-center justify-between gap-2.5 p-2.5 rounded-2xl bg-lb-card hover:bg-lb-elevated border border-lb-border/70 transition active:scale-[0.99]">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="w-7 h-7 rounded-xl bg-lb-bg flex items-center justify-center text-xs font-black text-lb-orange shrink-0">${medal}</span>
+                                <span class="text-sm font-extrabold text-white truncate group-hover:text-sp-green transition">${escapeHTML(a.name)}</span>
+                            </div>
+                            <span class="text-xs font-bold text-slate-400 shrink-0">${a.count.toLocaleString()}회 ▶</span>
+                        </a>
+                    `;
+                }).join('');
+
+            const trackListHTML = topT.length === 0
+                ? `<p class="text-xs text-slate-500 py-4 text-center">아직 들은 노래가 없어요.</p>`
+                : topT.map((t, idx) => {
+                    const url = getYouTubeMusicSearchURL(t.artist, t.track);
+                    const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}`;
+                    return `
+                        <a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer"
+                           class="group flex items-center justify-between gap-2.5 p-2.5 rounded-2xl bg-lb-card hover:bg-lb-elevated border border-lb-border/70 transition active:scale-[0.99]">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="w-7 h-7 rounded-xl bg-lb-bg flex items-center justify-center text-xs font-black text-sp-green shrink-0">${medal}</span>
+                                <div class="min-w-0">
+                                    <p class="text-sm font-extrabold text-white truncate group-hover:text-sp-green transition">${escapeHTML(t.track)}</p>
+                                    <p class="text-[11px] text-slate-400 truncate">${escapeHTML(t.artist)}</p>
+                                </div>
+                            </div>
+                            <span class="text-xs font-bold text-slate-400 shrink-0">${t.count.toLocaleString()}회 ▶</span>
+                        </a>
+                    `;
+                }).join('');
+
+            bodyEl.innerHTML = `
+                <div class="bg-lb-bg/75 border border-lb-border rounded-2xl p-3.5 space-y-2">
+                    <h4 class="text-xs font-extrabold text-lb-lavender px-1">🎤 제일 좋아하는 가수 TOP 5</h4>
+                    <div class="space-y-1.5">${artistListHTML}</div>
+                </div>
+                <div class="bg-lb-bg/75 border border-lb-border rounded-2xl p-3.5 space-y-2">
+                    <h4 class="text-xs font-extrabold text-lb-orange px-1">🎵 제일 많이 들은 노래 TOP 5</h4>
+                    <div class="space-y-1.5">${trackListHTML}</div>
+                </div>
+            `;
+        }
+
         function renderAll() {
             const data = buildLiveAnalytics(state.period);
             state.computed = data;
@@ -3425,6 +3612,7 @@
             renderHeatmap(data);
             renderChart(data);
             renderRankings(data);
+            renderEasyFavorites(data);
             renderGenreChart(data);
             renderTimeline(data);
             updateBookmarkPill();
@@ -3452,6 +3640,10 @@
             const sub = document.getElementById('header-subtitle');
             const dsText = document.getElementById('data-source-text');
 
+            if (isEasyMode()) {
+                sub.textContent = data.username ? `@${data.username} · 간편 모드` : '간편 모드 · 추천 & 멜론 랭킹';
+                return;
+            }
             if (!data.username) {
                 pill.textContent = '미연동';
                 pill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 shrink-0';
@@ -6271,6 +6463,41 @@ function switchTab(tabName) {
 
         function init() {
             applyThemeAndSkin();
+            applyAppMode();
+
+            document.querySelectorAll('.app-mode-opt-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    settings.appMode = btn.dataset.appModeOpt;
+                    safeStorage.set('lbkr_settings_v2', settings);
+                    applyAppMode();
+                    renderAll();
+                    showToast(
+                        settings.appMode === 'easy'
+                            ? '🌿 초보자(간편) 모드로 전환했습니다!'
+                            : '⚡ 숙련자(전체) 모드로 전환했습니다!',
+                        'success'
+                    );
+                });
+            });
+
+            const copyEasyBtn = document.getElementById('btn-copy-easy-link');
+            if (copyEasyBtn) {
+                copyEasyBtn.addEventListener('click', () => {
+                    const easyUrl = `${window.location.origin}${window.location.pathname}?mode=easy`;
+                    copyTextToClipboard(easyUrl, '🔗 부모님용 초보자 모드 링크를 복사했습니다!');
+                });
+            }
+
+            document.querySelectorAll('.easy-period-btn').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    state.period = btn.dataset.easyPeriod;
+                    const activeUser = getActiveUsername();
+                    if (activeUser && !state.liveData.officialStats[state.period]) {
+                        await fetchOfficialStatsForPeriod(activeUser, state.period);
+                    }
+                    renderAll();
+                });
+            });
 
             // 테마·UI 스타일 팝오버 토글
             const themeBtn = document.getElementById('btn-open-theme');
@@ -6749,7 +6976,7 @@ function switchTab(tabName) {
             if (getActiveUsername()) {
                 syncLiveListenBrainz({ silent: true });
                 setupAutoRefresh();
-            } else if (startTabParam !== 'archive') {
+            } else if (!isEasyMode() && startTabParam !== 'archive') {
                 openOnboardingModal();
             }
             if (startTabParam === 'archive') {
