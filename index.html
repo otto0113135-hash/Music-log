@@ -955,16 +955,26 @@
                 <!-- 연도 → 월별 아코디언 트리 (tree 모드일 때 표시) -->
                 <div id="archive-tree-bar" class="hidden space-y-2"></div>
 
-                <!-- 🚀 한·미·일 차트 역주행 & 글로벌 동시 차트인 감지기 -->
-                <div id="chart-trends-box" class="hidden rounded-2xl bg-lb-bg/85 border border-lb-border p-4 space-y-3">
-                    <div class="flex items-center justify-between gap-2 flex-wrap">
-                        <div class="flex items-center gap-1.5">
-                            <button type="button" data-trend-tab="global" class="trend-tab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-sp-green text-sp-fg transition">🌍 한·미·일 동시 차트인</button>
-                            <button type="button" data-trend-tab="movers" class="trend-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-lb-card border border-lb-border text-slate-300 hover:text-white transition">🚀 급상승 역주행</button>
+                <!-- 🚀 한·미·일 차트 역주행 & 동시 차트인 (접이식 토글 바) -->
+                <div class="rounded-2xl bg-lb-bg/70 border border-lb-border overflow-hidden">
+                    <button type="button" id="btn-toggle-trends-box" aria-expanded="false"
+                        class="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-extrabold text-slate-200 hover:bg-white/[0.03] transition">
+                        <span class="flex items-center gap-2">
+                            <span>🚀 차트인 · 급상승 역주행</span>
+                            <span id="trends-summary-pill" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sp-green/15 text-sp-green">접힘</span>
+                        </span>
+                        <span id="trends-toggle-chevron" class="text-[10px] text-slate-400">▼ 열기</span>
+                    </button>
+                    <div id="chart-trends-box" class="hidden px-3.5 pb-3.5 pt-2 border-t border-lb-border/70 space-y-3">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" data-trend-tab="global" class="trend-tab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-sp-green text-sp-fg transition">🌍 한·미·일 동시 차트인</button>
+                                <button type="button" data-trend-tab="movers" class="trend-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-lb-card border border-lb-border text-slate-300 hover:text-white transition">🚀 급상승 역주행</button>
+                            </div>
+                            <span id="chart-trends-date" class="text-[10px] font-bold text-slate-400"></span>
                         </div>
-                        <span id="chart-trends-date" class="text-[10px] font-bold text-slate-400"></span>
+                        <div id="chart-trends-body" class="space-y-2"></div>
                     </div>
-                    <div id="chart-trends-body" class="space-y-2"></div>
                 </div>
 
                 <!-- 결과 영역 -->
@@ -2271,13 +2281,14 @@
             try {
                 const playedSet = new Set(data.recentListens.map(l => `${normalizeMatchText(l.artist)}|||${normalizeMatchText(l.track)}`));
 
-                let seedArtists = data.topArtists.slice(0, 4).map(a => a.name);
-                let isFallbackSeed = false;
-                if (seedArtists.length === 0) {
-                    seedArtists = ['IU', 'NewJeans', 'The Weeknd', 'Billie Eilish'];
-                    isFallbackSeed = true;
-                }
+                const seedArtists = data.topArtists.slice(0, 4).map(a => a.name);
                 state.discoverData.recSeeds = seedArtists;
+                if (seedArtists.length === 0) {
+                    state.discoverData.recs = [];
+                    state.discoverData.recSource = '아직 들은 음악 기록이 없어 추천곡이 비어 있습니다.';
+                    state.discoverData.recsLoadedFor = cacheKey;
+                    return;
+                }
 
                 const genreSet = new Set();
                 const collected = [];
@@ -2358,9 +2369,15 @@
             const data = state.computed;
             if (!data) return;
 
-            const seeds = data.topArtists.slice(0, 6).map(a => a.name);
-            const effectiveSeeds = seeds.length > 0 ? seeds : ['IU', 'NewJeans', 'aespa', 'Billie Eilish'];
+            const effectiveSeeds = data.topArtists.slice(0, 6).map(a => a.name);
             const cacheKey = `${data.username}_${effectiveSeeds.join(',')}`;
+            if (effectiveSeeds.length === 0) {
+                state.discoverData.radarSeeds = [];
+                state.discoverData.radar = [];
+                state.discoverData.radarLoadedFor = cacheKey;
+                renderRadar();
+                return;
+            }
 
             if (!force && state.discoverData.radarLoadedFor === cacheKey && state.discoverData.radar.length > 0) {
                 renderRadar();
@@ -2570,7 +2587,7 @@
 
             const recs = state.discoverData.recs;
             if (!recs || recs.length === 0) {
-                listEl.innerHTML = `<div class="col-span-full py-12 text-center text-xs text-slate-500">추천 곡을 불러오지 못했습니다. 상단 '새로 불러오기'를 눌러 주세요.</div>`;
+                listEl.innerHTML = `<div class="col-span-full py-12 text-center text-xs text-slate-500">아직 들은 음악 기록이 없어 추천곡이 없습니다.</div>`;
                 return;
             }
 
@@ -2613,7 +2630,7 @@
 
             const items = state.discoverData.radar;
             if (!items || items.length === 0) {
-                listEl.innerHTML = `<div class="col-span-full py-12 text-center text-xs text-slate-500">최신 발매곡을 찾지 못했습니다. 상단 '새로 불러오기'를 눌러 주세요.</div>`;
+                listEl.innerHTML = `<div class="col-span-full py-12 text-center text-xs text-slate-500">아직 들은 아티스트 기록이 없어 신곡 레이더가 비어 있습니다.</div>`;
                 return;
             }
 
@@ -6923,6 +6940,20 @@ function switchTab(tabName) {
             if (btnStoryPrev) btnStoryPrev.addEventListener('click', () => stepRecapStory(-1));
             const btnStoryNext = document.getElementById('btn-story-next');
             if (btnStoryNext) btnStoryNext.addEventListener('click', () => stepRecapStory(1));
+            const btnToggleTrends = document.getElementById('btn-toggle-trends-box');
+            const trendsBox = document.getElementById('chart-trends-box');
+            const trendsChevron = document.getElementById('trends-toggle-chevron');
+            const trendsPill = document.getElementById('trends-summary-pill');
+            if (btnToggleTrends && trendsBox) {
+                btnToggleTrends.addEventListener('click', () => {
+                    const isHidden = trendsBox.classList.contains('hidden');
+                    trendsBox.classList.toggle('hidden', !isHidden);
+                    btnToggleTrends.setAttribute('aria-expanded', String(isHidden));
+                    if (trendsChevron) trendsChevron.textContent = isHidden ? '▲ 닫기' : '▼ 열기';
+                    if (trendsPill) trendsPill.textContent = isHidden ? '펼침' : '접힘';
+                });
+            }
+
             const btnStoryPng = document.getElementById('btn-story-save-png');
             if (btnStoryPng) btnStoryPng.addEventListener('click', exportStorySummaryPNG);
             const btnStoryShare = document.getElementById('btn-story-share');
