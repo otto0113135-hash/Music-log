@@ -1855,8 +1855,11 @@
                 success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-100',
                 error: 'bg-rose-950/95 border-rose-500/50 text-rose-100',
             };
+            while (container.children.length >= 2) {
+                container.firstElementChild.remove();
+            }
             const el = document.createElement('div');
-            el.className = `px-4 py-3 rounded-2xl border shadow-2xl text-xs font-bold backdrop-blur-md transition-all duration-300 opacity-0 -translate-y-2 ${styles[type] || styles.info}`;
+            el.className = `px-4 py-2.5 rounded-2xl border shadow-2xl text-xs font-bold backdrop-blur-md transition-all duration-300 opacity-0 -translate-y-2 ${styles[type] || styles.info}`;
             el.textContent = message;
             container.appendChild(el);
 
@@ -3645,26 +3648,6 @@
         function renderEasyFavorites(data) {
             const bodyEl = document.getElementById('easy-favorites-body');
             if (!bodyEl) return;
-
-            document.querySelectorAll('.stats-mode-btn').forEach(btn => {
-                btn.addEventListener('click', async () => {
-                    const targetMode = btn.dataset.statsMode;
-                    // 같은 버튼을 다시 누르면 자동전환('auto')으로 복귀, 다른 모드면 해당 모드로 고정
-                    settings.statsSourceMode = (settings.statsSourceMode === targetMode) ? 'auto' : targetMode;
-                    safeStorage.set('lbkr_settings_v2', settings);
-                    const activeUser = getActiveUsername();
-                    if (activeUser && !state.liveData.officialStats[state.period]) {
-                        await fetchOfficialStatsForPeriod(activeUser, state.period);
-                    }
-                    renderAll();
-                    const labelMap = {
-                        auto: '🔄 자동전환 (100곡 기준 자동 전환)',
-                        realtime: '⚡ 실시간 로그 집계',
-                        server: '🌐 서버연동 공식 통계',
-                    };
-                    showToast(`${labelMap[settings.statsSourceMode]} 모드로 변경했습니다.`, 'info');
-                });
-            });
 
             document.querySelectorAll('.easy-period-btn').forEach(btn => {
                 const active = btn.dataset.easyPeriod === state.period;
