@@ -730,11 +730,16 @@
                     <span id="insights-badge" class="self-start sm:self-auto px-2.5 py-1 rounded-full bg-sp-green/15 border border-sp-green/30 text-[10px] font-extrabold text-sp-green">Python 분석</span>
                 </div>
 
-                <div class="grid grid-cols-4 gap-1.5 bg-lb-bg p-1 rounded-2xl border border-lb-border">
-                    <button type="button" data-itab="radar" class="insight-tab-btn py-1.5 px-1 rounded-xl text-[11px] font-extrabold bg-sp-green text-sp-fg transition truncate">🕸️ 능력치</button>
-                    <button type="button" data-itab="age" class="insight-tab-btn py-1.5 px-1 rounded-xl text-[11px] font-bold text-slate-400 hover:text-white transition truncate">🕰️ 음악나이</button>
-                    <button type="button" data-itab="journeys" class="insight-tab-btn py-1.5 px-1 rounded-xl text-[11px] font-bold text-slate-400 hover:text-white transition truncate">📈 입덕사</button>
-                    <button type="button" data-itab="routines" class="insight-tab-btn py-1.5 px-1 rounded-xl text-[11px] font-bold text-slate-400 hover:text-white transition truncate">🌅 루틴</button>
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar bg-lb-bg p-1 rounded-2xl border border-lb-border">
+                    <button type="button" data-itab="radar" class="insight-tab-btn shrink-0 py-1.5 px-3 rounded-xl text-[11px] font-extrabold bg-sp-green text-sp-fg transition">🕸️ 능력치</button>
+                    <button type="button" data-itab="age" class="insight-tab-btn shrink-0 py-1.5 px-3 rounded-xl text-[11px] font-bold text-slate-400 hover:text-white transition">🕰️ 음악나이</button>
+                    <button type="button" data-itab="achievements" class="insight-tab-btn shrink-0 py-1.5 px-3 rounded-xl text-[11px] font-bold text-slate-400 hover:text-white transition">🏆 업적</button>
+                    <button type="button" data-itab="hipster" class="insight-tab-btn shrink-0 py-1.5 px-3 rounded-xl text-[11px] font-bold text-slate-400 hover:text-white transition">🕶️ 힙스터</button>
+                    <button type="button" data-itab="seasons" class="insight-tab-btn shrink-0 py-1.5 px-3 rounded-xl text-[11px] font-bold text-slate-400 hover:text-white transition">🌸 계절·날씨</button>
+                    <button type="button" data-itab="routines" class="insight-tab-btn shrink-0 py-1.5 px-3 rounded-xl text-[11px] font-bold text-slate-400 hover:text-white transition">🏭 근무·리듬</button>
+                    <button type="button" data-itab="capsule" class="insight-tab-btn shrink-0 py-1.5 px-3 rounded-xl text-[11px] font-bold text-slate-400 hover:text-white transition">📅 타임캡슐</button>
+                    <button type="button" data-itab="journeys" class="insight-tab-btn shrink-0 py-1.5 px-3 rounded-xl text-[11px] font-bold text-slate-400 hover:text-white transition">📈 입덕사</button>
+                    <button type="button" data-itab="worldcup" class="insight-tab-btn shrink-0 py-1.5 px-3 rounded-xl text-[11px] font-bold text-slate-400 hover:text-white transition">🎮 월드컵</button>
                 </div>
 
                 <div id="insights-content" class="min-h-[160px]">
@@ -7028,8 +7033,8 @@ function switchTab(tabName) {
             document.querySelectorAll('.insight-tab-btn').forEach(btn => {
                 const active = btn.dataset.itab === insightsState.activeTab;
                 btn.className = active
-                    ? 'insight-tab-btn py-1.5 px-1 rounded-xl text-[11px] font-extrabold bg-sp-green text-sp-fg transition truncate'
-                    : 'insight-tab-btn py-1.5 px-1 rounded-xl text-[11px] font-bold text-slate-400 hover:text-white transition truncate';
+                    ? 'insight-tab-btn shrink-0 py-1.5 px-3 rounded-xl text-[11px] font-extrabold bg-sp-green text-sp-fg transition'
+                    : 'insight-tab-btn shrink-0 py-1.5 px-3 rounded-xl text-[11px] font-bold text-slate-400 hover:text-white transition';
             });
 
             const found = getInsightsUserBucket();
@@ -7168,7 +7173,303 @@ function switchTab(tabName) {
                         ` : ''}
                     </div>
                 `;
+                // 생활 리듬 & 교대근무별 음악 패턴을 루틴 탭 상단에 덧붙이기
+                const lr = u.lifeRhythm || {};
+                const shifts = u.shiftMusic || [];
+                const extraTop = `
+                    <div class="grid grid-cols-3 gap-2 mb-3">
+                        <div class="rounded-2xl bg-lb-bg border border-lb-border p-3 text-center">
+                            <p class="text-[10px] font-bold text-slate-400">평균 첫 곡</p>
+                            <p class="text-base font-black text-white mt-0.5">${escapeHTML(lr.avgFirstTime || '-')}</p>
+                        </div>
+                        <div class="rounded-2xl bg-lb-bg border border-lb-border p-3 text-center">
+                            <p class="text-[10px] font-bold text-slate-400">평균 마지막 곡</p>
+                            <p class="text-base font-black text-lb-lavender mt-0.5">${escapeHTML(lr.avgLastTime || '-')}</p>
+                        </div>
+                        <div class="rounded-2xl bg-lb-bg border border-lb-border p-3 text-center">
+                            <p class="text-[10px] font-bold text-slate-400">일평균 재생</p>
+                            <p class="text-base font-black text-sp-green mt-0.5">${lr.avgDailyPlays || 0}곡</p>
+                        </div>
+                    </div>
+                    ${shifts.length ? `
+                        <div class="mb-4 space-y-2">
+                            <p class="text-xs font-extrabold text-white">🏭 교대근무별 음악 패턴</p>
+                            <div class="grid grid-cols-2 gap-2">
+                                ${shifts.map(s => `
+                                    <div class="rounded-2xl bg-lb-bg border border-lb-border p-3 space-y-1">
+                                        <div class="flex items-center justify-between">
+                                            <span class="px-2 py-0.5 rounded-lg bg-sp-green/15 text-sp-green text-[11px] font-black">${escapeHTML(s.shift)}</span>
+                                            <span class="text-[10px] font-bold text-slate-400">일평균 ${s.avgPerDay}곡 (${s.days}일)</span>
+                                        </div>
+                                        <p class="text-xs font-extrabold text-white truncate">${escapeHTML(s.topTrack)}</p>
+                                        <p class="text-[10px] text-slate-400 truncate">최애: ${escapeHTML(s.topArtist)}</p>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+                `;
+                bodyEl.innerHTML = extraTop + bodyEl.innerHTML;
+            } else if (tab === 'achievements') {
+                const ach = u.achievements || { unlocked: 0, total: 0, items: [] };
+                bodyEl.innerHTML = `
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between text-xs px-1">
+                            <span class="font-bold text-slate-300">달성한 음악 업적</span>
+                            <span class="font-black text-sp-green">${ach.unlocked} / ${ach.total} 달성</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            ${(ach.items || []).map(it => `
+                                <div class="rounded-2xl p-3.5 border transition space-y-1.5 ${it.unlocked ? 'bg-sp-green/10 border-sp-green/45' : 'bg-lb-bg/70 border-lb-border opacity-70'}">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xl">${it.icon}</span>
+                                        <span class="text-[10px] font-black px-2 py-0.5 rounded-full ${it.unlocked ? 'bg-sp-green text-sp-fg' : 'bg-white/10 text-slate-400'}">${it.unlocked ? '달성!' : `${it.pct}%`}</span>
+                                    </div>
+                                    <p class="text-xs font-black text-white">${escapeHTML(it.title)}</p>
+                                    <p class="text-[10px] text-slate-400 leading-snug">${escapeHTML(it.desc)}</p>
+                                    <div class="w-full h-1.5 bg-black/30 rounded-full overflow-hidden">
+                                        <div class="h-full rounded-full ${it.unlocked ? 'bg-sp-green' : 'bg-slate-500'}" style="width:${it.pct}%"></div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            } else if (tab === 'hipster') {
+                const h = u.hipster || { mainstreamPct: 0, hipsterPct: 0, verdict: '', hiddenGems: [] };
+                bodyEl.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="rounded-2xl bg-lb-bg border border-lb-border p-4 space-y-2.5">
+                            <p class="text-sm font-black text-white">${escapeHTML(h.verdict || '분석 중')}</p>
+                            <div class="flex items-center justify-between text-[11px] font-extrabold">
+                                <span class="text-lb-orange">🔥 대중픽 ${h.mainstreamPct}%</span>
+                                <span class="text-sky-400">🕶️ 힙스터 ${h.hipsterPct}%</span>
+                            </div>
+                            <div class="w-full h-3 rounded-full overflow-hidden bg-sky-500/30 flex">
+                                <div class="h-full bg-gradient-to-r from-amber-400 to-rose-500" style="width:${h.mainstreamPct}%"></div>
+                                <div class="h-full bg-gradient-to-r from-sky-400 to-indigo-500" style="width:${h.hipsterPct}%"></div>
+                            </div>
+                        </div>
+                        ${(h.hiddenGems && h.hiddenGems.length) ? `
+                            <div class="space-y-1.5">
+                                <p class="text-xs font-extrabold text-white">💎 차트에 없던 나만의 숨은 명곡</p>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    ${h.hiddenGems.map(g => `
+                                        <a href="${escapeHTML(getYouTubeMusicSearchURL(g.artist, g.track))}" target="_blank" rel="noopener noreferrer"
+                                           class="flex items-center justify-between gap-2 rounded-xl bg-lb-bg/80 hover:bg-lb-elevated border border-lb-border px-3 py-2 transition">
+                                            <div class="min-w-0">
+                                                <p class="text-xs font-bold text-white truncate">${escapeHTML(g.track)}</p>
+                                                <p class="text-[10px] text-slate-400 truncate">${escapeHTML(g.artist)}</p>
+                                            </div>
+                                            <span class="text-[11px] font-black text-sky-400 shrink-0">${g.count}회</span>
+                                        </a>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            } else if (tab === 'seasons') {
+                const seasons = u.seasons || [];
+                const wMusic = u.weatherMusic || [];
+                const todayW = insightsState.data && insightsState.data.todayWeather;
+                bodyEl.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-2 gap-2.5">
+                            ${seasons.map(s => `
+                                <div class="rounded-2xl bg-lb-bg border border-lb-border p-3.5 space-y-1.5">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs font-black text-white">${escapeHTML(s.label)}</span>
+                                        <span class="text-[10px] font-bold text-slate-400">${s.total}곡</span>
+                                    </div>
+                                    ${s.topArtist ? `<p class="text-[11px] font-bold text-sp-green truncate">최애: ${escapeHTML(s.topArtist)}</p>` : '<p class="text-[11px] text-slate-500">기록 없음</p>'}
+                                    ${(s.topTracks || []).slice(0, 2).map((t, i) => `
+                                        <p class="text-[10px] text-slate-300 truncate">${i + 1}. ${escapeHTML(t.track)}</p>
+                                    `).join('')}
+                                </div>
+                            `).join('')}
+                        </div>
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between">
+                                <p class="text-xs font-extrabold text-white">🌤️ 날씨별 단골 음악</p>
+                                ${todayW ? `<span class="text-[10px] font-bold text-slate-400">오늘 동탄: ${todayW.emoji} ${escapeHTML(todayW.label)} ${todayW.temp}°C</span>` : ''}
+                            </div>
+                            ${wMusic.length ? `
+                                <div class="grid grid-cols-2 gap-2">
+                                    ${wMusic.map(w => `
+                                        <div class="rounded-2xl bg-lb-bg/80 border border-lb-border p-3 space-y-1">
+                                            <p class="text-xs font-black text-white">${w.emoji} ${escapeHTML(w.label)} <span class="text-[10px] text-slate-400 font-bold">(${w.total}곡)</span></p>
+                                            ${(w.topTracks || []).slice(0, 2).map(t => `<p class="text-[10px] text-slate-300 truncate">• ${escapeHTML(t.track)}</p>`).join('')}
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            ` : `<p class="text-[11px] text-slate-500 text-center py-2">오늘부터 매일 날씨가 자동 기록되어 데이터가 쌓이면 표시됩니다.</p>`}
+                        </div>
+                    </div>
+                `;
+            } else if (tab === 'capsule') {
+                const caps = u.timeCapsule || [];
+                const rh = u.rankHistory || [];
+                bodyEl.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="space-y-2">
+                            <p class="text-xs font-extrabold text-white">📅 과거 오늘의 내가 들은 노래</p>
+                            ${caps.length ? `
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    ${caps.map(c => `
+                                        <div class="rounded-2xl bg-lb-bg border border-lb-border p-3.5 space-y-1.5">
+                                            <div class="flex items-center justify-between">
+                                                <span class="text-xs font-black text-lb-orange">${escapeHTML(c.label)}</span>
+                                                <span class="text-[10px] text-slate-400">${escapeHTML(c.date)} · ${c.total}곡</span>
+                                            </div>
+                                            ${(c.tracks || []).map(t => `
+                                                <a href="${escapeHTML(getYouTubeMusicSearchURL(t.artist, t.track))}" target="_blank" rel="noopener noreferrer" class="block text-[11px] text-slate-200 hover:text-sp-green truncate">♪ ${escapeHTML(t.track)} — <span class="text-slate-400">${escapeHTML(t.artist)}</span></a>
+                                            `).join('')}
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            ` : `<p class="text-xs text-slate-500 py-4 text-center rounded-2xl bg-lb-bg border border-lb-border">과거 오늘(1주/1개월/3개월/1년 전)에 일치하는 기록이 아직 없습니다.</p>`}
+                        </div>
+                        ${rh.length ? `
+                            <div class="space-y-2">
+                                <p class="text-xs font-extrabold text-white">📈 주간 내 차트 1위 변천사</p>
+                                <div class="space-y-1.5">
+                                    ${rh.slice().reverse().map(w => `
+                                        <div class="rounded-xl bg-lb-bg/80 border border-lb-border px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                                            <span class="font-black text-lb-lavender shrink-0">${escapeHTML(w.week)}</span>
+                                            <span class="truncate text-white font-bold">${escapeHTML((w.artists && w.artists[0]) || '-')} · <span class="text-slate-400 font-normal">${escapeHTML((w.tracks && w.tracks[0]) || '')}</span></span>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            } else if (tab === 'worldcup') {
+                renderWorldcupView(bodyEl, u.worldcupPool || []);
             }
+        }
+
+        // 🎮 10번: 내 최애곡 이상형 월드컵 미니게임
+        const wcState = { active: false, round: [], nextRound: [], idx: 0, roundSize: 16, winner: null };
+        function startWorldcup(pool, size) {
+            const shuffled = pool.slice(0, size).sort(() => Math.random() - 0.5);
+            wcState.active = true;
+            wcState.round = shuffled;
+            wcState.nextRound = [];
+            wcState.idx = 0;
+            wcState.roundSize = shuffled.length;
+            wcState.winner = null;
+            renderInsightsWidget();
+        }
+        function pickWorldcupChoice(choiceIdx) {
+            const picked = wcState.round[wcState.idx + choiceIdx];
+            if (!picked) return;
+            wcState.nextRound.push(picked);
+            wcState.idx += 2;
+            if (wcState.idx >= wcState.round.length) {
+                if (wcState.nextRound.length === 1) {
+                    wcState.winner = wcState.nextRound[0];
+                    wcState.active = false;
+                    const hof = safeStorage.get('lbkr_wc_hof_v1', []);
+                    hof.unshift({ track: wcState.winner.track, artist: wcState.winner.artist, date: getLocalDateKey(new Date()) });
+                    safeStorage.set('lbkr_wc_hof_v1', hof.slice(0, 10));
+                } else {
+                    wcState.round = wcState.nextRound;
+                    wcState.nextRound = [];
+                    wcState.idx = 0;
+                    wcState.roundSize = wcState.round.length;
+                }
+            }
+            renderInsightsWidget();
+        }
+        function renderWorldcupView(bodyEl, pool) {
+            const hof = safeStorage.get('lbkr_wc_hof_v1', []);
+            if (wcState.winner) {
+                const w = wcState.winner;
+                bodyEl.innerHTML = `
+                    <div class="rounded-2xl bg-lb-bg border border-sp-green/50 p-5 text-center space-y-3">
+                        <span class="px-3 py-1 rounded-full bg-sp-green text-sp-fg text-xs font-black">👑 오늘의 내 인생곡 1위</span>
+                        <div class="w-24 h-24 mx-auto rounded-2xl overflow-hidden border border-white/15">
+                            ${buildArtworkThumbHTML(w.artist, w.track, null, null, 'w-full h-full rounded-none border-0', w.artwork || null)}
+                        </div>
+                        <div>
+                            <p class="text-base font-black text-white">${escapeHTML(w.track)}</p>
+                            <p class="text-xs text-slate-400">${escapeHTML(w.artist)} · 누적 ${w.count}회</p>
+                        </div>
+                        <div class="flex items-center justify-center gap-2 pt-1">
+                            <a href="${escapeHTML(getYouTubeMusicSearchURL(w.artist, w.track))}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-sp-green text-sp-fg text-xs font-extrabold">▶ 바로 듣기</a>
+                            <button type="button" id="btn-wc-reset" class="px-4 py-2 rounded-xl bg-lb-elevated text-white text-xs font-bold">🔄 다시 하기</button>
+                        </div>
+                    </div>
+                `;
+                const rBtn = document.getElementById('btn-wc-reset');
+                if (rBtn) rBtn.addEventListener('click', () => { wcState.winner = null; renderInsightsWidget(); });
+                return;
+            }
+            if (wcState.active && wcState.idx + 1 < wcState.round.length) {
+                const a = wcState.round[wcState.idx];
+                const b = wcState.round[wcState.idx + 1];
+                const roundLabel = wcState.roundSize === 2 ? '결승전' : `${wcState.roundSize}강`;
+                const matchNum = Math.floor(wcState.idx / 2) + 1;
+                const totalMatches = Math.floor(wcState.round.length / 2);
+                bodyEl.innerHTML = `
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between text-xs px-1">
+                            <span class="font-black text-sp-green">🎮 ${roundLabel} (${matchNum}/${totalMatches})</span>
+                            <button type="button" id="btn-wc-cancel" class="text-[11px] text-slate-400 hover:text-white">그만하기</button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            ${[a, b].map((it, ci) => `
+                                <button type="button" data-wc-pick="${ci}" class="wc-pick-btn group rounded-2xl bg-lb-bg hover:bg-lb-elevated border border-lb-border hover:border-sp-green p-3.5 text-center space-y-2 transition active:scale-95">
+                                    <div class="w-20 h-20 mx-auto rounded-xl overflow-hidden">
+                                        ${buildArtworkThumbHTML(it.artist, it.track, null, null, 'w-full h-full rounded-none border-0', it.artwork || null)}
+                                    </div>
+                                    <p class="text-xs font-black text-white line-clamp-2 group-hover:text-sp-green transition">${escapeHTML(it.track)}</p>
+                                    <p class="text-[10px] text-slate-400 truncate">${escapeHTML(it.artist)}</p>
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+                bodyEl.querySelectorAll('.wc-pick-btn').forEach(btn => {
+                    btn.addEventListener('click', () => pickWorldcupChoice(Number(btn.dataset.wcPick)));
+                });
+                const cBtn = document.getElementById('btn-wc-cancel');
+                if (cBtn) cBtn.addEventListener('click', () => { wcState.active = false; renderInsightsWidget(); });
+                return;
+            }
+            const maxPow = pool.length >= 32 ? 32 : (pool.length >= 16 ? 16 : (pool.length >= 8 ? 8 : (pool.length >= 4 ? 4 : 0)));
+            bodyEl.innerHTML = `
+                <div class="space-y-3">
+                    <div class="rounded-2xl bg-lb-bg border border-lb-border p-4 text-center space-y-3">
+                        <p class="text-sm font-black text-white">🎮 내 최애곡 이상형 월드컵</p>
+                        <p class="text-xs text-slate-400">누적 최애곡 ${pool.length}곡 중에서 진짜 내 인생곡 1위를 뽑아보세요!</p>
+                        ${maxPow >= 4 ? `
+                            <div class="flex items-center justify-center gap-2 flex-wrap">
+                                ${[8, 16, 32].filter(n => pool.length >= n).map(n => `
+                                    <button type="button" data-wc-start="${n}" class="wc-start-btn px-4 py-2 rounded-xl bg-sp-green hover:bg-sp-greenBright text-sp-fg text-xs font-extrabold shadow active:scale-95 transition">${n}강 시작</button>
+                                `).join('')}
+                                ${pool.length < 8 ? `<button type="button" data-wc-start="4" class="wc-start-btn px-4 py-2 rounded-xl bg-sp-green text-sp-fg text-xs font-extrabold">4강 시작</button>` : ''}
+                            </div>
+                        ` : `<p class="text-xs text-slate-500">최소 4곡 이상의 누적 기록이 필요합니다.</p>`}
+                    </div>
+                    ${hof.length ? `
+                        <div class="space-y-1.5">
+                            <p class="text-xs font-extrabold text-white">🏆 역대 월드컵 우승 명예의 전당</p>
+                            ${hof.slice(0, 4).map(h => `
+                                <div class="rounded-xl bg-lb-bg/80 border border-lb-border px-3 py-2 flex items-center justify-between text-xs">
+                                    <span class="font-bold text-white truncate">👑 ${escapeHTML(h.track)} — <span class="text-slate-400">${escapeHTML(h.artist)}</span></span>
+                                    <span class="text-[10px] text-slate-500 shrink-0">${escapeHTML(h.date)}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+            bodyEl.querySelectorAll('.wc-start-btn').forEach(btn => {
+                btn.addEventListener('click', () => startWorldcup(pool, Number(btn.dataset.wcStart)));
+            });
         }
 
         function renderChartTrendsBox() {

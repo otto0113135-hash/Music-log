@@ -15,10 +15,17 @@ RAW_CACHE_FILE = "recap-raw-cache.json"
 META_CACHE_FILE = "recap-meta-cache.json"
 MELON_YEARLY_FILE = "melon-yearly.json"
 CHART_STATS_FILE = "chart-stats.json"
+DIARY_FILE = "music-diary.json"
 HISTORY_DIR = "history"
 OUT_FILE = "insights.json"
 
 MAX_ITUNES_LOOKUPS_PER_RUN = 40
+
+# 동탄 기준 좌표 (Open-Meteo 무료 API, 키 불필요)
+WEATHER_LAT = 37.2006
+WEATHER_LON = 127.0736
+
+SHIFT_KEYWORDS = ["데이", "오피스", "스윙", "GY"]
 
 
 def load_json(path, default):
@@ -55,7 +62,6 @@ def get_target_users():
 
 
 def extract_listen_record(item):
-    # 1) 리스트/튜플 축약 포맷: [ts, artist, track, ...]
     if isinstance(item, (list, tuple)) and len(item) >= 3:
         try:
             ts = int(item[0])
@@ -71,7 +77,6 @@ def extract_listen_record(item):
     if not isinstance(item, dict):
         return None
 
-    # 2) 타임스탬프 추출 (다양한 키 이름 지원)
     ts_raw = (
         item.get("listened_at")
         or item.get("ts")
@@ -87,19 +92,13 @@ def extract_listen_record(item):
     if ts <= 0:
         return None
 
-    # 3) 아티스트 / 곡명 추출 (표준 ListenBrainz 구조 + 축약 키 구조 모두 지원)
     meta = item.get("track_metadata")
     if isinstance(meta, dict):
         artist = (meta.get("artist_name") or meta.get("artist") or "").strip()
         track = (meta.get("track_name") or meta.get("track") or "").strip()
         album = (meta.get("release_name") or meta.get("album") or "").strip()
     else:
-        artist = str(
-            item.get("artist")
-            or item.get("artist_name")
-            or item.get("a")
-            or ""
-        ).strip()
+        artist = str(item.get("artist") or item.get("artist_name") or item.get("a") or "").strip()
         track_val = (
             item.get("track")
             or item.get("track_name")
@@ -111,12 +110,7 @@ def extract_listen_record(item):
             or ""
         )
         track = str(track_val).strip()
-        album = str(
-            item.get("album")
-            or item.get("release_name")
-            or item.get("al")
-            or ""
-        ).strip()
+        album = str(item.get("album") or item.get("release_name") or item.get("al") or "").strip()
 
     if not artist or not track:
         return None
@@ -186,15 +180,129 @@ def load_user_listens(username, raw_cache):
         print(f"  - [{username}] 캐시 파싱 결과 0곡 -> ListenBrainz API에서 직접 조회")
         api_raw = fetch_listenbrainz_fallback(username, max_listens=1500)
         records = parse_records(api_raw)
-
     return records
 
 
+# =====================================================================
+# 🌤️ 무료 날씨 (Open-Meteo, API 키 불필요) & 🏭 교대근무 iCal 파서
+# =====================================================================
+def classify_wmo_weather(code):
+    try:
+        c = int(code)
+    except Exception:
+        return "맑음", "☀️"
+    if c in (0, 1):
+        return "맑음", "☀️"
+    if c in (2, 3, 45, 48):
+        return "흐림", "☁️"
+    if c in (71, 73, 75, 77, 85, 86):
+        return "눈", "❄️"
+    return "비", "🌧️"
+
+
+def update_weather_diary(diary):
+    weather_map = diary.setdefault("weather", {})
+    try:
+        url = (
+            f"https://api.open-meteo.com/v1/forecast"
+            f"?latitude={WEATHER_LAT}&longitude={WEATHER_LON}"
+            f"&daily=weather_code,temperature_2m_max,temperature_2m_min"
+            f"&timezone=Asia%2FSeoul&past_days=2&forecast_days=1"
+        )
+        r = requests.get(url, timeout=12)
+        if not r.ok:
+            return
+        daily = r.json().get("daily") or {}
+        dates = daily.get("time") or []
+        codes = daily.get("weather_code") or []
+        tmax = daily.get("temperature_2m_max") or []
+        tmin = daily.get("temperature_2m_min") or []
+        for i, d_str in enumerate(dates):
+            code = codes[i] if i < len(codes) else 0
+            label, emoji = classify_wmo_weather(code)
+            hi = tmax[i] if i < len(tmax) and tmax[i] is not None else 0
+            lo = tmin[i] if i < len(tmin) and tmin[i] is not None else 0
+            weather_map[d_str] = {
+                "code": int(code) if code is not None else 0,
+                "label": label,
+                "emoji": emoji,
+                "temp": round((hi + lo) / 2, 1),
+            }
+        print(f"  - 날씨 기록 업데이트 완료 (누적 {len(weather_map)}일)")
+    except Exception as e:
+        print(f"  - [경고] Open-Meteo 날씨 조회 실패: {e}")
+
+
+def parse_ical_date(val):
+    m = re.search(r"(\d{4})(\d{2})(\d{2})", str(val or ""))
+    if not m:
+        return None
+    try:
+        return datetime(int(m.group(1)), int(m.group(2)), int(m.group(3)), tzinfo=KST).date()
+    except Exception:
+        return None
+
+
+def update_shifts_diary(diary):
+    ical_url = (os.environ.get("SHIFT_ICAL_URL") or "").strip()
+    if not ical_url:
+        return
+    shifts_map = diary.setdefault("shifts", {})
+    try:
+        r = requests.get(ical_url, timeout=20)
+        if not r.ok:
+            print(f"  - [경고] 교대근무 iCal 응답 오류 ({r.status_code})")
+            return
+        # iCal 줄바꿈 언폴딩 (RFC 5545)
+        raw_text = re.sub(r"\r?\n[ \t]", "", r.text)
+        vevents = re.findall(r"BEGIN:VEVENT(.*?)END:VEVENT", raw_text, flags=re.S)
+        added = 0
+        for ev in vevents:
+            sum_m = re.search(r"^SUMMARY(?:;[^:]*)?:(.*)$", ev, flags=re.M)
+            if not sum_m:
+                continue
+            summary = sum_m.group(1).strip()
+            matched_shift = None
+            for kw in SHIFT_KEYWORDS:
+                if kw in summary:
+                    matched_shift = kw
+                    break
+            if not matched_shift:
+                continue
+
+            st_m = re.search(r"^DTSTART(?:;[^:]*)?:(.*)$", ev, flags=re.M)
+            en_m = re.search(r"^DTEND(?:;[^:]*)?:(.*)$", ev, flags=re.M)
+            if not st_m:
+                continue
+            st_raw = st_m.group(1).strip()
+            st_date = parse_ical_date(st_raw)
+            if not st_date:
+                continue
+            en_date = parse_ical_date(en_m.group(1).strip()) if en_m else st_date
+            if en_date and "T" not in st_raw and en_date > st_date:
+                en_date = en_date - timedelta(days=1)
+            if not en_date or en_date < st_date:
+                en_date = st_date
+
+            cur = st_date
+            span_limit = 0
+            while cur <= en_date and span_limit < 31:
+                shifts_map[cur.strftime("%Y-%m-%d")] = matched_shift
+                cur += timedelta(days=1)
+                span_limit += 1
+                added += 1
+        print(f"  - 교대근무 캘린더 파싱 완료 (총 {len(shifts_map)}일 기록됨)")
+    except Exception as e:
+        print(f"  - [경고] 교대근무 iCal 파싱 실패: {e}")
+
+
+# =====================================================================
+# 연도 매칭 & iTunes 자동 보강
+# =====================================================================
 def build_year_lookup(melon_data, meta_cache):
     track_year = {}
     artist_years = defaultdict(list)
 
-    # 1) 멜론 역대 연간 차트 (1964~2025)
     years_obj = (melon_data or {}).get("years") or {}
     for y_str, tracks in years_obj.items():
         try:
@@ -211,7 +319,6 @@ def build_year_lookup(melon_data, meta_cache):
                 track_year[key] = y
             artist_years[na].append(y)
 
-    # 2) recap-meta-cache.json 발매일/연도 반영
     if isinstance(meta_cache, dict):
         for k, v in meta_cache.items():
             if not isinstance(v, dict):
@@ -239,11 +346,9 @@ def build_year_lookup(melon_data, meta_cache):
 
 
 def enrich_years_with_itunes(records, track_year, meta_cache):
-    """멜론/캐시에 없는 곡의 발매 연도를 iTunes API로 조회해 recap-meta-cache.json에 누적 저장합니다."""
     if not isinstance(meta_cache, dict):
         return False
 
-    # 많이 들은 곡 우선으로 미매칭 곡 추출
     pair_counts = Counter((rec["artist"], rec["track"]) for rec in records)
     missing = []
     seen_norm = set()
@@ -275,6 +380,7 @@ def enrich_years_with_itunes(records, track_year, meta_cache):
         term = f"{clean_a} {clean_t}".strip()
         year_found = None
         rel_str = ""
+        art_url = ""
         try:
             r = requests.get(
                 "https://itunes.apple.com/search",
@@ -285,6 +391,7 @@ def enrich_years_with_itunes(records, track_year, meta_cache):
                 results = r.json().get("results") or []
                 if results:
                     rel_str = results[0].get("releaseDate") or ""
+                    art_url = (results[0].get("artworkUrl100") or "").replace("100x100bb", "300x300bb")
                     m = re.search(r"(19\d{2}|20\d{2})", rel_str)
                     if m:
                         year_found = int(m.group(1))
@@ -300,6 +407,8 @@ def enrich_years_with_itunes(records, track_year, meta_cache):
             if rel_str and not entry.get("releaseDate"):
                 entry["releaseDate"] = rel_str[:10]
             track_year[nkey] = year_found
+        if art_url and not entry.get("artwork"):
+            entry["artwork"] = art_url
         meta_cache[raw_key] = entry
         updated = True
         time.sleep(0.25)
@@ -307,6 +416,9 @@ def enrich_years_with_itunes(records, track_year, meta_cache):
     return updated
 
 
+# =====================================================================
+# 기존 4종 + 신규 6종 + 다이어리(날씨/교대근무/순위히스토리) 분석
+# =====================================================================
 def compute_music_age(records, track_year, artist_median):
     decade_counts = Counter()
     year_counts = Counter()
@@ -314,8 +426,7 @@ def compute_music_age(records, track_year, artist_median):
     matched = 0
 
     for rec in records:
-        na = norm_text(rec["artist"])
-        nt = norm_text(rec["track"])
+        na, nt = norm_text(rec["artist"]), norm_text(rec["track"])
         y = track_year.get(f"{na}|||{nt}")
         if y is None:
             y = artist_median.get(na)
@@ -324,31 +435,17 @@ def compute_music_age(records, track_year, artist_median):
         matched += 1
         weighted_sum += y
         year_counts[y] += 1
-        decade = f"{(y // 10) * 10}s"
-        decade_counts[decade] += 1
+        decade_counts[f"{(y // 10) * 10}s"] += 1
 
     if matched == 0:
-        return {
-            "avgYear": None,
-            "goldenYear": None,
-            "goldenDecade": None,
-            "matchedPlays": 0,
-            "decades": [],
-            "comment": "연도 매칭 데이터가 아직 부족합니다.",
-        }
+        return {"avgYear": None, "goldenYear": None, "goldenDecade": None, "matchedPlays": 0, "decades": [], "comment": "연도 매칭 데이터가 아직 부족합니다."}
 
     avg_year = round(weighted_sum / matched)
     golden_year = year_counts.most_common(1)[0][0]
     golden_decade = decade_counts.most_common(1)[0][0]
-    dec_order = sorted(decade_counts.keys())
     decades_list = [
-        {
-            "decade": d,
-            "label": f"{d[:-1]}년대",
-            "count": decade_counts[d],
-            "pct": round(decade_counts[d] * 100 / matched),
-        }
-        for d in dec_order
+        {"decade": d, "label": f"{d[:-1]}년대", "count": decade_counts[d], "pct": round(decade_counts[d] * 100 / matched)}
+        for d in sorted(decade_counts.keys())
     ]
 
     if avg_year <= 1999:
@@ -377,13 +474,8 @@ def compute_radar_stats(records, chart_track_keys):
 
     now_kst = datetime.now(KST)
     cutoff_30d = int((now_kst - timedelta(days=30)).timestamp())
-
-    night_plays = 0
-    weekend_plays = 0
-    chart_hits = 0
-    unique_tracks = set()
-    unique_artists = set()
-    active_days_30d = set()
+    night_plays = weekend_plays = chart_hits = 0
+    unique_tracks, unique_artists, active_days_30d = set(), set(), set()
 
     for rec in records:
         dt = datetime.fromtimestamp(rec["ts"], KST)
@@ -393,32 +485,20 @@ def compute_radar_stats(records, chart_track_keys):
             weekend_plays += 1
         if rec["ts"] >= cutoff_30d:
             active_days_30d.add(dt.strftime("%Y-%m-%d"))
-
-        na = norm_text(rec["artist"])
-        nt = norm_text(rec["track"])
+        na, nt = norm_text(rec["artist"]), norm_text(rec["track"])
         unique_tracks.add(f"{na}|||{nt}")
         unique_artists.add(na)
         if f"{na}|||{nt}" in chart_track_keys or (len(nt) >= 3 and nt in chart_track_keys):
             chart_hits += 1
 
-    night_score = min(100, round((night_plays / total) * 200))
-    repeat_ratio = 1.0 - (len(unique_tracks) / total)
-    obsession_score = min(100, max(10, round(repeat_ratio * 135)))
-    explorer_score = min(100, max(10, round((len(unique_artists) / math.sqrt(total * 3.2)) * 45)))
-    weekend_ratio = weekend_plays / total
-    weekend_score = min(100, max(10, round((weekend_ratio / 0.55) * 100)))
-    chart_score = min(100, max(5, round((chart_hits / total) * 220)))
-    consistency_score = min(100, round((len(active_days_30d) / 30.0) * 100))
-
     scores = [
-        {"key": "night", "label": "야행성", "value": night_score},
-        {"key": "obsession", "label": "집착도", "value": obsession_score},
-        {"key": "explorer", "label": "탐험력", "value": explorer_score},
-        {"key": "weekend", "label": "주말형", "value": weekend_score},
-        {"key": "trend", "label": "차트친화", "value": chart_score},
-        {"key": "consistency", "label": "성실도", "value": consistency_score},
+        {"key": "night", "label": "야행성", "value": min(100, round((night_plays / total) * 200))},
+        {"key": "obsession", "label": "집착도", "value": min(100, max(10, round((1.0 - len(unique_tracks) / total) * 135)))},
+        {"key": "explorer", "label": "탐험력", "value": min(100, max(10, round((len(unique_artists) / math.sqrt(total * 3.2)) * 45)))},
+        {"key": "weekend", "label": "주말형", "value": min(100, max(10, round(((weekend_plays / total) / 0.55) * 100)))},
+        {"key": "trend", "label": "차트친화", "value": min(100, max(5, round((chart_hits / total) * 220)))},
+        {"key": "consistency", "label": "성실도", "value": min(100, round((len(active_days_30d) / 30.0) * 100))},
     ]
-
     top_stat = max(scores, key=lambda x: x["value"])["key"]
     badge_map = {
         "night": ("🌙 새벽 감성 올빼미", "밤과 새벽 시간에 음악 몰입도가 가장 높아요"),
@@ -429,14 +509,12 @@ def compute_radar_stats(records, chart_track_keys):
         "consistency": ("📅 매일 출석 개근상", "하루도 빠짐없이 꾸준히 음악을 듣는 성실파예요"),
     }
     badge, summary = badge_map.get(top_stat, ("🎧 올라운더 리스너", "모든 음악 능력치가 고르게 발달했어요"))
-
     return {"scores": scores, "badge": badge, "summary": summary}
 
 
 def compute_artist_journeys(records):
     if not records:
         return []
-
     now_kst = datetime.now(KST)
     cutoff_30 = int((now_kst - timedelta(days=30)).timestamp())
     cutoff_60 = int((now_kst - timedelta(days=60)).timestamp())
@@ -460,26 +538,19 @@ def compute_artist_journeys(records):
         by_artist[na].append(rec["ts"])
         artist_display[na] = rec["artist"]
 
-    top_artists = sorted(by_artist.items(), key=lambda x: -len(x[1]))[:10]
     journeys = []
-
-    for na, ts_list in top_artists:
+    for na, ts_list in sorted(by_artist.items(), key=lambda x: -len(x[1]))[:10]:
         ts_list.sort()
-        first_ts = ts_list[0]
-        last_ts = ts_list[-1]
-        first_date = datetime.fromtimestamp(first_ts, KST).strftime("%Y.%m.%d")
-        last_date = datetime.fromtimestamp(last_ts, KST).strftime("%Y.%m.%d")
-
+        first_ts, last_ts = ts_list[0], ts_list[-1]
         month_counts = Counter(datetime.fromtimestamp(t, KST).strftime("%Y-%m") for t in ts_list)
         peak_ym, peak_cnt = month_counts.most_common(1)[0]
-
         recent_30 = sum(1 for t in ts_list if t >= cutoff_30)
         prev_30 = sum(1 for t in ts_list if cutoff_60 <= t < cutoff_30)
-        days_since_last = max(0, (int(now_kst.timestamp()) - last_ts) // 86400)
+        days_since = max(0, (int(now_kst.timestamp()) - last_ts) // 86400)
 
         if first_ts >= cutoff_30:
             status, tone = "🚀 급입덕", "emerald"
-        elif recent_30 == 0 and days_since_last >= 21:
+        elif recent_30 == 0 and days_since >= 21:
             status, tone = "🧊 권태기", "sky"
         elif prev_30 == 0 and recent_30 >= 3:
             status, tone = "🔄 재입덕", "amber"
@@ -488,12 +559,11 @@ def compute_artist_journeys(records):
         else:
             status, tone = "🎧 잔잔한 애정", "slate"
 
-        sparkline = [month_counts.get(ym, 0) for ym in recent_months]
         journeys.append({
             "artist": artist_display[na],
             "total": len(ts_list),
-            "firstSeen": first_date,
-            "lastSeen": last_date,
+            "firstSeen": datetime.fromtimestamp(first_ts, KST).strftime("%Y.%m.%d"),
+            "lastSeen": datetime.fromtimestamp(last_ts, KST).strftime("%Y.%m.%d"),
             "peakMonth": peak_ym,
             "peakCount": peak_cnt,
             "recent30d": recent_30,
@@ -501,9 +571,8 @@ def compute_artist_journeys(records):
             "status": status,
             "tone": tone,
             "months": recent_months,
-            "sparkline": sparkline,
+            "sparkline": [month_counts.get(ym, 0) for ym in recent_months],
         })
-
     return journeys
 
 
@@ -514,13 +583,7 @@ def compute_routines_and_combos(records):
     slot_firsts = {}
     for rec in records:
         dt = datetime.fromtimestamp(rec["ts"], KST)
-        h = dt.hour
-        if 5 <= h <= 11:
-            slot = "morning"
-        elif 12 <= h <= 17:
-            slot = "afternoon"
-        else:
-            slot = "night"
+        slot = "morning" if 5 <= dt.hour <= 11 else ("afternoon" if 12 <= dt.hour <= 17 else "night")
         day_key = (dt.strftime("%Y-%m-%d"), slot)
         if day_key not in slot_firsts:
             slot_firsts[day_key] = (rec["artist"], rec["track"])
@@ -529,31 +592,312 @@ def compute_routines_and_combos(records):
     for (_, slot), pair in slot_firsts.items():
         slot_counters[slot][pair] += 1
 
-    openers = {}
-    for slot in ("morning", "afternoon", "night"):
-        openers[slot] = [
-            {"artist": a, "track": t, "count": c}
-            for (a, t), c in slot_counters[slot].most_common(3)
-        ]
+    openers = {
+        slot: [{"artist": a, "track": t, "count": c} for (a, t), c in slot_counters[slot].most_common(3)]
+        for slot in ("morning", "afternoon", "night")
+    }
 
     combo_counter = Counter()
     for i in range(len(records) - 1):
-        r1 = records[i]
-        r2 = records[i + 1]
-        gap = r2["ts"] - r1["ts"]
-        if 0 < gap <= 600:
-            k1 = (norm_text(r1["artist"]), norm_text(r1["track"]))
-            k2 = (norm_text(r2["artist"]), norm_text(r2["track"]))
-            if k1 != k2:
+        r1, r2 = records[i], records[i + 1]
+        if 0 < (r2["ts"] - r1["ts"]) <= 600:
+            if (norm_text(r1["artist"]), norm_text(r1["track"])) != (norm_text(r2["artist"]), norm_text(r2["track"])):
                 combo_counter[(r1["artist"], r1["track"], r2["artist"], r2["track"])] += 1
 
     combos = [
         {"fromArtist": a1, "fromTrack": t1, "toArtist": a2, "toTrack": t2, "count": c}
-        for (a1, t1, a2, t2), c in combo_counter.most_common(5)
-        if c >= 2
+        for (a1, t1, a2, t2), c in combo_counter.most_common(5) if c >= 2
     ]
-
     return {"openers": openers, "combos": combos}
+
+
+# 2번: 🏆 음악 업적 & 뱃지 도감
+def compute_achievements(records, music_age, hipster_data):
+    total = len(records)
+    dawn_cnt = sum(1 for r in records if 2 <= datetime.fromtimestamp(r["ts"], KST).hour <= 4)
+    artist_counts = Counter(norm_text(r["artist"]) for r in records if norm_text(r["artist"]))
+    track_counts = Counter(f"{norm_text(r['artist'])}|||{norm_text(r['track'])}" for r in records)
+    max_artist = artist_counts.most_common(1)[0][1] if artist_counts else 0
+    max_track = track_counts.most_common(1)[0][1] if track_counts else 0
+    unique_artists = len(artist_counts)
+    decades_cnt = len((music_age or {}).get("decades") or [])
+    hipster_pct = (hipster_data or {}).get("hipsterPct") or 0
+
+    # 최장 연속 스트릭 계산
+    days = sorted({datetime.fromtimestamp(r["ts"], KST).date() for r in records})
+    best_streak = cur_streak = 0
+    prev_d = None
+    for d in days:
+        if prev_d and (d - prev_d).days == 1:
+            cur_streak += 1
+        else:
+            cur_streak = 1
+        best_streak = max(best_streak, cur_streak)
+        prev_d = d
+
+    # 최장 마라톤 세션 (15분 이내 연속 재생)
+    best_session = cur_session = 1 if records else 0
+    for i in range(1, len(records)):
+        if (records[i]["ts"] - records[i - 1]["ts"]) <= 900:
+            cur_session += 1
+            best_session = max(best_session, cur_session)
+        else:
+            cur_session = 1
+
+    defs = [
+        ("🌙", "새벽 감성러", "새벽 2~4시 15곡 이상 감상", dawn_cnt, 15),
+        ("🔥", "한 우물 장인", "한 아티스트 50회 이상 재생", max_artist, 50),
+        ("🔁", "리플레이 파괴자", "한 곡 20회 이상 반복 재생", max_track, 20),
+        ("🧭", "사운드 탐험가", "서로 다른 아티스트 100명 달성", unique_artists, 100),
+        ("📅", "음악 개근왕", "14일 연속 스트릭 달성", best_streak, 14),
+        ("⚡", "마라톤 리스너", "쉬지 않고 25곡 연속 감상", best_session, 25),
+        ("🕰️", "타임슬립 여행자", "4개 이상 연대 음악 섭렵", decades_cnt, 4),
+        ("🕶️", "숨은 명곡 발굴가", "힙스터 지수 50% 이상", hipster_pct, 50),
+        ("💎", "1,000곡 클럽", "누적 분석 1,000곡 돌파", total, 1000),
+    ]
+    items = []
+    unlocked = 0
+    for icon, title, desc, cur, target in defs:
+        done = cur >= target
+        if done:
+            unlocked += 1
+        items.append({
+            "icon": icon,
+            "title": title,
+            "desc": desc,
+            "current": cur,
+            "target": target,
+            "pct": min(100, round(cur * 100 / max(1, target))),
+            "unlocked": done,
+        })
+    return {"unlocked": unlocked, "total": len(items), "items": items}
+
+
+# 5번: 🆚 대중픽 vs 힙스터 지수
+def compute_hipster_index(records, melon_track_keys, chart_track_keys):
+    total = len(records)
+    if total == 0:
+        return {"mainstreamPct": 0, "hipsterPct": 0, "verdict": "데이터 수집 중", "hiddenGems": []}
+
+    mainstream_hits = 0
+    hidden_counter = Counter()
+    display_map = {}
+
+    for rec in records:
+        na, nt = norm_text(rec["artist"]), norm_text(rec["track"])
+        k = f"{na}|||{nt}"
+        is_hit = (k in melon_track_keys) or (k in chart_track_keys) or (len(nt) >= 3 and nt in chart_track_keys)
+        if is_hit:
+            mainstream_hits += 1
+        else:
+            hidden_counter[k] += 1
+            display_map[k] = (rec["artist"], rec["track"])
+
+    mainstream_pct = round(mainstream_hits * 100 / total)
+    hipster_pct = 100 - mainstream_pct
+
+    if hipster_pct >= 75:
+        verdict = "🕶️ 독보적 디깅 마스터 (홍대병 상위 1%)"
+    elif hipster_pct >= 50:
+        verdict = "🎧 나만의 숨은 명곡 콜렉터"
+    elif hipster_pct >= 25:
+        verdict = "⚖️ 대중성과 취향의 황금 밸런스"
+    else:
+        verdict = "🔥 차트 정복 대중픽 리스너"
+
+    hidden_gems = [
+        {"artist": display_map[k][0], "track": display_map[k][1], "count": c}
+        for k, c in hidden_counter.most_common(6)
+    ]
+    return {"mainstreamPct": mainstream_pct, "hipsterPct": hipster_pct, "verdict": verdict, "hiddenGems": hidden_gems}
+
+
+# 7번: 🌸 계절별 내 음악 취향
+def compute_seasonal_taste(records):
+    buckets = {"spring": [], "summer": [], "autumn": [], "winter": []}
+    for rec in records:
+        m = datetime.fromtimestamp(rec["ts"], KST).month
+        if m in (3, 4, 5):
+            buckets["spring"].append(rec)
+        elif m in (6, 7, 8):
+            buckets["summer"].append(rec)
+        elif m in (9, 10, 11):
+            buckets["autumn"].append(rec)
+        else:
+            buckets["winter"].append(rec)
+
+    meta = [
+        ("spring", "🌸 봄", "3~5월"),
+        ("summer", "🌊 여름", "6~8월"),
+        ("autumn", "🍁 가을", "9~11월"),
+        ("winter", "❄️ 겨울", "12~2월"),
+    ]
+    out = []
+    for key, label, months in meta:
+        recs = buckets[key]
+        t_cnt = Counter((r["artist"], r["track"]) for r in recs)
+        a_cnt = Counter(r["artist"] for r in recs)
+        out.append({
+            "key": key,
+            "label": label,
+            "months": months,
+            "total": len(recs),
+            "topArtist": a_cnt.most_common(1)[0][0] if a_cnt else "",
+            "topTracks": [{"artist": a, "track": t, "count": c} for (a, t), c in t_cnt.most_common(3)],
+        })
+    return out
+
+
+# 8번: 💤 생활 리듬 & 🏭 교대근무별 음악 패턴
+def compute_life_and_shift_rhythm(records, shifts_map, include_shifts=False):
+    now_kst = datetime.now(KST)
+    cutoff_30 = int((now_kst - timedelta(days=30)).timestamp())
+    by_day = defaultdict(list)
+
+    for rec in records:
+        if rec["ts"] >= cutoff_30:
+            dt = datetime.fromtimestamp(rec["ts"], KST)
+            by_day[dt.strftime("%Y-%m-%d")].append(dt)
+
+    first_mins, last_mins = [], []
+    for dts in by_day.values():
+        dts.sort()
+        first_mins.append(dts[0].hour * 60 + dts[0].minute)
+        last_mins.append(dts[-1].hour * 60 + dts[-1].minute)
+
+    def fmt_min(m_val):
+        m_int = int(round(m_val)) % 1440
+        return f"{m_int // 60:02d}:{m_int % 60:02d}"
+
+    life_rhythm = {
+        "daysSampled": len(by_day),
+        "avgFirstTime": fmt_min(sum(first_mins) / len(first_mins)) if first_mins else "-",
+        "avgLastTime": fmt_min(sum(last_mins) / len(last_mins)) if last_mins else "-",
+        "avgDailyPlays": round(sum(len(v) for v in by_day.values()) / max(1, len(by_day)), 1) if by_day else 0,
+    }
+
+    shift_music = []
+    if include_shifts and shifts_map:
+        shift_buckets = defaultdict(list)
+        shift_days = defaultdict(set)
+        for rec in records:
+            d_str = datetime.fromtimestamp(rec["ts"], KST).strftime("%Y-%m-%d")
+            s_name = shifts_map.get(d_str)
+            if s_name:
+                shift_buckets[s_name].append(rec)
+                shift_days[s_name].add(d_str)
+
+        for s_name in SHIFT_KEYWORDS:
+            recs = shift_buckets.get(s_name) or []
+            if not recs:
+                continue
+            t_cnt = Counter((r["artist"], r["track"]) for r in recs)
+            a_cnt = Counter(r["artist"] for r in recs)
+            top_t = t_cnt.most_common(1)[0]
+            shift_music.append({
+                "shift": s_name,
+                "days": len(shift_days[s_name]),
+                "total": len(recs),
+                "avgPerDay": round(len(recs) / max(1, len(shift_days[s_name])), 1),
+                "topArtist": a_cnt.most_common(1)[0][0] if a_cnt else "",
+                "topTrack": top_t[0][1],
+                "topTrackArtist": top_t[0][0],
+                "topTrackCount": top_t[1],
+            })
+
+    return life_rhythm, shift_music
+
+
+# 9번: 📅 타임캡슐 ("N개월 전 / 작년 오늘의 나")
+def compute_time_capsule(records):
+    if not records:
+        return []
+    today = datetime.now(KST).date()
+    targets = [
+        ("1주 전 오늘", today - timedelta(days=7)),
+        ("1개월 전 오늘", today - timedelta(days=30)),
+        ("3개월 전 오늘", today - timedelta(days=90)),
+        ("6개월 전 오늘", today - timedelta(days=180)),
+        ("1년 전 오늘", today - timedelta(days=365)),
+    ]
+    by_date = defaultdict(list)
+    for rec in records:
+        d = datetime.fromtimestamp(rec["ts"], KST).date()
+        by_date[d].append(rec)
+
+    capsules = []
+    for label, target_d in targets:
+        # 정확히 그날 우선, 없으면 ±1일 탐색
+        hits = by_date.get(target_d) or by_date.get(target_d - timedelta(days=1)) or by_date.get(target_d + timedelta(days=1)) or []
+        if not hits:
+            continue
+        t_cnt = Counter((r["artist"], r["track"]) for r in hits)
+        capsules.append({
+            "label": label,
+            "date": datetime.fromtimestamp(hits[0]["ts"], KST).strftime("%Y.%m.%d"),
+            "total": len(hits),
+            "tracks": [{"artist": a, "track": t, "count": c} for (a, t), c in t_cnt.most_common(3)],
+        })
+    return capsules
+
+
+# 10번: 🎮 이상형 월드컵 후보 32곡
+def compute_worldcup_pool(records, meta_cache):
+    pair_cnt = Counter((r["artist"], r["track"]) for r in records)
+    pool = []
+    for (artist, track), count in pair_cnt.most_common(32):
+        raw_key = f"{artist.lower().strip()}|||{track.lower().strip()}"
+        m = meta_cache.get(raw_key) if isinstance(meta_cache, dict) else None
+        art = (m.get("artwork") or m.get("artworkUrl") or "") if isinstance(m, dict) else ""
+        pool.append({"artist": artist, "track": track, "count": count, "artwork": art})
+    return pool
+
+
+# 🌤️ 날씨별 음악 매칭
+def compute_weather_music(records, weather_map):
+    if not records or not weather_map:
+        return []
+    by_w = defaultdict(list)
+    emoji_map = {"맑음": "☀️", "흐림": "☁️", "비": "🌧️", "눈": "❄️"}
+    for rec in records:
+        d_str = datetime.fromtimestamp(rec["ts"], KST).strftime("%Y-%m-%d")
+        w = weather_map.get(d_str)
+        if w and w.get("label"):
+            by_w[w["label"]].append(rec)
+
+    out = []
+    for label in ("맑음", "흐림", "비", "눈"):
+        recs = by_w.get(label) or []
+        if not recs:
+            continue
+        t_cnt = Counter((r["artist"], r["track"]) for r in recs)
+        out.append({
+            "label": label,
+            "emoji": emoji_map.get(label, "🌤️"),
+            "total": len(recs),
+            "topTracks": [{"artist": a, "track": t, "count": c} for (a, t), c in t_cnt.most_common(3)],
+        })
+    return out
+
+
+# 📈 주간 내 차트 순위 히스토리 스냅샷 업데이트
+def update_rank_history(diary, username, records):
+    now_kst = datetime.now(KST)
+    iso_y, iso_w, _ = now_kst.isocalendar()
+    week_key = f"{iso_y}-W{iso_w:02d}"
+    cutoff_7 = int((now_kst - timedelta(days=7)).timestamp())
+    recent_7 = [r for r in records if r["ts"] >= cutoff_7]
+
+    rh_users = diary.setdefault("rankHistory", {})
+    u_hist = rh_users.setdefault(username, {})
+    if recent_7:
+        top_a = [a for a, _ in Counter(r["artist"] for r in recent_7).most_common(5)]
+        top_t = [f"{t} — {a}" for (a, t), _ in Counter((r["artist"], r["track"]) for r in recent_7).most_common(5)]
+        u_hist[week_key] = {"date": now_kst.strftime("%Y-%m-%d"), "artists": top_a, "tracks": top_t}
+
+    # 최근 6주 요약 반환
+    weeks = sorted(u_hist.keys())[-6:]
+    return [{"week": w, **u_hist[w]} for w in weeks]
 
 
 def compute_chart_trends(chart_stats):
@@ -579,7 +923,6 @@ def compute_chart_trends(chart_stats):
             curr_ids = (all_days.get(latest_date) or {}).get(code) or []
             prev_ids = (all_days.get(compare_date) or {}).get(code) or []
             prev_rank = {vid: i for i, vid in enumerate(prev_ids, start=1)}
-
             jumps = []
             for rank, vid in enumerate(curr_ids, start=1):
                 if vid in prev_rank:
@@ -587,12 +930,8 @@ def compute_chart_trends(chart_stats):
                     if delta >= 3:
                         info = all_meta.get(vid) or {}
                         jumps.append({
-                            "videoId": vid,
-                            "artist": info.get("a", "알 수 없음"),
-                            "track": info.get("t", vid),
-                            "rank": rank,
-                            "prevRank": prev_rank[vid],
-                            "delta": delta,
+                            "videoId": vid, "artist": info.get("a", "알 수 없음"),
+                            "track": info.get("t", vid), "rank": rank, "prevRank": prev_rank[vid], "delta": delta,
                         })
             jumps.sort(key=lambda x: (-x["delta"], x["rank"]))
             movers[code] = jumps[:10]
@@ -604,62 +943,59 @@ def compute_chart_trends(chart_stats):
     for code in ("kr", "us", "jp"):
         rankings = ((countries_obj.get(code) or {}).get("daily") or {}).get("rankings") or []
         for it in rankings:
-            vid = it.get("videoId") or ""
-            artist = it.get("artist") or ""
-            track = it.get("track") or ""
-            rank = it.get("rank") or 999
+            vid, artist, track, rank = it.get("videoId") or "", it.get("artist") or "", it.get("track") or "", it.get("rank") or 999
             na, nt = norm_text(artist), norm_text(track)
             if na and nt:
                 chart_track_keys.add(f"{na}|||{nt}")
             if len(nt) >= 3:
                 chart_track_keys.add(nt)
-
             key = vid if vid else f"{na}|||{nt}"
             if not key:
                 continue
             rec = vid_entries[key]
             rec["countries"][code] = rank
             if not rec["track"] or code == "kr":
-                rec["artist"] = artist
-                rec["track"] = track
-                rec["videoId"] = vid
+                rec["artist"], rec["track"], rec["videoId"] = artist, track, vid
 
     global_hits = []
     for rec in vid_entries.values():
         if len(rec["countries"]) >= 2:
             avg_rank = sum(rec["countries"].values()) / len(rec["countries"])
             global_hits.append({
-                "videoId": rec["videoId"],
-                "artist": rec["artist"],
-                "track": rec["track"],
-                "ranks": rec["countries"],
-                "countryCount": len(rec["countries"]),
-                "avgRank": round(avg_rank, 1),
+                "videoId": rec["videoId"], "artist": rec["artist"], "track": rec["track"],
+                "ranks": rec["countries"], "countryCount": len(rec["countries"]), "avgRank": round(avg_rank, 1),
             })
-
     global_hits.sort(key=lambda x: (-x["countryCount"], x["avgRank"]))
 
     return {
-        "latestDate": latest_date,
-        "compareDate": compare_date,
-        "movers": movers,
-        "globalHits": global_hits[:15],
+        "latestDate": latest_date, "compareDate": compare_date,
+        "movers": movers, "globalHits": global_hits[:15],
     }, chart_track_keys
 
 
 def main():
-    print("=== 음악 심층 인사이트(insights.json) 생성 시작 ===")
+    print("=== 음악 심층 인사이트 & 다이어리(insights.json / music-diary.json) 생성 시작 ===")
     users = get_target_users()
+    shift_owner = (os.environ.get("SHIFT_USER") or "SaveOurSoul").strip().lower()
+
     raw_cache = load_json(RAW_CACHE_FILE, {})
     meta_cache = load_json(META_CACHE_FILE, {})
     melon_data = load_json(MELON_YEARLY_FILE, {})
     chart_stats = load_json(CHART_STATS_FILE, {})
+    diary = load_json(DIARY_FILE, {"weather": {}, "shifts": {}, "rankHistory": {}})
+
+    # 매일 날씨(무료 Open-Meteo) & 교대근무(Secret SHIFT_ICAL_URL) 누적
+    update_weather_diary(diary)
+    update_shifts_diary(diary)
 
     track_year, artist_median = build_year_lookup(melon_data, meta_cache)
+    melon_track_keys = set(track_year.keys())
     chart_trends, chart_track_keys = compute_chart_trends(chart_stats)
 
+    today_str = datetime.now(KST).strftime("%Y-%m-%d")
     out = {
         "updatedAt": datetime.now(KST).strftime("%Y-%m-%d %H:%M KST"),
+        "todayWeather": (diary.get("weather") or {}).get(today_str),
         "chartTrends": chart_trends,
         "users": {},
     }
@@ -671,20 +1007,40 @@ def main():
         if records:
             if enrich_years_with_itunes(records, track_year, meta_cache):
                 meta_updated = True
+
+        music_age = compute_music_age(records, track_year, artist_median)
+        hipster = compute_hipster_index(records, melon_track_keys, chart_track_keys)
+        life_rhythm, shift_music = compute_life_and_shift_rhythm(
+            records,
+            diary.get("shifts") or {},
+            include_shifts=(user.lower() == shift_owner),
+        )
+        rank_hist = update_rank_history(diary, user, records)
+
         out["users"][user] = {
             "totalAnalyzed": len(records),
-            "musicAge": compute_music_age(records, track_year, artist_median),
+            "musicAge": music_age,
             "radar": compute_radar_stats(records, chart_track_keys),
             "artistJourneys": compute_artist_journeys(records),
             "routines": compute_routines_and_combos(records),
+            "achievements": compute_achievements(records, music_age, hipster),
+            "hipster": hipster,
+            "seasons": compute_seasonal_taste(records),
+            "lifeRhythm": life_rhythm,
+            "shiftMusic": shift_music,
+            "timeCapsule": compute_time_capsule(records),
+            "weatherMusic": compute_weather_music(records, diary.get("weather") or {}),
+            "rankHistory": rank_hist,
+            "worldcupPool": compute_worldcup_pool(records, meta_cache),
         }
 
     if meta_updated:
         save_json(META_CACHE_FILE, meta_cache)
-        print(f"  - {META_CACHE_FILE} 발매 연도 캐시 갱신 완료")
+        print(f"  - {META_CACHE_FILE} 발매 연도/커버 캐시 갱신 완료")
 
+    save_json(DIARY_FILE, diary)
     save_json(OUT_FILE, out)
-    print(f"=== 완료! {OUT_FILE} 저장됨 (유저 {len(out['users'])}명, 글로벌 히트 {len(chart_trends['globalHits'])}곡) ===")
+    print(f"=== 완료! {OUT_FILE} & {DIARY_FILE} 저장됨 ===")
 
 
 if __name__ == "__main__":
