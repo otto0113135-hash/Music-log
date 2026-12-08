@@ -3,14 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>ListenBrainz KR — 나만의 음악 통계 & 발견 앱</title>
+    <title>뮤직로그 — 나만의 음악 통계 & 발견 앱</title>
 
     <!-- 모바일 홈 화면 추가(PWA 스타일) 메타 태그 -->
     <meta name="theme-color" content="#000000">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="내 음악 통계">
+    <meta name="apple-mobile-web-app-title" content="뮤직로그">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/svg+xml" href="./icon.svg">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+    <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
 
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -382,7 +386,7 @@
                 </div>
                 <div class="min-w-0">
                     <div class="flex items-center gap-1.5">
-                        <h1 class="text-base sm:text-lg font-black tracking-tight text-white truncate">ListenBrainz <span class="text-lb-orange">KR</span></h1>
+                        <h1 class="text-base sm:text-lg font-black tracking-tight text-white truncate">뮤직로그 <span class="text-lb-orange">M log</span></h1>
                         <span id="header-status-pill" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">준비</span>
                     </div>
                     <p id="header-subtitle" class="text-[11px] text-slate-400 truncate">계정을 연동해 주세요</p>
@@ -1197,7 +1201,7 @@
                         </div>
                         <p id="mini-track" class="text-xs font-extrabold text-white truncate">재생 대기 중</p>
                     </div>
-                    <p id="mini-artist" class="text-[11px] text-sp-subdued truncate">ListenBrainz KR</p>
+                    <p id="mini-artist" class="text-[11px] text-sp-subdued truncate">뮤직로그</p>
                 </div>
             </div>
             <a id="mini-ytm-btn" href="https://music.youtube.com" target="_blank" rel="noopener noreferrer" title="YT Music / 모르페에서 열기"
@@ -1254,7 +1258,7 @@
                 <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-lb-purple to-lb-orange p-[2px] shadow-lg">
                     <div class="w-full h-full bg-lb-card rounded-[14px] flex items-center justify-center text-2xl">🎧</div>
                 </div>
-                <h2 class="text-xl font-black text-white">ListenBrainz KR 시작하기</h2>
+                <h2 class="text-xl font-black text-white">뮤직로그 시작하기</h2>
                 <p class="text-xs text-slate-400 leading-relaxed">
                     본인의 ListenBrainz 아이디를 입력하면 내 기기에만 저장되며,<br>
                     음악 통계·취향 추천·인기 차트를 바로 사용할 수 있습니다.
