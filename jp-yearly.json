@@ -258,53 +258,253 @@
     "2023": [
       {
         "rank": 1,
-        "track": "Last Night",
-        "artist": "モーガン・ウォーレン"
+        "track": "アイドル",
+        "artist": "YOASOBI"
       },
       {
         "rank": 2,
-        "track": "Flowers",
-        "artist": "マイリー・サイラス"
+        "track": "Subtitle",
+        "artist": "Official髭男dism"
       },
       {
         "rank": 3,
-        "track": "Kill Bill",
-        "artist": "SZA"
+        "track": "怪獣の花唄",
+        "artist": "Vaundy"
       },
       {
         "rank": 4,
-        "track": "Anti-Hero",
-        "artist": "テイラー・スウィフト"
+        "track": "KICK BACK",
+        "artist": "米津玄師"
       },
       {
         "rank": 5,
-        "track": "Creepin'",
-        "artist": "メトロ・ブーミン , ザ・ウィークエンド, 21サヴェージ"
+        "track": "第ゼロ感",
+        "artist": "10-FEET"
       },
       {
         "rank": 6,
-        "track": "Calm Down",
-        "artist": "Rema, セレーナ・ゴメス"
+        "track": "新時代 (ウタ from ONE PIECE FILM RED)",
+        "artist": "Ado"
       },
       {
         "rank": 7,
-        "track": "Die For You",
-        "artist": "ザ・ウィークエンド, アリアナ・グランデ"
+        "track": "ダンスホール",
+        "artist": "Mrs.GREEN APPLE"
       },
       {
         "rank": 8,
-        "track": "Fast Car",
-        "artist": "ルーク・コムズ"
+        "track": "W / X / Y",
+        "artist": "Tani Yuuki"
       },
       {
         "rank": 9,
-        "track": "Snooze",
-        "artist": "SZA"
+        "track": "Overdose",
+        "artist": "なとり"
       },
       {
         "rank": 10,
-        "track": "I'm Good (Blue)",
-        "artist": "デヴィッド・ゲッタ , ビービー・レクサ"
+        "track": "美しい鰭",
+        "artist": "スピッツ"
+      },
+      {
+        "rank": 11,
+        "track": "ミックスナッツ",
+        "artist": "Official髭男dism"
+      },
+      {
+        "rank": 12,
+        "track": "シンデレラボーイ",
+        "artist": "Saucy Dog"
+      },
+      {
+        "rank": 13,
+        "track": "水平線",
+        "artist": "back number"
+      },
+      {
+        "rank": 14,
+        "track": "ドライフラワー",
+        "artist": "優里"
+      },
+      {
+        "rank": 15,
+        "track": "祝福",
+        "artist": "YOASOBI"
+      },
+      {
+        "rank": 16,
+        "track": "アイラブユー",
+        "artist": "back number"
+      },
+      {
+        "rank": 17,
+        "track": "唱",
+        "artist": "Ado"
+      },
+      {
+        "rank": 18,
+        "track": "絆ノ奇跡",
+        "artist": "MAN WITH A MISSION×milet"
+      },
+      {
+        "rank": 19,
+        "track": "Soranji",
+        "artist": "Mrs.GREEN APPLE"
+      },
+      {
+        "rank": 20,
+        "track": "青と夏",
+        "artist": "Mrs.GREEN APPLE"
+      },
+      {
+        "rank": 21,
+        "track": "ビリミリオン",
+        "artist": "優里"
+      },
+      {
+        "rank": 22,
+        "track": "Habit",
+        "artist": "SEKAI NO OWARI"
+      },
+      {
+        "rank": 23,
+        "track": "ケセラセラ",
+        "artist": "Mrs.GREEN APPLE"
+      },
+      {
+        "rank": 24,
+        "track": "青のすみか",
+        "artist": "キタニタツヤ"
+      },
+      {
+        "rank": 25,
+        "track": "ベテルギウス",
+        "artist": "優里"
+      },
+      {
+        "rank": 26,
+        "track": "Ditto",
+        "artist": "NewJeans"
+      },
+      {
+        "rank": 27,
+        "track": "私は最強 (ウタ from ONE PIECE FILM RED)",
+        "artist": "Ado"
+      },
+      {
+        "rank": 28,
+        "track": "I'm a mess",
+        "artist": "MY FIRST STORY"
+      },
+      {
+        "rank": 29,
+        "track": "Seven (feat. Latto)",
+        "artist": "Jung Kook"
+      },
+      {
+        "rank": 30,
+        "track": "残響散歌",
+        "artist": "Aimer(エメ)"
+      },
+      {
+        "rank": 31,
+        "track": "OMG",
+        "artist": "NewJeans"
+      },
+      {
+        "rank": 32,
+        "track": "群青",
+        "artist": "YOASOBI"
+      },
+      {
+        "rank": 33,
+        "track": "なんでもないよ、",
+        "artist": "マカロニえんぴつ"
+      },
+      {
+        "rank": 34,
+        "track": "夜に駆ける",
+        "artist": "YOASOBI"
+      },
+      {
+        "rank": 35,
+        "track": "TATTOO",
+        "artist": "Official髭男dism"
+      },
+      {
+        "rank": 36,
+        "track": "君のまま",
+        "artist": "百足 & 韻マン"
+      },
+      {
+        "rank": 37,
+        "track": "オトナブルー",
+        "artist": "新しい学校のリーダーズ"
+      },
+      {
+        "rank": 38,
+        "track": "Magic",
+        "artist": "Mrs.GREEN APPLE"
+      },
+      {
+        "rank": 39,
+        "track": "マリーゴールド",
+        "artist": "あいみょん"
+      },
+      {
+        "rank": 40,
+        "track": "高嶺の花子さん",
+        "artist": "back number"
+      },
+      {
+        "rank": 41,
+        "track": "SPECIALZ",
+        "artist": "King Gnu"
+      },
+      {
+        "rank": 42,
+        "track": "スターマイン",
+        "artist": "Da-iCE"
+      },
+      {
+        "rank": 43,
+        "track": "点描の唄 feat.井上苑子",
+        "artist": "Mrs.GREEN APPLE"
+      },
+      {
+        "rank": 44,
+        "track": "Pretender",
+        "artist": "Official髭男dism"
+      },
+      {
+        "rank": 45,
+        "track": "First Love",
+        "artist": "宇多田ヒカル"
+      },
+      {
+        "rank": 46,
+        "track": "ANTIFRAGILE",
+        "artist": "LE SSERAFIM"
+      },
+      {
+        "rank": 47,
+        "track": "トウキョウ・シャンディ・ランデヴ feat. 花譜, ツミキ",
+        "artist": "MAISONdes"
+      },
+      {
+        "rank": 48,
+        "track": "ホワイトノイズ",
+        "artist": "Official髭男dism"
+      },
+      {
+        "rank": 49,
+        "track": "愛とか恋とか",
+        "artist": "Novelbright"
+      },
+      {
+        "rank": 50,
+        "track": "そんなbitterな話",
+        "artist": "Vaundy"
       }
     ],
     "2022": [
@@ -437,105 +637,505 @@
     "2021": [
       {
         "rank": 1,
-        "track": "Levitating",
-        "artist": "デュア・リパ"
+        "track": "ドライフラワー",
+        "artist": "優里"
       },
       {
         "rank": 2,
-        "track": "Save Your Tears",
-        "artist": "ザ・ウィークエンド & アリアナ・グランデ"
+        "track": "Dynamite",
+        "artist": "BTS"
       },
       {
         "rank": 3,
-        "track": "ブラインディング・ライツ",
-        "artist": "ザ・ウィークエンド"
+        "track": "夜に駆ける",
+        "artist": "YOASOBI"
       },
       {
         "rank": 4,
-        "track": "Mood",
-        "artist": "kGoldn featuring イアン・ディオール"
+        "track": "炎",
+        "artist": "LiSA"
       },
       {
         "rank": 5,
-        "track": "Good 4 U",
-        "artist": "オリヴィア・ロドリゴ"
+        "track": "怪物",
+        "artist": "YOASOBI"
       },
       {
         "rank": 6,
-        "track": "Kiss Me More",
-        "artist": "ドージャ・キャット featuring SZA"
+        "track": "Butter",
+        "artist": "BTS"
       },
       {
         "rank": 7,
-        "track": "Leave the Door Open",
-        "artist": "Silk Sonic ( ブルーノ・マーズ & アンダーソン・パーク )"
+        "track": "うっせぇわ",
+        "artist": "Ado"
       },
       {
         "rank": 8,
-        "track": "Drivers License",
-        "artist": "オリヴィア・ロドリゴ"
+        "track": "群青",
+        "artist": "YOASOBI"
       },
       {
         "rank": 9,
-        "track": "Montero (Call Me by Your Name)",
-        "artist": "リル・ナズ・X"
+        "track": "虹",
+        "artist": "菅田将暉"
       },
       {
         "rank": 10,
-        "track": "Peaches",
-        "artist": "ジャスティン・ビーバー featuring ダニエル・シーザー & Giveon"
+        "track": "廻廻奇譚",
+        "artist": "Eve"
+      },
+      {
+        "rank": 11,
+        "track": "勿忘",
+        "artist": "Awesome City Club"
+      },
+      {
+        "rank": 12,
+        "track": "Step and a step",
+        "artist": "NiziU"
+      },
+      {
+        "rank": 13,
+        "track": "Cry Baby",
+        "artist": "Official髭男dism"
+      },
+      {
+        "rank": 14,
+        "track": "猫",
+        "artist": "DISH//"
+      },
+      {
+        "rank": 15,
+        "track": "Permission to Dance",
+        "artist": "BTS"
+      },
+      {
+        "rank": 16,
+        "track": "紅蓮華",
+        "artist": "LiSA"
+      },
+      {
+        "rank": 17,
+        "track": "Stand by me, Stand by you.",
+        "artist": "平井大"
+      },
+      {
+        "rank": 18,
+        "track": "踊",
+        "artist": "Ado"
+      },
+      {
+        "rank": 19,
+        "track": "きらり",
+        "artist": "藤井風"
+      },
+      {
+        "rank": 20,
+        "track": "Pretender",
+        "artist": "Official髭男dism"
+      },
+      {
+        "rank": 21,
+        "track": "Take a picture",
+        "artist": "NiziU"
+      },
+      {
+        "rank": 22,
+        "track": "裸の心",
+        "artist": "あいみょん"
+      },
+      {
+        "rank": 23,
+        "track": "Make you happy",
+        "artist": "NiziU"
+      },
+      {
+        "rank": 24,
+        "track": "I LOVE…",
+        "artist": "Official髭男dism"
+      },
+      {
+        "rank": 25,
+        "track": "魔法の絨毯",
+        "artist": "川崎鷹也"
+      },
+      {
+        "rank": 26,
+        "track": "ハルジオン",
+        "artist": "YOASOBI"
+      },
+      {
+        "rank": 27,
+        "track": "春を告げる",
+        "artist": "yama"
+      },
+      {
+        "rank": 28,
+        "track": "水平線",
+        "artist": "back number"
+      },
+      {
+        "rank": 29,
+        "track": "ツキミソウ",
+        "artist": "Novelbright"
+      },
+      {
+        "rank": 30,
+        "track": "Pale Blue",
+        "artist": "米津玄師"
+      },
+      {
+        "rank": 31,
+        "track": "白日",
+        "artist": "King Gnu"
+      },
+      {
+        "rank": 32,
+        "track": "アンコール",
+        "artist": "YOASOBI"
+      },
+      {
+        "rank": 33,
+        "track": "ギラギラ",
+        "artist": "Ado"
+      },
+      {
+        "rank": 34,
+        "track": "感電",
+        "artist": "米津玄師"
+      },
+      {
+        "rank": 35,
+        "track": "猫 〜THE FIRST TAKE ver.〜",
+        "artist": "DISH//"
+      },
+      {
+        "rank": 36,
+        "track": "CITRUS",
+        "artist": "Da-iCE"
+      },
+      {
+        "rank": 37,
+        "track": "ハルカ",
+        "artist": "YOASOBI"
+      },
+      {
+        "rank": 38,
+        "track": "マリーゴールド",
+        "artist": "あいみょん"
+      },
+      {
+        "rank": 39,
+        "track": "YOKAZE",
+        "artist": "変態紳士クラブ"
+      },
+      {
+        "rank": 40,
+        "track": "Grandeur",
+        "artist": "Snow Man"
+      },
+      {
+        "rank": 41,
+        "track": "かくれんぼ",
+        "artist": "優里"
+      },
+      {
+        "rank": 42,
+        "track": "One Last Kiss",
+        "artist": "宇多田ヒカル"
+      },
+      {
+        "rank": 43,
+        "track": "Bluma to Lunch",
+        "artist": "BLOOM VASE"
+      },
+      {
+        "rank": 44,
+        "track": "silent",
+        "artist": "SEKAI NO OWARI"
+      },
+      {
+        "rank": 45,
+        "track": "三原色",
+        "artist": "YOASOBI"
+      },
+      {
+        "rank": 46,
+        "track": "napori",
+        "artist": "Vaundy"
+      },
+      {
+        "rank": 47,
+        "track": "Lemon",
+        "artist": "米津玄師"
+      },
+      {
+        "rank": 48,
+        "track": "もう少しだけ",
+        "artist": "YOASOBI"
+      },
+      {
+        "rank": 49,
+        "track": "怪盗",
+        "artist": "back number"
+      },
+      {
+        "rank": 50,
+        "track": "不思議",
+        "artist": "星野源"
       }
     ],
     "2020": [
       {
         "rank": 1,
-        "track": "ブラインディング・ライツ",
-        "artist": "ザ・ウィークエンド"
+        "track": "夜に駆ける",
+        "artist": "YOASOBI"
       },
       {
         "rank": 2,
-        "track": "Circles",
-        "artist": "ポスト・マローン"
+        "track": "Pretender",
+        "artist": "Official髭男dism"
       },
       {
         "rank": 3,
-        "track": "The Box",
-        "artist": "ロディ・リッチ"
+        "track": "紅蓮華",
+        "artist": "LiSA"
       },
       {
         "rank": 4,
-        "track": "Don't Start Now",
-        "artist": "デュア・リパ"
+        "track": "I LOVE…",
+        "artist": "Official髭男dism"
       },
       {
         "rank": 5,
-        "track": "Rockstar",
-        "artist": "ダベイビー featuring ロディ・リッチ"
+        "track": "白日",
+        "artist": "King Gnu"
       },
       {
         "rank": 6,
-        "track": "Adore You",
-        "artist": "ハリー・スタイルズ"
+        "track": "香水",
+        "artist": "瑛人"
       },
       {
         "rank": 7,
-        "track": "Life Is Good",
-        "artist": "フューチャー featuring ドレイク"
+        "track": "宿命",
+        "artist": "Official髭男dism"
       },
       {
         "rank": 8,
-        "track": "Memories",
-        "artist": "マルーン5"
+        "track": "マリーゴールド",
+        "artist": "あいみょん"
       },
       {
         "rank": 9,
-        "track": "The Bones",
-        "artist": "マレン・モリス"
+        "track": "炎",
+        "artist": "LiSA"
       },
       {
         "rank": 10,
-        "track": "Someone You Loved",
-        "artist": "ルイス・キャパルディ"
+        "track": "裸の心",
+        "artist": "あいみょん"
+      },
+      {
+        "rank": 11,
+        "track": "イエスタデイ",
+        "artist": "Official髭男dism"
+      },
+      {
+        "rank": 12,
+        "track": "Make you happy",
+        "artist": "NiziU"
+      },
+      {
+        "rank": 13,
+        "track": "まちがいさがし",
+        "artist": "菅田将暉"
+      },
+      {
+        "rank": 14,
+        "track": "感電",
+        "artist": "米津玄師"
+      },
+      {
+        "rank": 15,
+        "track": "D.D.",
+        "artist": "Snow Man"
+      },
+      {
+        "rank": 16,
+        "track": "115万キロのフィルム",
+        "artist": "Official髭男dism"
+      },
+      {
+        "rank": 17,
+        "track": "Lemon",
+        "artist": "米津玄師"
+      },
+      {
+        "rank": 18,
+        "track": "Dynamite",
+        "artist": "BTS"
+      },
+      {
+        "rank": 19,
+        "track": "Imitation Rain",
+        "artist": "SixTONES"
+      },
+      {
+        "rank": 20,
+        "track": "ノーダウト",
+        "artist": "Official髭男dism"
+      },
+      {
+        "rank": 21,
+        "track": "馬と鹿",
+        "artist": "米津玄師"
+      },
+      {
+        "rank": 22,
+        "track": "インフェルノ",
+        "artist": "Mrs.GREEN APPLE"
+      },
+      {
+        "rank": 23,
+        "track": "NAVIGATOR",
+        "artist": "SixTONES"
+      },
+      {
+        "rank": 24,
+        "track": "バッド・ガイ",
+        "artist": "ビリー・アイリッシュ"
+      },
+      {
+        "rank": 25,
+        "track": "Teenager Forever",
+        "artist": "King Gnu"
+      },
+      {
+        "rank": 26,
+        "track": "ハルノヒ",
+        "artist": "あいみょん"
+      },
+      {
+        "rank": 27,
+        "track": "猫",
+        "artist": "DISH//"
+      },
+      {
+        "rank": 28,
+        "track": "猫 〜THE FIRST TAKE ver.〜",
+        "artist": "DISH//"
+      },
+      {
+        "rank": 29,
+        "track": "KISSIN' MY LIPS",
+        "artist": "Snow Man"
+      },
+      {
+        "rank": 30,
+        "track": "春を告げる",
+        "artist": "yama"
+      },
+      {
+        "rank": 31,
+        "track": "Feel Special",
+        "artist": "TWICE"
+      },
+      {
+        "rank": 32,
+        "track": "あなたがいることで",
+        "artist": "Uru"
+      },
+      {
+        "rank": 33,
+        "track": "ただ君に晴れ",
+        "artist": "ヨルシカ"
+      },
+      {
+        "rank": 34,
+        "track": "ハルジオン",
+        "artist": "YOASOBI"
+      },
+      {
+        "rank": 35,
+        "track": "青と夏",
+        "artist": "Mrs.GREEN APPLE"
+      },
+      {
+        "rank": 36,
+        "track": "Night Diver",
+        "artist": "三浦春馬"
+      },
+      {
+        "rank": 37,
+        "track": "飛行艇",
+        "artist": "King Gnu"
+      },
+      {
+        "rank": 38,
+        "track": "カイト",
+        "artist": "嵐"
+      },
+      {
+        "rank": 39,
+        "track": "HELLO",
+        "artist": "Official髭男dism"
+      },
+      {
+        "rank": 40,
+        "track": "パプリカ",
+        "artist": "Foorin"
+      },
+      {
+        "rank": 41,
+        "track": "Fanfare",
+        "artist": "TWICE"
+      },
+      {
+        "rank": 42,
+        "track": "花に亡霊",
+        "artist": "ヨルシカ"
+      },
+      {
+        "rank": 43,
+        "track": "Laughter",
+        "artist": "Official髭男dism"
+      },
+      {
+        "rank": 44,
+        "track": "Mazy Night",
+        "artist": "King & Prince"
+      },
+      {
+        "rank": 45,
+        "track": "パラボラ",
+        "artist": "Official髭男dism"
+      },
+      {
+        "rank": 46,
+        "track": "しあわせの保護色",
+        "artist": "乃木坂46"
+      },
+      {
+        "rank": 47,
+        "track": "Walking with you",
+        "artist": "Novelbright"
+      },
+      {
+        "rank": 48,
+        "track": "パプリカ",
+        "artist": "米津玄師"
+      },
+      {
+        "rank": 49,
+        "track": "snow jam",
+        "artist": "Rin音"
+      },
+      {
+        "rank": 50,
+        "track": "無限大",
+        "artist": "JO1"
       }
     ]
   }
