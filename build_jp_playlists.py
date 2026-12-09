@@ -71,34 +71,81 @@ def fetch_billboard_japan_year(year, max_tracks=50):
     soup = BeautifulSoup(resp.text, "html.parser")
     tracks = []
 
-    # 1) 기존 테이블(tr) 기반 + 신규 블록 기반 모두 대응
-    rows = soup.select("table tr")
-    if not rows:
-        rows = soup.select("li, div.chart_row, div.rank_box")
-
-    for tr in rows:
-        # 빌보드 재팬 공식 HTML은 전통적으로 p.musuc_title(오타 포함) 및 p.artist_name 사용
-        title_el = tr.select_one("p.musuc_title, p.music_title, .musuc_title, .music_title, .name_td a, .name_td p")
-        artist_el = tr.select_one("p.artist_name, .artist_name, .artist_td a, .artist_td p")
-        if not title_el or not artist_el:
-            continue
-        title = clean_text(title_el.get_text(" ", strip=True))
-        artist = clean_text(artist_el.get_text(" ", strip=True))
+    def add_track(title, artist, rank_num=None):
+        title = clean_text(title)
+        artist = clean_text(artist)
         if not title or not artist:
-            continue
-        rank_el = tr.select_one("td.rank_td span, td.rank_td, .rank")
-        rank_num = len(tracks) + 1
-        if rank_el:
-            digits = re.sub(r"[^\d]", "", rank_el.get_text(strip=True))
-            if digits:
-                rank_num = int(digits)
+            return
+        if rank_num is None:
+            rank_num = len(tracks) + 1
         tracks.append({"rank": rank_num, "track": title, "artist": artist})
-        if len(tracks) >= max_tracks:
-            break
+
+    # 방법 1: 문서 전체에서 musuc_title / music_title 직접 탐색 (table/div/li 무관)
+    title_nodes = soup.select("p.musuc_title, p.music_title, .musuc_title, .music_title")
+    for t_el in title_nodes:
+        container = t_el.find_parent(["tr", "li", "div"])
+        artist_el = container.select_one("p.artist_name, a.artist_name, .artist_name") if container else None
+        if not artist_el:
+            sib = t_el.find_next_sibling(["p", "a", "div", "span"])
+            if sib:
+                artist_el = sib
+        if artist_el:
+            rank_num = len(tracks) + 1
+            if container:
+                r_el = container.select_one("td.rank_td span, td.rank_td, .rank")
+                if r_el:
+                    digits = re.sub(r"[^\d]", "", r_el.get_text(strip=True))
+                    if digits:
+                        rank_num = int(digits)
+            add_track(t_el.get_text(" ", strip=True), artist_el.get_text(" ", strip=True), rank_num)
+            if len(tracks) >= max_tracks:
+                return tracks
+
+    # 방법 2: td.name_td 기반 탐색 (곡명 + 아티스트가 같은 셀 안에 있는 구조)
+    if not tracks:
+        for td in soup.select("td.name_td"):
+            parts = [clean_text(p.get_text(" ", strip=True)) for p in td.find_all(["p", "a"], recursive=True)]
+            parts = [p for p in parts if p]
+            # 중복 제거 (a가 p 안에 있을 때)
+            uniq = []
+            for p in parts:
+                if not uniq or uniq[-1] != p:
+                    uniq.append(p)
+            if len(uniq) >= 2:
+                add_track(uniq[0], uniq[1])
+                if len(tracks) >= max_tracks:
+                    return tracks
+
+    # 방법 3: 일반 table tr 구조에서 순위(숫자) + 텍스트 셀 추출
+    if not tracks:
+        for tr in soup.select("table tr"):
+            tds = tr.find_all("td")
+            if len(tds) < 2:
+                continue
+            first_digits = re.sub(r"[^\d]", "", tds[0].get_text(strip=True))
+            if not first_digits:
+                continue
+            # 두 번째 또는 세 번째 셀에서 줄바꿈/태그로 분리된 곡명·아티스트 추출
+            for td in tds[1:4]:
+                lines = [clean_text(x) for x in td.stripped_strings]
+                lines = [x for x in lines if x and not x.isdigit()]
+                if len(lines) >= 2:
+                    add_track(lines[0], lines[1], int(first_digits))
+                    break
+            if len(tracks) >= max_tracks:
+                return tracks
 
     if not tracks:
         page_title = soup.title.get_text(strip=True) if soup.title else "제목없음"
-        print(f"  [빌보드재팬 파싱 0곡] {year}년 (title='{page_title}', len={len(resp.text)})")
+        # 디버그용: table 클래스 및 본문 일부 출력
+        tbl_classes = [t.get("class") for t in soup.select("table")[:3]]
+        sample_tr = ""
+        trs = soup.select("table tr")
+        if len(trs) > 1:
+            sample_tr = str(trs[1])[:250].replace("\n", " ")
+        print(f"  [빌보드재팬 파싱 0곡] {year}년 (title='{page_title}', len={len(resp.text)}, tables={tbl_classes})")
+        if sample_tr:
+            print(f"  [디버그 tr 샘플] {sample_tr}")
 
     return tracks
 
@@ -137,7 +184,6 @@ def _extract_tracks_from_heading(heading, max_tracks=50):
 
     for sib in cursor.find_next_siblings():
         sib_classes = sib.get("class") or []
-        # 같은 레벨 이상의 다음 헤딩을 만나면 종료 (단, 아직 곡을 못 찾았으면 하위 헤딩은 계속 탐색)
         sib_level = None
         if sib.name in ("h2", "h3", "h4"):
             sib_level = int(sib.name[1])
@@ -193,7 +239,6 @@ def fetch_oricon_wiki_year(year, max_tracks=50, prefer_billboard=False):
     soup = BeautifulSoup(resp.text, "html.parser")
     content = soup.select_one("#mw-content-text .mw-parser-output") or soup
 
-    # 후보 헤딩 수집 (2008년 이후 폴백 시 Billboard Japan Hot 100 우선, 그 외 오리콘/싱글)
     bb_headings = []
     oricon_headings = []
     for h in content.find_all(["h2", "h3", "h4"]):
