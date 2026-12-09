@@ -89,7 +89,10 @@
     <header class="sticky top-0 z-40 bg-lb-bg/85 backdrop-blur-xl border-b border-lb-border/80">
         <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
             <!-- 브랜드 로고 & 상태 표시 (스킨에 따라 자동 전환) -->
-            <div class="flex items-center gap-2.5 min-w-0">
+            <div id="btn-brand-home" role="button" tabindex="0" title="홈으로 이동"
+                 onclick="document.querySelector('[data-tab=&quot;home&quot;]')?.click(); window.scrollTo({ top: 0, behavior: 'smooth' });"
+                 onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); this.click(); }"
+                 class="flex items-center gap-2.5 min-w-0 cursor-pointer select-none hover:opacity-90 active:scale-[0.98] transition">
                 <div id="brand-logo-box" class="w-9 h-9 rounded-full bg-[#1DB954] flex items-center justify-center shadow-lg shrink-0 transition-all duration-300">
                     <!-- JS renderBrandLogo()가 스킨별 로고를 자동 렌더링 -->
                 </div>
