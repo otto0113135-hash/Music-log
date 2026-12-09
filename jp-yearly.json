@@ -1,4 +1,542 @@
 {
   "source": "Oricon (1990-2007) + Billboard Japan (2008-)",
-  "years": {}
+  "years": {
+    "2025": [
+      {
+        "rank": 1,
+        "track": "ライラック",
+        "artist": "Mrs. GREEN APPLE"
+      },
+      {
+        "rank": 2,
+        "track": "ダーリン",
+        "artist": "Mrs. GREEN APPLE"
+      },
+      {
+        "rank": 3,
+        "track": "APT.",
+        "artist": "ロゼ & ブルーノ・マーズ"
+      },
+      {
+        "rank": 4,
+        "track": "IRIS OUT",
+        "artist": "米津玄師"
+      },
+      {
+        "rank": 5,
+        "track": "クスシキ",
+        "artist": "Mrs. GREEN APPLE"
+      },
+      {
+        "rank": 6,
+        "track": "ROSE",
+        "artist": "HANA"
+      },
+      {
+        "rank": 7,
+        "track": "怪獣",
+        "artist": "サカナクション"
+      },
+      {
+        "rank": 8,
+        "track": "ケセラセラ",
+        "artist": "Mrs. GREEN APPLE"
+      },
+      {
+        "rank": 9,
+        "track": "ビターバカンス",
+        "artist": "Mrs. GREEN APPLE"
+      },
+      {
+        "rank": 10,
+        "track": "Plazma",
+        "artist": "米津玄師"
+      },
+      {
+        "rank": 11,
+        "track": "Soranji",
+        "artist": "Mrs. GREEN APPLE"
+      },
+      {
+        "rank": 12,
+        "track": "かわいいだけじゃだめですか?",
+        "artist": "CUTIE STREET"
+      },
+      {
+        "rank": 13,
+        "track": "Blue Jeans",
+        "artist": "HANA"
+      },
+      {
+        "rank": 14,
+        "track": "青と夏",
+        "artist": "Mrs. GREEN APPLE"
+      },
+      {
+        "rank": 15,
+        "track": "怪獣の花唄",
+        "artist": "Vaundy"
+      },
+      {
+        "rank": 16,
+        "track": "オトノケ",
+        "artist": "Creepy Nuts"
+      },
+      {
+        "rank": 17,
+        "track": "点描の唄 (feat. 井上苑子)",
+        "artist": "Mrs. GREEN APPLE"
+      },
+      {
+        "rank": 18,
+        "track": "幾億光年",
+        "artist": "Omoinotake"
+      },
+      {
+        "rank": 19,
+        "track": "Bling-Bang-Bang-Born",
+        "artist": "Creepy Nuts"
+      },
+      {
+        "rank": 20,
+        "track": "晩餐歌",
+        "artist": "tuki."
+      },
+      {
+        "rank": 21,
+        "track": "僕のこと",
+        "artist": "Mrs. GREEN APPLE"
+      },
+      {
+        "rank": 22,
+        "track": "Bunny Girl",
+        "artist": "AKASAKI"
+      },
+      {
+        "rank": 23,
+        "track": "BOW AND ARROW",
+        "artist": "米津玄師"
+      },
+      {
+        "rank": 24,
+        "track": "familie",
+        "artist": "Mrs. GREEN APPLE"
+      },
+      {
+        "rank": 25,
+        "track": "ダンスホール",
+        "artist": "Mrs. GREEN APPLE"
+      }
+    ],
+    "2024": [
+      {
+        "rank": 1,
+        "track": "Bling-Bang-Bang-Born",
+        "artist": "Creepy Nuts"
+      },
+      {
+        "rank": 2,
+        "track": "晩餐歌",
+        "artist": "tuki."
+      },
+      {
+        "rank": 3,
+        "track": "幾億光年",
+        "artist": "Omoinotake"
+      },
+      {
+        "rank": 4,
+        "track": "アイドル",
+        "artist": "YOASOBI"
+      },
+      {
+        "rank": 5,
+        "track": "ライラック",
+        "artist": "Mrs. GREEN APPLE"
+      },
+      {
+        "rank": 6,
+        "track": "ケセラセラ",
+        "artist": "Mrs. GREEN APPLE"
+      },
+      {
+        "rank": 7,
+        "track": "唱",
+        "artist": "Ado"
+      },
+      {
+        "rank": 8,
+        "track": "怪獣の花唄",
+        "artist": "Vaundy"
+      },
+      {
+        "rank": 9,
+        "track": "青と夏",
+        "artist": "Mrs. GREEN APPLE"
+      },
+      {
+        "rank": 10,
+        "track": "ダンスホール",
+        "artist": "Mrs. GREEN APPLE"
+      },
+      {
+        "rank": 11,
+        "track": "SPECIALZ",
+        "artist": "King Gnu"
+      },
+      {
+        "rank": 12,
+        "track": "Soranji",
+        "artist": "Mrs. GREEN APPLE"
+      },
+      {
+        "rank": 13,
+        "track": "タイムパラドックス",
+        "artist": "Vaundy"
+      },
+      {
+        "rank": 14,
+        "track": "勇者",
+        "artist": "YOASOBI"
+      },
+      {
+        "rank": 15,
+        "track": "Magnetic",
+        "artist": "ILLIT"
+      },
+      {
+        "rank": 16,
+        "track": "GOAT",
+        "artist": "Number_i"
+      },
+      {
+        "rank": 17,
+        "track": "花になって",
+        "artist": "緑黄色社会"
+      },
+      {
+        "rank": 18,
+        "track": "Magic",
+        "artist": "Mrs. GREEN APPLE"
+      },
+      {
+        "rank": 19,
+        "track": "点描の唄 (feat. 井上苑子)",
+        "artist": "Mrs. GREEN APPLE"
+      },
+      {
+        "rank": 20,
+        "track": "Subtitle",
+        "artist": "Official髭男dism"
+      },
+      {
+        "rank": 21,
+        "track": "さよーならまたいつか!",
+        "artist": "米津玄師"
+      },
+      {
+        "rank": 22,
+        "track": "晴る",
+        "artist": "ヨルシカ"
+      },
+      {
+        "rank": 23,
+        "track": "水平線",
+        "artist": "back number"
+      },
+      {
+        "rank": 24,
+        "track": "I'm a mess",
+        "artist": "MY FIRST STORY"
+      },
+      {
+        "rank": 25,
+        "track": "I wonder",
+        "artist": "Da-iCE"
+      }
+    ],
+    "2023": [
+      {
+        "rank": 1,
+        "track": "Last Night",
+        "artist": "モーガン・ウォーレン"
+      },
+      {
+        "rank": 2,
+        "track": "Flowers",
+        "artist": "マイリー・サイラス"
+      },
+      {
+        "rank": 3,
+        "track": "Kill Bill",
+        "artist": "SZA"
+      },
+      {
+        "rank": 4,
+        "track": "Anti-Hero",
+        "artist": "テイラー・スウィフト"
+      },
+      {
+        "rank": 5,
+        "track": "Creepin'",
+        "artist": "メトロ・ブーミン , ザ・ウィークエンド, 21サヴェージ"
+      },
+      {
+        "rank": 6,
+        "track": "Calm Down",
+        "artist": "Rema, セレーナ・ゴメス"
+      },
+      {
+        "rank": 7,
+        "track": "Die For You",
+        "artist": "ザ・ウィークエンド, アリアナ・グランデ"
+      },
+      {
+        "rank": 8,
+        "track": "Fast Car",
+        "artist": "ルーク・コムズ"
+      },
+      {
+        "rank": 9,
+        "track": "Snooze",
+        "artist": "SZA"
+      },
+      {
+        "rank": 10,
+        "track": "I'm Good (Blue)",
+        "artist": "デヴィッド・ゲッタ , ビービー・レクサ"
+      }
+    ],
+    "2022": [
+      {
+        "rank": 1,
+        "track": "残響散歌",
+        "artist": "Aimer"
+      },
+      {
+        "rank": 2,
+        "track": "W/X/Y",
+        "artist": "Tani Yuuki"
+      },
+      {
+        "rank": 3,
+        "track": "ベテルギウス",
+        "artist": "優里"
+      },
+      {
+        "rank": 4,
+        "track": "ミックスナッツ",
+        "artist": "Official髭男dism"
+      },
+      {
+        "rank": 5,
+        "track": "ドライフラワー",
+        "artist": "優里"
+      },
+      {
+        "rank": 6,
+        "track": "シンデレラボーイ",
+        "artist": "Saucy Dog"
+      },
+      {
+        "rank": 7,
+        "track": "新時代 (ウタ from ONE PIECE FILM RED)",
+        "artist": "Ado"
+      },
+      {
+        "rank": 8,
+        "track": "なんでもないよ、",
+        "artist": "マカロニえんぴつ"
+      },
+      {
+        "rank": 9,
+        "track": "水平線",
+        "artist": "back number"
+      },
+      {
+        "rank": 10,
+        "track": "一途",
+        "artist": "King Gnu"
+      },
+      {
+        "rank": 11,
+        "track": "Habit",
+        "artist": "SEKAI NO OWARI"
+      },
+      {
+        "rank": 12,
+        "track": "Butter",
+        "artist": "BTS"
+      },
+      {
+        "rank": 13,
+        "track": "逆夢",
+        "artist": "King Gnu"
+      },
+      {
+        "rank": 14,
+        "track": "Dynamite",
+        "artist": "BTS"
+      },
+      {
+        "rank": 15,
+        "track": "夜に駆ける",
+        "artist": "YOASOBI"
+      },
+      {
+        "rank": 16,
+        "track": "群青",
+        "artist": "YOASOBI"
+      },
+      {
+        "rank": 17,
+        "track": "Cry Baby",
+        "artist": "Official髭男dism"
+      },
+      {
+        "rank": 18,
+        "track": "CITRUS",
+        "artist": "Da-iCE"
+      },
+      {
+        "rank": 19,
+        "track": "きらり",
+        "artist": "藤井風"
+      },
+      {
+        "rank": 20,
+        "track": "怪物",
+        "artist": "YOASOBI"
+      },
+      {
+        "rank": 21,
+        "track": "シャッター",
+        "artist": "優里"
+      },
+      {
+        "rank": 22,
+        "track": "カメレオン",
+        "artist": "King Gnu"
+      },
+      {
+        "rank": 23,
+        "track": "Permission to Dance",
+        "artist": "BTS"
+      },
+      {
+        "rank": 24,
+        "track": "M八七",
+        "artist": "米津玄師"
+      },
+      {
+        "rank": 25,
+        "track": "踊",
+        "artist": "Ado"
+      }
+    ],
+    "2021": [
+      {
+        "rank": 1,
+        "track": "Levitating",
+        "artist": "デュア・リパ"
+      },
+      {
+        "rank": 2,
+        "track": "Save Your Tears",
+        "artist": "ザ・ウィークエンド & アリアナ・グランデ"
+      },
+      {
+        "rank": 3,
+        "track": "ブラインディング・ライツ",
+        "artist": "ザ・ウィークエンド"
+      },
+      {
+        "rank": 4,
+        "track": "Mood",
+        "artist": "kGoldn featuring イアン・ディオール"
+      },
+      {
+        "rank": 5,
+        "track": "Good 4 U",
+        "artist": "オリヴィア・ロドリゴ"
+      },
+      {
+        "rank": 6,
+        "track": "Kiss Me More",
+        "artist": "ドージャ・キャット featuring SZA"
+      },
+      {
+        "rank": 7,
+        "track": "Leave the Door Open",
+        "artist": "Silk Sonic ( ブルーノ・マーズ & アンダーソン・パーク )"
+      },
+      {
+        "rank": 8,
+        "track": "Drivers License",
+        "artist": "オリヴィア・ロドリゴ"
+      },
+      {
+        "rank": 9,
+        "track": "Montero (Call Me by Your Name)",
+        "artist": "リル・ナズ・X"
+      },
+      {
+        "rank": 10,
+        "track": "Peaches",
+        "artist": "ジャスティン・ビーバー featuring ダニエル・シーザー & Giveon"
+      }
+    ],
+    "2020": [
+      {
+        "rank": 1,
+        "track": "ブラインディング・ライツ",
+        "artist": "ザ・ウィークエンド"
+      },
+      {
+        "rank": 2,
+        "track": "Circles",
+        "artist": "ポスト・マローン"
+      },
+      {
+        "rank": 3,
+        "track": "The Box",
+        "artist": "ロディ・リッチ"
+      },
+      {
+        "rank": 4,
+        "track": "Don't Start Now",
+        "artist": "デュア・リパ"
+      },
+      {
+        "rank": 5,
+        "track": "Rockstar",
+        "artist": "ダベイビー featuring ロディ・リッチ"
+      },
+      {
+        "rank": 6,
+        "track": "Adore You",
+        "artist": "ハリー・スタイルズ"
+      },
+      {
+        "rank": 7,
+        "track": "Life Is Good",
+        "artist": "フューチャー featuring ドレイク"
+      },
+      {
+        "rank": 8,
+        "track": "Memories",
+        "artist": "マルーン5"
+      },
+      {
+        "rank": 9,
+        "track": "The Bones",
+        "artist": "マレン・モリス"
+      },
+      {
+        "rank": 10,
+        "track": "Someone You Loved",
+        "artist": "ルイス・キャパルディ"
+      }
+    ]
+  }
 }
