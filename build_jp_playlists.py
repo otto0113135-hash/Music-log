@@ -55,6 +55,13 @@ def clean_text(text):
     return re.sub(r"\s+", " ", text)
 
 
+def extract_playlist_id(url_or_id):
+    if not url_or_id:
+        return None
+    m = re.search(r"[?&]list=([^&]+)", url_or_id)
+    return m.group(1) if m else url_or_id
+
+
 def fetch_billboard_japan_year(year, max_tracks=50):
     """2008년 이후: 빌보드 재팬 공식 Hot 100 Year-End 수집"""
     url = f"https://www.billboard-japan.com/charts/detail?a=hot100_year&year={year}"
@@ -106,7 +113,6 @@ def fetch_billboard_japan_year(year, max_tracks=50):
         for td in soup.select("td.name_td"):
             parts = [clean_text(p.get_text(" ", strip=True)) for p in td.find_all(["p", "a"], recursive=True)]
             parts = [p for p in parts if p]
-            # 중복 제거 (a가 p 안에 있을 때)
             uniq = []
             for p in parts:
                 if not uniq or uniq[-1] != p:
@@ -125,7 +131,6 @@ def fetch_billboard_japan_year(year, max_tracks=50):
             first_digits = re.sub(r"[^\d]", "", tds[0].get_text(strip=True))
             if not first_digits:
                 continue
-            # 두 번째 또는 세 번째 셀에서 줄바꿈/태그로 분리된 곡명·아티스트 추출
             for td in tds[1:4]:
                 lines = [clean_text(x) for x in td.stripped_strings]
                 lines = [x for x in lines if x and not x.isdigit()]
@@ -137,7 +142,6 @@ def fetch_billboard_japan_year(year, max_tracks=50):
 
     if not tracks:
         page_title = soup.title.get_text(strip=True) if soup.title else "제목없음"
-        # 디버그용: table 클래스 및 본문 일부 출력
         tbl_classes = [t.get("class") for t in soup.select("table")[:3]]
         sample_tr = ""
         trs = soup.select("table tr")
@@ -153,10 +157,8 @@ def fetch_billboard_japan_year(year, max_tracks=50):
 def parse_jp_wiki_line(text):
     """일본어 위키피디아 연간 싱글/차트 리스트 한 줄 파싱"""
     text = clean_text(text)
-    # 앞쪽 순위 표기 제거 (예: "1位 ", "1位：", "1. ")
     text = re.sub(r"^\d+\s*(?:位|\.)?\s*[:：]?\s*", "", text)
 
-    # 패턴 1: 아티스트：「곡명」 또는 아티스트「곡명」
     m = re.match(r"^(.+?)\s*[:：]?\s*「([^」]+)」", text)
     if m:
         artist = m.group(1).strip(" :：-・")
@@ -164,7 +166,6 @@ def parse_jp_wiki_line(text):
         if artist and track:
             return artist, track
 
-    # 패턴 2: 「곡명」 - 아티스트 / 「곡명」 / 아티스트
     m = re.match(r"^「([^」]+)」\s*[-/／・:：]?\s*(.+)$", text)
     if m:
         track = m.group(1).strip()
@@ -303,6 +304,38 @@ def search_video_id(ytm, cache, artist, track):
     return vid
 
 
+def upgrade_existing_playlist(ytm, pid, title, desc, video_ids, year):
+    """기존 재생목록(예: TOP 25)에 부족한 곡을 추가하고 제목/설명을 TOP 50으로 갱신"""
+    existing_vids = set()
+    try:
+        pl_detail = ytm.get_playlist(pid, limit=200)
+        for item in pl_detail.get("tracks") or []:
+            v = item.get("videoId")
+            if v:
+                existing_vids.add(v)
+    except Exception as e:
+        print(f"  [기존 곡 조회 오류] {year}년 ({pid}): {e}")
+
+    new_vids = [v for v in video_ids if v not in existing_vids]
+    added_count = 0
+    for i in range(0, len(new_vids), 50):
+        chunk = new_vids[i : i + 50]
+        try:
+            ytm.add_playlist_items(pid, chunk, duplicates=False)
+            added_count += len(chunk)
+            time.sleep(random.uniform(1.5, 2.5))
+        except Exception as e:
+            print(f"  [추가 오류] {year}년 ({i+1}~{i+len(chunk)}): {e}")
+            time.sleep(4)
+
+    try:
+        ytm.edit_playlist(pid, title=title, description=desc)
+    except Exception as e:
+        print(f"  [제목 수정 오류] {year}년 ({pid}): {e}")
+
+    return added_count
+
+
 def main():
     yearly_data = load_json(YEARLY_FILE, {"source": "Oricon (1990-2007) + Billboard Japan (2008-)", "years": {}})
     years_map = yearly_data.setdefault("years", {})
@@ -312,12 +345,14 @@ def main():
     playlists_out = load_json(OUT_FILE, {})
 
     existing_by_title = {}
+    existing_by_id = {}
     try:
         for pl in ytm.get_library_playlists(limit=400):
             title = pl.get("title")
             pid = pl.get("playlistId")
             if title and pid:
                 existing_by_title[title] = pid
+                existing_by_id[pid] = title
     except Exception as e:
         print(f"[경고] 기존 재생목록 조회 실패: {e}")
 
@@ -327,12 +362,22 @@ def main():
     for idx, year in enumerate(target_years, start=1):
         y_int = int(year)
         tracks = years_map.get(year) or []
+        prev_track_count = len(tracks)
         chart_label = "빌보드재팬" if y_int >= 2008 else "오리콘"
+        tracks_upgraded = False
 
-        if len(tracks) < min(MAX_TRACKS, 20):
-            print(f"[{idx}/{len(target_years)}] {year}년 일본 차트({chart_label}) 수집 중...")
+        # 기존 저장 곡 수가 MAX_TRACKS(50곡) 미만이면 재수집 시도 (TOP 25 -> TOP 50 갱신 대응)
+        if len(tracks) < MAX_TRACKS:
+            print(f"[{idx}/{len(target_years)}] {year}년 일본 차트({chart_label}) 수집 중... (기존 {len(tracks)}곡)")
             fetched, src_name = fetch_japan_year(y_int, max_tracks=MAX_TRACKS)
-            if fetched:
+            if fetched and len(fetched) > prev_track_count:
+                years_map[year] = fetched
+                tracks = fetched
+                tracks_upgraded = True
+                save_json(YEARLY_FILE, yearly_data)
+                print(f"  -> {src_name}에서 {len(fetched)}곡 수집 완료 (기존 {prev_track_count}곡 -> {len(fetched)}곡)")
+                time.sleep(random.uniform(1.0, 1.8))
+            elif fetched and not tracks:
                 years_map[year] = fetched
                 tracks = fetched
                 save_json(YEARLY_FILE, yearly_data)
@@ -344,12 +389,35 @@ def main():
             print(f"[{idx}/{len(target_years)}] {year}년 차트 데이터 없음 -> 건너뜀")
             continue
 
-        if year in playlists_out and playlists_out[year].startswith("http"):
-            print(f"[{idx}/{len(target_years)}] {year}년 이미 생성됨 -> 건너뜀")
-            continue
-
         title = f"[일본] {year}년 연간 TOP {len(tracks)}"
         desc = f"{year}년 일본 {chart_label} 연간 차트 TOP {len(tracks)}"
+
+        # 이미 생성된 연도인 경우: 제목이 이미 TOP 50(현재 곡 수)과 일치하면 건너뛰고, 부족하면 기존 재생목록을 업그레이드
+        if year in playlists_out and playlists_out[year].startswith("http"):
+            old_pid = extract_playlist_id(playlists_out[year])
+            old_title = existing_by_id.get(old_pid, "")
+            needs_upgrade = tracks_upgraded or (old_title and old_title != title)
+            if not needs_upgrade:
+                print(f"[{idx}/{len(target_years)}] {year}년 이미 생성됨 ({old_title or title}) -> 건너뜀")
+                continue
+
+            print(f"\n[{idx}/{len(target_years)}] {year}년 기존 재생목록 갱신 중 ({old_title or '이전 버전'} -> {title})...")
+            video_ids = []
+            seen = set()
+            for t in tracks:
+                vid = search_video_id(ytm, cache, t.get("artist", ""), t.get("track", ""))
+                if vid and vid not in seen:
+                    seen.add(vid)
+                    video_ids.append(vid)
+
+            if video_ids and old_pid:
+                added = upgrade_existing_playlist(ytm, old_pid, title, desc, video_ids, year)
+                existing_by_id[old_pid] = title
+                save_json(CACHE_FILE, cache)
+                print(f"  -> 갱신 완료! (+{added}곡 추가, 총 {len(video_ids)}/{len(tracks)}곡 매칭) {playlists_out[year]}")
+                time.sleep(random.uniform(2.5, 4.5))
+            continue
+
         print(f"\n[{idx}/{len(target_years)}] {title} 처리 중...")
 
         if title in existing_by_title:
@@ -387,6 +455,7 @@ def main():
                 time.sleep(4)
 
         playlists_out[year] = f"https://music.youtube.com/playlist?list={pid}"
+        existing_by_id[pid] = title
         save_json(OUT_FILE, playlists_out)
         save_json(CACHE_FILE, cache)
         print(f"  -> 완료! ({len(video_ids)}/{len(tracks)}곡 매칭) https://music.youtube.com/playlist?list={pid}")
