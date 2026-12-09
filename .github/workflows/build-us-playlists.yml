@@ -1,0 +1,76 @@
+name: Build US Billboard Yearly Playlists (One-off)
+
+on:
+  workflow_dispatch:
+    inputs:
+      start_year:
+        description: '시작 연도 (기본 1959, 빌보드 연말 Hot 100 시작 연도)'
+        required: false
+        default: '1959'
+      end_year:
+        description: '끝 연도 (기본 2025)'
+        required: false
+        default: '2025'
+      max_tracks:
+        description: '연도당 최대 곡 수 (기본 50)'
+        required: false
+        default: '50'
+
+permissions:
+  contents: write
+
+jobs:
+  build-us-playlists:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: python -m pip install ytmusicapi requests beautifulsoup4
+
+      - name: Build US Billboard yearly playlists
+        env:
+          YTM_AUTH: ${{ secrets.YTM_AUTH }}
+          START_YEAR: ${{ github.event.inputs.start_year || '1959' }}
+          END_YEAR: ${{ github.event.inputs.end_year || '2025' }}
+          MAX_TRACKS: ${{ github.event.inputs.max_tracks || '50' }}
+        run: |
+          trap 'rm -f browser.json' EXIT
+          printf '%s' "$YTM_AUTH" > browser.json
+          python -u build_us_playlists.py
+
+      - name: Commit and push progress
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          for f in us-yearly.json us-playlists.json ytm-cache.json; do
+            [ -e "$f" ] && git add "$f"
+          done
+          if ! git diff --staged --quiet; then
+            git commit -m "Build US Billboard yearly YTM playlists"
+            git pull --rebase --autostash origin main
+            git push
+          fi
+
+      - name: Notify Telegram
+        if: always()
+        env:
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          if [ -n "$TG_TOKEN" ] && [ -n "$TG_CHAT_ID" ]; then
+            COUNT=$(python -c "import json, os; print(len(json.load(open('us-playlists.json'))) if os.path.exists('us-playlists.json') else 0)")
+            MSG="🇺🇸 [Music-log] 미국 빌보드 역대 플레이리스트 생성 완료 (${JOB_STATUS}) - 누적 ${COUNT}개 연도"
+            curl -s -X POST "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" \
+              -d chat_id="${TG_CHAT_ID}" \
+              --data-urlencode "text=${MSG}" > /dev/null
+          fi
