@@ -19,6 +19,11 @@
                     if (d) { melonExplorerState.data = d; if (input && input.value.trim()) runGlobalSearch(input.value); }
                 }).catch(() => {});
             }
+            if (!artistChannelCache && typeof loadArtistChannelCache === 'function') {
+                loadArtistChannelCache().then(() => {
+                    if (input && input.value.trim()) runGlobalSearch(input.value);
+                }).catch(() => {});
+            }
         }
         function closeGlobalSearchModal() {
             const m = document.getElementById('global-search-modal');
@@ -61,12 +66,49 @@
                 });
             });
 
-            if (!myHits.length && !melonHits.length && !chartHits.length) {
-                resEl.innerHTML = `<div class="py-10 text-center text-xs text-slate-500">'${escapeHTML(rawQuery)}'에 대한 검색 결과가 없습니다.</div>`;
-                return;
+            const artistShortcutMap = new Map();
+            const pushArtistCandidate = (name) => {
+                const clean = String(name || '').trim();
+                if (!clean) return;
+                const key = normalizeMatchText(clean) || clean.toLowerCase();
+                if (!artistShortcutMap.has(key)) {
+                    artistShortcutMap.set(key, clean);
+                }
+            };
+
+            if (artistChannelCache) {
+                const qNorm = normalizeMatchText(rawQuery);
+                Object.entries(artistChannelCache).forEach(([name, bid]) => {
+                    if (!bid) return;
+                    const nLow = name.toLowerCase();
+                    const nNorm = normalizeMatchText(name);
+                    if (nLow.includes(q) || (qNorm && nNorm && nNorm.includes(qNorm))) {
+                        pushArtistCandidate(name);
+                    }
+                });
+            }
+            myHits.forEach(it => { if (String(it.artist || '').toLowerCase().includes(q)) pushArtistCandidate(it.artist); });
+            melonHits.forEach(it => { if (String(it.artist || '').toLowerCase().includes(q)) pushArtistCandidate(it.artist); });
+            chartHits.forEach(it => { if (String(it.artist || '').toLowerCase().includes(q)) pushArtistCandidate(it.artist); });
+            if (artistShortcutMap.size === 0) {
+                pushArtistCandidate(String(rawQuery || '').trim());
             }
 
+            const artistShortcuts = Array.from(artistShortcutMap.values())
+                .map(name => ({ name, ...getYouTubeMusicArtistURL(name) }))
+                .sort((a, b) => Number(b.isDirect) - Number(a.isDirect))
+                .slice(0, 5);
+
             let out = '';
+            if (artistShortcuts.length) {
+                out += `<div class="space-y-2"><h4 class="text-xs font-extrabold text-rose-400">🎤 YouTube Music 아티스트 탭 바로가기</h4><div class="divide-y divide-lb-border/60 rounded-2xl bg-lb-bg/80 border border-lb-border px-3">${artistShortcuts.map(a => `<a href="${escapeHTML(a.url)}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-2 py-2.5 hover:opacity-85 transition"><div class="min-w-0"><p class="text-xs sm:text-sm font-extrabold text-white truncate">${escapeHTML(a.matchedArtist || a.name)}</p><p class="text-[11px] text-slate-400 truncate">${a.isDirect ? '공식 아티스트 채널로 바로 이동' : 'YouTube Music 검색 결과로 이동'}</p></div><span class="px-2.5 py-1 rounded-xl text-[11px] font-extrabold shrink-0 ${a.isDirect ? 'bg-sp-green text-sp-fg' : 'bg-lb-elevated text-slate-200 border border-lb-border'}">${a.isDirect ? '채널 직행 ↗' : 'YTM 검색 ↗'}</span></a>`).join('')}</div></div>`;
+            }
+
+            if (!myHits.length && !melonHits.length && !chartHits.length) {
+                out += `<div class="py-6 text-center text-xs text-slate-500">'${escapeHTML(rawQuery)}'에 대한 내 기록·차트 검색 결과는 없습니다. 위 버튼으로 YouTube Music에서 바로 열 수 있습니다.</div>`;
+                resEl.innerHTML = out;
+                return;
+            }
             if (myHits.length) {
                 out += `<div class="space-y-2"><h4 class="text-xs font-extrabold text-sp-green">🎧 내 재생 기록 (${myHits.length}곡)</h4><div class="divide-y divide-lb-border/60 rounded-2xl bg-lb-bg/80 border border-lb-border px-3">${myHits.map(it => `<a href="${escapeHTML(getYouTubeMusicSearchURL(it.artist, it.track))}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-2 py-2.5 hover:opacity-85 transition"><div class="min-w-0"><p class="text-xs sm:text-sm font-bold text-white truncate">${escapeHTML(it.track)}</p><p class="text-[11px] text-slate-400 truncate">${escapeHTML(it.artist)}</p></div><span class="px-2 py-0.5 rounded-lg bg-sp-green/15 text-sp-green text-[11px] font-extrabold shrink-0">${it.count}회</span></a>`).join('')}</div></div>`;
             }

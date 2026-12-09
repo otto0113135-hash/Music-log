@@ -427,16 +427,82 @@
             return palettes[Math.abs(hash) % palettes.length];
         }
 
-        function getYouTubeMusicSearchURL(artist, track) {
-            const q = track ? `${artist || ''} ${track}`.trim() : String(artist || '').trim();
-            const encoded = encodeURIComponent(q);
-            const webUrl = `https://music.youtube.com/search?q=${encoded}`;
+        let artistChannelCache = null;
+        let artistChannelCacheLoading = null;
+
+        async function loadArtistChannelCache() {
+            if (artistChannelCache) return artistChannelCache;
+            if (artistChannelCacheLoading) return artistChannelCacheLoading;
+            artistChannelCacheLoading = fetch(`./artist-cache.json?t=${Date.now()}`)
+                .then(r => (r.ok ? r.json() : {}))
+                .then(data => {
+                    artistChannelCache = (data && typeof data === 'object') ? data : {};
+                    return artistChannelCache;
+                })
+                .catch(() => {
+                    artistChannelCache = {};
+                    return artistChannelCache;
+                })
+                .finally(() => {
+                    artistChannelCacheLoading = null;
+                });
+            return artistChannelCacheLoading;
+        }
+
+        function findArtistChannelEntry(artistName) {
+            const raw = String(artistName || '').trim();
+            if (!raw || !artistChannelCache) return null;
+
+            if (artistChannelCache[raw]) {
+                return { artist: raw, browseId: artistChannelCache[raw] };
+            }
+            const low = raw.toLowerCase();
+            const norm = normalizeMatchText(raw);
+            let partialMatch = null;
+            for (const [k, v] of Object.entries(artistChannelCache)) {
+                if (!v) continue;
+                const kLow = k.toLowerCase();
+                if (kLow === low) return { artist: k, browseId: v };
+                const kNorm = normalizeMatchText(k);
+                if (norm && kNorm && kNorm === norm) return { artist: k, browseId: v };
+                if (!partialMatch && norm.length >= 2 && kNorm && (kNorm.includes(norm) || norm.includes(kNorm))) {
+                    partialMatch = { artist: k, browseId: v };
+                }
+            }
+            return partialMatch;
+        }
+
+        function buildYouTubeMusicDirectURL(pathAndQuery) {
+            const cleanPath = String(pathAndQuery || '').replace(/^\/+/, '');
+            const webUrl = `https://music.youtube.com/${cleanPath}`;
             const pkg = (settings.ytmPackage || '').trim();
             const isAndroid = /Android/i.test(navigator.userAgent);
             if (pkg && isAndroid) {
-                return `intent://music.youtube.com/search?q=${encoded}#Intent;scheme=https;package=${encodeURIComponent(pkg)};S.browser_fallback_url=${encodeURIComponent(webUrl)};end`;
+                return `intent://music.youtube.com/${cleanPath}#Intent;scheme=https;package=${encodeURIComponent(pkg)};S.browser_fallback_url=${encodeURIComponent(webUrl)};end`;
             }
             return webUrl;
+        }
+
+        function getYouTubeMusicSearchURL(artist, track) {
+            const q = track ? `${artist || ''} ${track}`.trim() : String(artist || '').trim();
+            const encoded = encodeURIComponent(q);
+            return buildYouTubeMusicDirectURL(`search?q=${encoded}`);
+        }
+
+        function getYouTubeMusicArtistURL(artistName) {
+            const hit = findArtistChannelEntry(artistName);
+            if (hit && hit.browseId) {
+                return {
+                    url: buildYouTubeMusicDirectURL(`channel/${encodeURIComponent(hit.browseId)}`),
+                    isDirect: true,
+                    matchedArtist: hit.artist,
+                };
+            }
+            return {
+                url: getYouTubeMusicSearchURL(artistName, ''),
+                isDirect: false,
+                matchedArtist: String(artistName || '').trim(),
+            };
         }
 
         function makeBookmarkKey(artist, track) {
