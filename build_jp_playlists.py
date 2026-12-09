@@ -24,7 +24,10 @@ MAX_TRACKS = int(os.environ.get("MAX_TRACKS", "50"))     # ◀ 연도당 최대 
 # ==============================================================================
 
 HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36"
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "ja,en-US;q=0.9,en;q=0.8",
+    "Referer": "https://www.billboard-japan.com/charts/",
 }
 WIKI_HEADERS = {
     "User-Agent": "MusicLogBot/1.0 (https://github.com/; personal playlist builder)"
@@ -67,17 +70,23 @@ def fetch_billboard_japan_year(year, max_tracks=50):
 
     soup = BeautifulSoup(resp.text, "html.parser")
     tracks = []
-    for tr in soup.select("table tr"):
+
+    # 1) 기존 테이블(tr) 기반 + 신규 블록 기반 모두 대응
+    rows = soup.select("table tr")
+    if not rows:
+        rows = soup.select("li, div.chart_row, div.rank_box")
+
+    for tr in rows:
         # 빌보드 재팬 공식 HTML은 전통적으로 p.musuc_title(오타 포함) 및 p.artist_name 사용
-        title_el = tr.select_one("p.musuc_title, p.music_title, .name_td a")
-        artist_el = tr.select_one("p.artist_name, .artist_name")
+        title_el = tr.select_one("p.musuc_title, p.music_title, .musuc_title, .music_title, .name_td a, .name_td p")
+        artist_el = tr.select_one("p.artist_name, .artist_name, .artist_td a, .artist_td p")
         if not title_el or not artist_el:
             continue
         title = clean_text(title_el.get_text(" ", strip=True))
         artist = clean_text(artist_el.get_text(" ", strip=True))
         if not title or not artist:
             continue
-        rank_el = tr.select_one("td.rank_td span, td.rank_td")
+        rank_el = tr.select_one("td.rank_td span, td.rank_td, .rank")
         rank_num = len(tracks) + 1
         if rank_el:
             digits = re.sub(r"[^\d]", "", rank_el.get_text(strip=True))
@@ -86,14 +95,19 @@ def fetch_billboard_japan_year(year, max_tracks=50):
         tracks.append({"rank": rank_num, "track": title, "artist": artist})
         if len(tracks) >= max_tracks:
             break
+
+    if not tracks:
+        page_title = soup.title.get_text(strip=True) if soup.title else "제목없음"
+        print(f"  [빌보드재팬 파싱 0곡] {year}년 (title='{page_title}', len={len(resp.text)})")
+
     return tracks
 
 
 def parse_jp_wiki_line(text):
-    """일본어 위키피디아 오리콘 연간 싱글 리스트 한 줄 파싱"""
+    """일본어 위키피디아 연간 싱글/차트 리스트 한 줄 파싱"""
     text = clean_text(text)
-    # 앞쪽 순위 표기 제거 (예: "1位 ", "1. ")
-    text = re.sub(r"^\d+\s*(?:位|\.)?\s*", "", text)
+    # 앞쪽 순위 표기 제거 (예: "1位 ", "1位：", "1. ")
+    text = re.sub(r"^\d+\s*(?:位|\.)?\s*[:：]?\s*", "", text)
 
     # 패턴 1: 아티스트：「곡명」 또는 아티스트「곡명」
     m = re.match(r"^(.+?)\s*[:：]?\s*「([^」]+)」", text)
@@ -114,8 +128,57 @@ def parse_jp_wiki_line(text):
     return None, None
 
 
-def fetch_oricon_wiki_year(year, max_tracks=50):
-    """1990~2007년(및 폴백): 일본어 위키피디아 '{year}年の音楽' 오리콘 연간 싱글 차트 수집"""
+def _extract_tracks_from_heading(heading, max_tracks=50):
+    """특정 위키 헤딩 아래의 ul/ol/div/table에서 곡 목록 추출"""
+    tracks = []
+    parent = heading.parent
+    cursor = parent if (parent and parent.name == "div" and "mw-heading" in (parent.get("class") or [])) else heading
+    heading_level = int(heading.name[1]) if heading.name in ("h2", "h3", "h4") else 3
+
+    for sib in cursor.find_next_siblings():
+        sib_classes = sib.get("class") or []
+        # 같은 레벨 이상의 다음 헤딩을 만나면 종료 (단, 아직 곡을 못 찾았으면 하위 헤딩은 계속 탐색)
+        sib_level = None
+        if sib.name in ("h2", "h3", "h4"):
+            sib_level = int(sib.name[1])
+        elif any(c.startswith("mw-heading") for c in sib_classes):
+            for c in sib_classes:
+                if c in ("mw-heading2", "mw-heading3", "mw-heading4"):
+                    sib_level = int(c[-1])
+                    break
+
+        if sib_level is not None:
+            if tracks or sib_level <= heading_level:
+                break
+            continue
+
+        if sib.name in ("ul", "ol"):
+            for li in sib.find_all("li", recursive=False):
+                artist, track = parse_jp_wiki_line(li.get_text(" ", strip=True))
+                if artist and track:
+                    tracks.append({"rank": len(tracks) + 1, "track": track, "artist": artist})
+                    if len(tracks) >= max_tracks:
+                        return tracks
+        elif sib.name == "div":
+            for li in sib.find_all("li"):
+                artist, track = parse_jp_wiki_line(li.get_text(" ", strip=True))
+                if artist and track:
+                    tracks.append({"rank": len(tracks) + 1, "track": track, "artist": artist})
+                    if len(tracks) >= max_tracks:
+                        return tracks
+        elif sib.name == "table" and "wikitable" in sib_classes:
+            for tr in sib.find_all("tr")[1:]:
+                tds = [clean_text(td.get_text(" ", strip=True)) for td in tr.find_all(["td", "th"])]
+                if len(tds) >= 3 and re.sub(r"[^\d]", "", tds[0]):
+                    tracks.append({"rank": len(tracks) + 1, "track": tds[1].strip("「」\" "), "artist": tds[2]})
+                    if len(tracks) >= max_tracks:
+                        return tracks
+
+    return tracks
+
+
+def fetch_oricon_wiki_year(year, max_tracks=50, prefer_billboard=False):
+    """1990~2007년(및 폴백): 일본어 위키피디아 '{year}年の音楽' 연간 차트 수집"""
     page_title = urllib.parse.quote(f"{year}年の音楽")
     url = f"https://ja.wikipedia.org/wiki/{page_title}"
     try:
@@ -130,47 +193,32 @@ def fetch_oricon_wiki_year(year, max_tracks=50):
     soup = BeautifulSoup(resp.text, "html.parser")
     content = soup.select_one("#mw-content-text .mw-parser-output") or soup
 
-    # 'シングル' 관련 헤딩 탐색 (앨범/양악 제외)
-    target_heading = None
+    # 후보 헤딩 수집 (2008년 이후 폴백 시 Billboard Japan Hot 100 우선, 그 외 오리콘/싱글)
+    bb_headings = []
+    oricon_headings = []
     for h in content.find_all(["h2", "h3", "h4"]):
         htext = h.get_text(" ", strip=True)
-        if ("シングル" in htext or "オリコン" in htext) and "アルバム" not in htext and "洋楽" not in htext:
-            target_heading = h
-            break
+        hlow = htext.lower()
+        if "アルバム" in htext or "洋楽" in htext or "album" in hlow:
+            continue
+        if "hot 100" in hlow or ("billboard" in hlow and "streaming" not in hlow and "download" not in hlow):
+            bb_headings.append(h)
+        elif "シングル" in htext or "オリコン" in htext:
+            oricon_headings.append(h)
 
-    tracks = []
-    if target_heading:
-        cursor = target_heading.parent if target_heading.parent.name == "div" and "mw-heading" in (target_heading.parent.get("class") or []) else target_heading
-        for sib in cursor.find_next_siblings():
-            sib_classes = sib.get("class") or []
-            if sib.name in ("h2", "h3") or ("mw-heading2" in sib_classes) or ("mw-heading3" in sib_classes):
-                if tracks:
-                    break
-                continue
+    candidates = (bb_headings + oricon_headings) if prefer_billboard else (oricon_headings + bb_headings)
 
-            if sib.name in ("ul", "ol"):
-                for li in sib.find_all("li", recursive=False):
-                    artist, track = parse_jp_wiki_line(li.get_text(" ", strip=True))
-                    if artist and track:
-                        tracks.append({"rank": len(tracks) + 1, "track": track, "artist": artist})
-                        if len(tracks) >= max_tracks:
-                            return tracks
-            elif sib.name == "div":
-                for li in sib.find_all("li"):
-                    artist, track = parse_jp_wiki_line(li.get_text(" ", strip=True))
-                    if artist and track:
-                        tracks.append({"rank": len(tracks) + 1, "track": track, "artist": artist})
-                        if len(tracks) >= max_tracks:
-                            return tracks
-            elif sib.name == "table" and "wikitable" in sib_classes:
-                for tr in sib.find_all("tr")[1:]:
-                    tds = [clean_text(td.get_text(" ", strip=True)) for td in tr.find_all(["td", "th"])]
-                    if len(tds) >= 3 and re.sub(r"[^\d]", "", tds[0]):
-                        tracks.append({"rank": len(tracks) + 1, "track": tds[1].strip("「」\" "), "artist": tds[2]})
-                        if len(tracks) >= max_tracks:
-                            return tracks
+    best_tracks = []
+    for h in candidates:
+        tracks = _extract_tracks_from_heading(h, max_tracks=max_tracks)
+        if len(tracks) >= 10:
+            return tracks
+        if len(tracks) > len(best_tracks):
+            best_tracks = tracks
 
-    return tracks
+    if not best_tracks:
+        print(f"  [위키재팬 파싱 0곡] {year}년 (후보 헤딩 {len(candidates)}개 확인)")
+    return best_tracks
 
 
 def fetch_japan_year(year, max_tracks=50):
@@ -179,7 +227,9 @@ def fetch_japan_year(year, max_tracks=50):
         if len(tracks) >= 10:
             return tracks, "Billboard Japan Hot 100"
         print(f"  -> {year}년 빌보드 재팬 수집 부족({len(tracks)}곡), 위키피디아로 폴백 시도")
-    tracks = fetch_oricon_wiki_year(year, max_tracks=max_tracks)
+        tracks = fetch_oricon_wiki_year(year, max_tracks=max_tracks, prefer_billboard=True)
+        return tracks, "Billboard/Oricon (Wikipedia)"
+    tracks = fetch_oricon_wiki_year(year, max_tracks=max_tracks, prefer_billboard=False)
     return tracks, "Oricon (Wikipedia)"
 
 
