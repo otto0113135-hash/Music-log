@@ -95,9 +95,7 @@
                 }
 
                 state.discoverData.recs = collected.slice(0, 16);
-                state.discoverData.recSource = isFallbackSeed
-                    ? '아직 재생 기록이 부족해 인기 아티스트 기준으로 추천했습니다.'
-                    : `최근 자주 들은 아티스트(${seedArtists.slice(0, 3).join(', ')})와 유사 장르를 분석했습니다.`;
+                state.discoverData.recSource = `최근 자주 들은 아티스트(${seedArtists.slice(0, 3).join(', ')})와 유사 장르를 분석했습니다.`;
                 state.discoverData.recsLoadedFor = cacheKey;
             } catch (err) {
                 console.error('추천 로드 오류:', err);
