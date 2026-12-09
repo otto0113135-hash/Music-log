@@ -1032,7 +1032,7 @@
                             <input id="melon-yearly-unheard" type="checkbox" class="w-3.5 h-3.5 accent-lb-purple rounded">
                             <span>안 들은 곡만</span>
                         </label>
-                        <input id="melon-yearly-search" type="text" placeholder="곡/가수 검색..."
+                        <input id="melon-yearly-search" type="text" placeholder="전체 연도 곡/가수 검색..."
                             class="w-36 sm:w-44 bg-lb-card border border-lb-border focus:border-lb-purple rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-500 outline-none">
                     </div>
                 </div>
@@ -1400,6 +1400,22 @@
                     <p class="text-[10px] text-slate-500">안드로이드에서 브라우저로만 열릴 때 패키지명(예: com.google.android.apps.youtube.music)을 입력하면 앱을 직접 호출합니다.</p>
                 </div>
 
+                <!-- MacroDroid 실행 신호 설정 (선택) -->
+                <div class="space-y-2 p-3.5 rounded-2xl bg-lb-bg border border-lb-border">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-extrabold text-white">📡 MacroDroid 실행 신호 (선택)</span>
+                        <button type="button" id="btn-test-macro-webhook" class="text-[11px] font-bold text-sp-green hover:underline">테스트 전송</button>
+                    </div>
+                    <input id="setting-macro-webhook" type="url" placeholder="https://trigger.macrodroid.com/..."
+                        class="w-full bg-lb-card border border-lb-border focus:border-lb-purple rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 outline-none">
+                    <div class="flex items-center justify-between gap-2">
+                        <label for="setting-macro-cooldown" class="text-[11px] font-bold text-slate-400">중복 호출 방지 쿨다운 (초)</label>
+                        <input id="setting-macro-cooldown" type="number" min="5" max="3600" step="5" value="60"
+                            class="w-24 bg-lb-card border border-lb-border focus:border-lb-purple rounded-xl px-2.5 py-1.5 text-xs font-bold text-white text-right outline-none">
+                    </div>
+                    <p class="text-[10px] text-slate-500 leading-relaxed">삼성 인터넷 전체가 아니라 뮤직로그가 실행·활성화될 때만 웹훅 신호를 보냅니다. (이 기기에만 저장)</p>
+                </div>
+
                 <div class="space-y-2 p-3.5 rounded-2xl bg-lb-bg border border-lb-border expert-only-setting">
                     <span class="text-xs font-extrabold text-white block">🧩 홈 화면 위젯 표시</span>
                     <div class="grid grid-cols-2 gap-2 text-xs text-slate-300">
@@ -1595,6 +1611,8 @@
             recapBgIndex: 0,
             appMode: 'expert',
             statsSourceMode: 'server', // 'server' | 'realtime' (기본: 서버연동)
+            macroWebhookUrl: '',
+            macroCooldownSec: 60,
         };
         const _savedSettings = safeStorage.get('lbkr_settings_v2', {});
         const settings = Object.assign({}, DEFAULT_SETTINGS, _savedSettings, {
@@ -4416,17 +4434,33 @@
             }
         }
 
+        function formatCompactDateTimeKR(unixSec) {
+            const d = new Date(unixSec * 1000);
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            const hh = String(d.getHours()).padStart(2, '0');
+            const mm = String(d.getMinutes()).padStart(2, '0');
+            return `${y}.${m}.${day} ${hh}:${mm}`;
+        }
+
         function renderTimeline(data) {
             const listEl = document.getElementById('recent-listens-list');
             const query = state.searchQuery.trim().toLowerCase();
+            const queryNorm = normalizeMatchText(query);
             const clearBtn = document.getElementById('btn-clear-search');
             clearBtn.classList.toggle('hidden', !query);
 
             const filtered = data.recentListens.filter(item => {
                 if (!query) return true;
-                return item.track.toLowerCase().includes(query)
+                const matchRaw = item.track.toLowerCase().includes(query)
                     || item.artist.toLowerCase().includes(query)
                     || (item.album && item.album.toLowerCase().includes(query));
+                if (matchRaw) return true;
+                if (!queryNorm) return false;
+                return normalizeMatchText(item.track).includes(queryNorm)
+                    || normalizeMatchText(item.artist).includes(queryNorm)
+                    || (item.album && normalizeMatchText(item.album).includes(queryNorm));
             });
 
             document.getElementById('timeline-count-desc').textContent = query
@@ -4456,7 +4490,10 @@
                             <p class="text-xs text-slate-400 truncate">${escapeHTML(item.artist)}${item.album ? ` · <span class="text-slate-500">${escapeHTML(item.album)}</span>` : ''}</p>
                         </div>
                     </div>
-                    <span class="text-[11px] font-semibold text-slate-500 shrink-0">${formatRelativeTimeKR(item.listenedAt)}</span>
+                    <div class="text-right shrink-0 leading-tight">
+                        <p class="text-[11px] font-bold text-slate-300 tabular-nums">${formatCompactDateTimeKR(item.listenedAt)}</p>
+                        <p class="text-[10px] font-semibold text-slate-500 mt-0.5">${formatRelativeTimeKR(item.listenedAt)}</p>
+                    </div>
                 </button>
             `).join('');
 
@@ -4931,6 +4968,77 @@
             const playedMap = getPlayedCountMap();
             const q = melonExplorerState.search.trim().toLowerCase();
             const decLabel = `${melonExplorerState.selectedDecade.replace('s', '')}년대`;
+
+            // 검색어가 있으면 선택 연도와 무관하게 전체 연도(최신순)에서 곡명·아티스트 검색
+            if (q) {
+                const qNorm = normalizeMatchText(q);
+                const globalMatches = [];
+                allYears.forEach(y => {
+                    (yearsObj[y] || []).forEach(it => {
+                        const k = `${normalizeMatchText(it.artist)}|||${normalizeMatchText(it.track)}`;
+                        const playCount = playedMap.get(k) || 0;
+                        if (melonExplorerState.unheardOnly && playCount > 0) return;
+                        const tLow = String(it.track || '').toLowerCase();
+                        const aLow = String(it.artist || '').toLowerCase();
+                        const matched = tLow.includes(q) || aLow.includes(q)
+                            || (qNorm && (normalizeMatchText(it.track).includes(qNorm) || normalizeMatchText(it.artist).includes(qNorm)));
+                        if (matched) {
+                            globalMatches.push({ year: y, rank: it.rank, track: it.track, artist: it.artist, playCount });
+                        }
+                    });
+                });
+
+                statusEl.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <span>🔍 전체 연도 검색 <strong class="text-white">'${escapeHTML(melonExplorerState.search.trim())}'</strong> · <strong class="text-lb-orange">${globalMatches.length}곡</strong> (연도·순위 표시)</span>
+                        <button type="button" id="btn-clear-melon-search" class="px-2.5 py-1 rounded-lg bg-lb-elevated hover:bg-lb-border text-[11px] font-bold text-slate-200 transition">✕ 검색 지우고 원래 보기로</button>
+                    </div>
+                `;
+                const clearMelonBtn = document.getElementById('btn-clear-melon-search');
+                if (clearMelonBtn) {
+                    clearMelonBtn.addEventListener('click', () => {
+                        melonExplorerState.search = '';
+                        const inp = document.getElementById('melon-yearly-search');
+                        if (inp) inp.value = '';
+                        renderMelonYearlyExplorer();
+                    });
+                }
+
+                if (globalMatches.length === 0) {
+                    listEl.innerHTML = `<div class="py-10 text-center text-xs text-slate-500">전체 연도에서 일치하는 곡이나 아티스트가 없습니다.</div>`;
+                    return;
+                }
+
+                listEl.innerHTML = globalMatches.slice(0, 200).map(it => {
+                    const url = getYouTubeMusicSearchURL(it.artist, it.track);
+                    return `
+                        <a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer"
+                           class="group flex items-center justify-between gap-2.5 py-2.5 px-2 -mx-2 rounded-2xl hover:bg-white/[0.04] transition">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <div class="flex flex-col items-center justify-center shrink-0 w-12 gap-0.5 leading-none">
+                                    <span class="px-1.5 py-0.5 rounded-md bg-lb-orange/15 border border-lb-orange/30 text-[10px] font-black text-lb-orange">${it.year}</span>
+                                    <span class="text-[11px] font-extrabold ${it.rank <= 3 ? 'text-lb-orange' : 'text-slate-300'}">#${it.rank}</span>
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-1.5">
+                                        <p class="text-sm font-bold text-white truncate group-hover:text-lb-orange transition">${escapeHTML(it.track)}</p>
+                                        ${it.playCount > 0 ? `<span class="px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-extrabold text-emerald-300 shrink-0">🎧 ${it.playCount}회</span>` : ''}
+                                    </div>
+                                    <div class="flex items-center gap-1.5 min-w-0">
+                                        <p class="text-xs text-slate-400 truncate">${escapeHTML(it.artist)}</p>
+                                        <button type="button" data-ah-artist="${escapeHTML(it.artist)}" class="ah-open-btn px-1.5 py-0.5 rounded-md bg-white/5 hover:bg-sp-green/20 border border-white/10 text-[10px] font-bold text-slate-300 hover:text-sp-green shrink-0 transition" title="이 가수의 멜론 역대 업적 보기">🏅 업적</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                ${buildBookmarkBtnHTML({ track: it.track, artist: it.artist, genre: '', artworkUrl: null })}
+                                <span class="px-2.5 py-1.5 rounded-xl bg-sp-tile group-hover:bg-sp-green text-white group-hover:text-sp-fg text-[11px] font-bold shrink-0 transition">▶ 재생</span>
+                            </div>
+                        </a>
+                    `;
+                }).join('');
+                return;
+            }
 
             // 모드 1: 연대 선택 시 해당 연대의 각 연도별 연간 1위(최대 10곡) 표시
             if (isDecadeMode) {
@@ -6584,6 +6692,8 @@ function switchTab(tabName) {
             document.getElementById('setting-daily-goal').value = settings.dailyGoal;
             document.getElementById('setting-goal-preview').textContent = `${settings.dailyGoal}곡`;
             document.getElementById('setting-ytm-pkg').value = settings.ytmPackage || '';
+            document.getElementById('setting-macro-webhook').value = settings.macroWebhookUrl || '';
+            document.getElementById('setting-macro-cooldown').value = Number(settings.macroCooldownSec) || 60;
             document.getElementById('setting-gh-repo').value = settings.ghRepo || '';
             document.getElementById('setting-gh-token').value = settings.ghToken || '';
             document.getElementById('setting-auto-refresh').checked = settings.autoRefresh;
@@ -6612,10 +6722,20 @@ function switchTab(tabName) {
             const filterBtn = document.getElementById('detail-filter-btn');
             filterBtn.onclick = () => {
                 closeDetailModal();
-                state.searchQuery = track || artist;
-                document.getElementById('track-search-input').value = state.searchQuery;
+                state.searchQuery = (track || artist || '').trim();
+                const searchEl = document.getElementById('track-search-input');
+                if (searchEl) searchEl.value = state.searchQuery;
+                const drawerPanel = document.getElementById('personal-stats-drawer');
+                const drawerBtn = document.getElementById('btn-toggle-personal-drawer');
+                const drawerChevron = document.getElementById('personal-drawer-chevron');
+                if (drawerPanel) drawerPanel.classList.add('hidden');
+                if (drawerBtn) drawerBtn.setAttribute('aria-expanded', 'false');
+                if (drawerChevron) drawerChevron.textContent = '▼';
                 switchTab('timeline');
-                renderTimeline(state.computed);
+                if (state.computed) renderTimeline(state.computed);
+                setTimeout(() => {
+                    if (searchEl) searchEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 80);
             };
 
             const m = document.getElementById('detail-modal');
@@ -6627,6 +6747,36 @@ function switchTab(tabName) {
             const m = document.getElementById('detail-modal');
             m.classList.add('hidden');
             m.classList.remove('flex');
+        }
+
+        let lastMacroSignalMemTs = 0;
+
+        function sendMacroDroidLaunchSignal(reason = 'launch', force = false) {
+            const rawUrl = (settings.macroWebhookUrl || '').trim();
+            if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) return false;
+            if (!force && document.visibilityState !== 'visible') return false;
+
+            const now = Date.now();
+            const cooldownMs = Math.max(5, Number(settings.macroCooldownSec) || 60) * 1000;
+            const storedTs = Number(safeStorage.get('lbkr_macro_last_sent_v1', 0)) || 0;
+            const lastTs = Math.max(lastMacroSignalMemTs, storedTs);
+
+            if (!force && (now - lastTs) < cooldownMs) return false;
+
+            lastMacroSignalMemTs = now;
+            safeStorage.set('lbkr_macro_last_sent_v1', now);
+
+            let targetUrl = rawUrl;
+            try {
+                const u = new URL(rawUrl);
+                u.searchParams.set('source', 'musiclog');
+                u.searchParams.set('event', reason);
+                u.searchParams.set('ts', String(now));
+                targetUrl = u.toString();
+            } catch {}
+
+            fetch(targetUrl, { method: 'GET', mode: 'no-cors', cache: 'no-store', keepalive: true }).catch(() => {});
+            return true;
         }
 
         function setupAutoRefresh() {
@@ -6954,6 +7104,8 @@ function switchTab(tabName) {
                 settings.username = newUsername;
                 settings.dailyGoal = Number(document.getElementById('setting-daily-goal').value) || 15;
                 settings.ytmPackage = document.getElementById('setting-ytm-pkg').value.trim();
+                settings.macroWebhookUrl = document.getElementById('setting-macro-webhook').value.trim();
+                settings.macroCooldownSec = Math.max(5, Number(document.getElementById('setting-macro-cooldown').value) || 60);
                 settings.ghRepo = document.getElementById('setting-gh-repo').value.trim();
                 settings.ghToken = document.getElementById('setting-gh-token').value.trim();
                 settings.autoRefresh = document.getElementById('setting-auto-refresh').checked;
@@ -6978,6 +7130,34 @@ function switchTab(tabName) {
                 closeSettingsModal();
                 syncLiveListenBrainz({ silent: false });
             });
+
+            const btnTestMacro = document.getElementById('btn-test-macro-webhook');
+            if (btnTestMacro) {
+                btnTestMacro.addEventListener('click', () => {
+                    const urlVal = (document.getElementById('setting-macro-webhook').value || '').trim();
+                    if (!urlVal || !/^https?:\/\//i.test(urlVal)) {
+                        showToast('먼저 MacroDroid 웹훅 URL(https://...)을 입력해 주세요.', 'error');
+                        return;
+                    }
+                    settings.macroWebhookUrl = urlVal;
+                    settings.macroCooldownSec = Math.max(5, Number(document.getElementById('setting-macro-cooldown').value) || 60);
+                    safeStorage.set('lbkr_settings_v2', settings);
+                    sendMacroDroidLaunchSignal('test', true);
+                    showToast('📡 MacroDroid 테스트 신호를 전송했습니다!', 'success');
+                });
+            }
+
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') {
+                    sendMacroDroidLaunchSignal('resume', false);
+                }
+            });
+            window.addEventListener('pageshow', (e) => {
+                if (e.persisted && document.visibilityState === 'visible') {
+                    sendMacroDroidLaunchSignal('pageshow', false);
+                }
+            });
+            sendMacroDroidLaunchSignal('launch', false);
 
             document.getElementById('btn-close-detail').addEventListener('click', closeDetailModal);
             document.getElementById('detail-modal').addEventListener('click', (e) => {
