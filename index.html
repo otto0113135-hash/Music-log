@@ -226,16 +226,36 @@
                         <button id="btn-jukebox-play" type="button" class="px-4 py-2.5 rounded-2xl bg-sp-green hover:bg-sp-greenBright text-sp-fg text-xs font-extrabold shadow-lg active:scale-95 transition flex items-center gap-1.5"><span>🎲</span><span>랜덤 플리 재생</span></button>
                     </div>
                 </div>
-                <div id="jukebox-options-panel" class="hidden pt-3 border-t border-lb-border/70 flex flex-wrap items-center justify-between gap-3 text-xs">
-                    <div class="flex items-center gap-2 flex-wrap">
-                        <span class="font-bold text-slate-400">멜론 연도 범위:</span>
-                        <select id="jukebox-min-year" class="bg-lb-bg border border-lb-border rounded-xl px-2.5 py-1.5 text-xs font-bold text-white outline-none"></select>
-                        <span class="text-slate-500">~</span>
-                        <select id="jukebox-max-year" class="bg-lb-bg border border-lb-border rounded-xl px-2.5 py-1.5 text-xs font-bold text-white outline-none"></select>
+                <div id="jukebox-options-panel" class="hidden pt-3 border-t border-lb-border/70 space-y-2.5 text-xs">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-200 font-bold"><input id="jukebox-inc-daily" type="checkbox" class="w-3.5 h-3.5 accent-lb-purple rounded"><span>🎧 일간·맞춤 플리 포함</span></label>
+                        <span class="text-[10px] text-slate-500">각 나라별 포함 여부와 연도를 따로 설정할 수 있습니다</span>
                     </div>
-                    <div class="flex items-center gap-3 flex-wrap">
-                        <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-300 font-bold"><input id="jukebox-inc-daily" type="checkbox" class="w-3.5 h-3.5 accent-lb-purple rounded"><span>일간·맞춤 플리 포함</span></label>
-                        <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-300 font-bold"><input id="jukebox-inc-melon" type="checkbox" class="w-3.5 h-3.5 accent-lb-purple rounded"><span>멜론 연간 플리 포함</span></label>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <div class="rounded-2xl bg-lb-bg/80 border border-lb-border p-2.5 space-y-2">
+                            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-200 font-extrabold"><input id="jukebox-inc-melon" type="checkbox" class="w-3.5 h-3.5 accent-lb-purple rounded"><span>🇰🇷 한국 멜론</span></label>
+                            <div class="flex items-center gap-1.5">
+                                <select id="jukebox-min-year" class="flex-1 bg-lb-card border border-lb-border rounded-xl px-2 py-1.5 text-xs font-bold text-white outline-none"></select>
+                                <span class="text-slate-500">~</span>
+                                <select id="jukebox-max-year" class="flex-1 bg-lb-card border border-lb-border rounded-xl px-2 py-1.5 text-xs font-bold text-white outline-none"></select>
+                            </div>
+                        </div>
+                        <div class="rounded-2xl bg-lb-bg/80 border border-lb-border p-2.5 space-y-2">
+                            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-200 font-extrabold"><input id="jukebox-inc-us" type="checkbox" class="w-3.5 h-3.5 accent-lb-purple rounded"><span>🇺🇸 미국 빌보드</span></label>
+                            <div class="flex items-center gap-1.5">
+                                <select id="jukebox-us-min-year" class="flex-1 bg-lb-card border border-lb-border rounded-xl px-2 py-1.5 text-xs font-bold text-white outline-none"></select>
+                                <span class="text-slate-500">~</span>
+                                <select id="jukebox-us-max-year" class="flex-1 bg-lb-card border border-lb-border rounded-xl px-2 py-1.5 text-xs font-bold text-white outline-none"></select>
+                            </div>
+                        </div>
+                        <div class="rounded-2xl bg-lb-bg/80 border border-lb-border p-2.5 space-y-2">
+                            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-200 font-extrabold"><input id="jukebox-inc-jp" type="checkbox" class="w-3.5 h-3.5 accent-lb-purple rounded"><span>🇯🇵 일본 차트</span></label>
+                            <div class="flex items-center gap-1.5">
+                                <select id="jukebox-jp-min-year" class="flex-1 bg-lb-card border border-lb-border rounded-xl px-2 py-1.5 text-xs font-bold text-white outline-none"></select>
+                                <span class="text-slate-500">~</span>
+                                <select id="jukebox-jp-max-year" class="flex-1 bg-lb-card border border-lb-border rounded-xl px-2 py-1.5 text-xs font-bold text-white outline-none"></select>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -685,7 +705,7 @@
             <div class="bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
-                        <h3 class="text-base sm:text-lg font-extrabold text-white">🍈 멜론 역대 연간 랭킹</h3>
+                        <h3 id="melon-yearly-title" class="text-base sm:text-lg font-extrabold text-white">🍈 멜론 역대 연간 랭킹</h3>
                         <p id="melon-yearly-desc" class="text-xs text-slate-400 mt-0.5">연대·연도별 국내 종합 연간 차트를 탐색하고 모르페(YT Music)로 바로 재생합니다</p>
                     </div>
                     <div class="flex items-center gap-2 self-start sm:self-auto">
@@ -694,6 +714,13 @@
                             🔄 새로고침
                         </button>
                     </div>
+                </div>
+
+                <!-- 국가별 역대 차트 전환 탭 -->
+                <div class="grid grid-cols-3 gap-1.5 bg-lb-bg p-1 rounded-2xl border border-lb-border">
+                    <button type="button" data-ycountry="kr" class="yearly-country-btn py-2 px-3 rounded-xl text-xs font-extrabold bg-sp-green text-sp-fg shadow transition">🇰🇷 한국 멜론</button>
+                    <button type="button" data-ycountry="us" class="yearly-country-btn py-2 px-3 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition">🇺🇸 미국 빌보드</button>
+                    <button type="button" data-ycountry="jp" class="yearly-country-btn py-2 px-3 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition">🇯🇵 일본 차트</button>
                 </div>
 
                 <!-- 연대 퀵 선택 바 -->
@@ -1244,8 +1271,8 @@
 
     <script src="./js/core.js?v=1.0" defer></script>
     <script src="./js/discover.js?v=1.0" defer></script>
-    <script src="./js/home.js?v=1.0" defer></script>
-    <script src="./js/melon.js?v=1.0" defer></script>
+    <script src="./js/home.js?v=1.1" defer></script>
+    <script src="./js/melon.js?v=1.1" defer></script>
     <script src="./js/recap.js?v=1.0" defer></script>
     <script src="./js/insights.js?v=1.0" defer></script>
     <script src="./js/main.js?v=1.0" defer></script>
