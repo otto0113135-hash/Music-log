@@ -1,0 +1,10 @@
+파일 경로	줄 수	담당 기능				
+index.html	1,253	화면 HTML 뼈대 + CSS/JS 외부 파일 연결				
+style.css	336	스킨(Spotify/Apple/YTM), 다크·라이트 모드, 애니메이션, 초보자 모드 스타일				
+js/core.js	814	설정·스토리지, 테마·모드 전환, 공통 유틸, 찜, 아트워크 캐시, ListenBrainz API 동기화				
+js/discover.js	988	발견 탭(맞춤 추천, 신곡 레이더, 한·미·일 TOP 100, 차트 아카이브, 찜, 친구 궁합)				
+js/home.js	1,244	홈 대시보드(퀵 플리, 주크박스, Now Playing, 목표·스트릭, 잔디, 리듬 차트, 타임라인)				
+js/melon.js	388	역대 차트 탭(멜론 연간 TOP 100, 전체 연도 검색) & 가수 역대 업적 모달				
+js/recap.js	1,810	스튜디오 탭(리캡 아카이브, 풀스크린 스토리 뷰어, 퀴즈·BGM·PNG/콜라주, 워크플로우 실행)				
+js/insights.js	842	파이썬 심층 인사이트(insights.json), 이상형 월드컵, 차트 역주행, 통합 검색 모달				
+js/main.js	775	탭/모달 제어, MacroDroid 실행 신호 웹훅, 전체 이벤트 바인딩 및 앱 초기화				
