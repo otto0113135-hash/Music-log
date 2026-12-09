@@ -1,16 +1,16 @@
 {
-  "updatedAt": "2026-12-09 05:02 KST",
+  "updatedAt": "2026-12-09 13:39 KST",
   "users": {
     "SaveOurSoul": {
-      "totalListens": 223,
+      "totalListens": 229,
       "yearly": {
         "2026": {
           "key": "2026",
           "label": "2026년",
           "subLabel": "2026.01.01 ~ 2026.12.31",
-          "totalMinutes": 781,
-          "totalPlays": 223,
-          "uniqueTracks": 149,
+          "totalMinutes": 800,
+          "totalPlays": 229,
+          "uniqueTracks": 152,
           "uniqueArtists": 114,
           "activeDays": 5,
           "longestStreak": 5,
@@ -18,8 +18,8 @@
             {
               "track": "체포하겠어",
               "artist": "ILLIT",
-              "plays": 12,
-              "minutes": 36,
+              "plays": 13,
+              "minutes": 39,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b9/40/bf/b940bf84-9f10-15e6-423f-3cdca2bbdd21/823375411949_Cover.jpg/300x300bb.jpg"
             },
             {
@@ -54,10 +54,24 @@
           "topArtists": [
             {
               "artist": "ILLIT",
-              "plays": 16,
-              "minutes": 46,
+              "plays": 17,
+              "minutes": 49,
               "sharePct": 7,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b9/40/bf/b940bf84-9f10-15e6-423f-3cdca2bbdd21/823375411949_Cover.jpg/300x300bb.jpg"
+            },
+            {
+              "artist": "tuki.",
+              "plays": 10,
+              "minutes": 34,
+              "sharePct": 4,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/51/c2/93/51c29314-9266-3363-18d1-d0761e460c29/4547366835878.jpg/300x300bb.jpg"
+            },
+            {
+              "artist": "한로로",
+              "plays": 10,
+              "minutes": 32,
+              "sharePct": 4,
+              "artwork": "https://coverartarchive.org/release/a4dfb1c9-f1b8-48c0-87fe-cea8fc3a0abb/42678498690-250.jpg"
             },
             {
               "artist": "음율",
@@ -65,20 +79,6 @@
               "minutes": 34,
               "sharePct": 4,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/de/93/06/de93060d-9cea-4c33-2d5d-65852b23d526/888272194210.jpg/300x300bb.jpg"
-            },
-            {
-              "artist": "tuki.",
-              "plays": 9,
-              "minutes": 31,
-              "sharePct": 4,
-              "artwork": "https://coverartarchive.org/release/ea4f6a4d-9d39-4049-8e3f-2bc8274eb30e/40873544425-250.jpg"
-            },
-            {
-              "artist": "한로로",
-              "plays": 9,
-              "minutes": 29,
-              "sharePct": 4,
-              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/c2/ef/87/c2ef8779-f3bb-5a1c-ef6f-c27185e62446/8809936067307.jpg/300x300bb.jpg"
             },
             {
               "artist": "BIGBANG",
@@ -91,8 +91,8 @@
           "topGenres": [
             {
               "genre": "K-Pop",
-              "plays": 33,
-              "pct": 46
+              "plays": 34,
+              "pct": 47
             },
             {
               "genre": "R&B/Soul",
@@ -110,9 +110,9 @@
               "pct": 8
             },
             {
-              "genre": "Soundtrack",
-              "plays": 4,
-              "pct": 6
+              "genre": "J-Pop",
+              "plays": 5,
+              "pct": 7
             }
           ],
           "topArtistCalendar": {
@@ -136,7 +136,7 @@
             "title": "역동적인 밸런스형",
             "desc": "신나는 리듬 위에서 익숙함과 새로움을 함께 즐겨요",
             "emoji": "🐬",
-            "diversityPct": 67
+            "diversityPct": 66
           },
           "prev": null
         }
@@ -146,9 +146,9 @@
           "key": "2026-12",
           "label": "2026년 12월",
           "subLabel": "2026.12",
-          "totalMinutes": 781,
-          "totalPlays": 223,
-          "uniqueTracks": 149,
+          "totalMinutes": 800,
+          "totalPlays": 229,
+          "uniqueTracks": 152,
           "uniqueArtists": 114,
           "activeDays": 5,
           "longestStreak": 5,
@@ -156,8 +156,8 @@
             {
               "track": "체포하겠어",
               "artist": "ILLIT",
-              "plays": 12,
-              "minutes": 36,
+              "plays": 13,
+              "minutes": 39,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b9/40/bf/b940bf84-9f10-15e6-423f-3cdca2bbdd21/823375411949_Cover.jpg/300x300bb.jpg"
             },
             {
@@ -192,10 +192,24 @@
           "topArtists": [
             {
               "artist": "ILLIT",
-              "plays": 16,
-              "minutes": 46,
+              "plays": 17,
+              "minutes": 49,
               "sharePct": 7,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b9/40/bf/b940bf84-9f10-15e6-423f-3cdca2bbdd21/823375411949_Cover.jpg/300x300bb.jpg"
+            },
+            {
+              "artist": "tuki.",
+              "plays": 10,
+              "minutes": 34,
+              "sharePct": 4,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/51/c2/93/51c29314-9266-3363-18d1-d0761e460c29/4547366835878.jpg/300x300bb.jpg"
+            },
+            {
+              "artist": "한로로",
+              "plays": 10,
+              "minutes": 32,
+              "sharePct": 4,
+              "artwork": "https://coverartarchive.org/release/a4dfb1c9-f1b8-48c0-87fe-cea8fc3a0abb/42678498690-250.jpg"
             },
             {
               "artist": "음율",
@@ -203,20 +217,6 @@
               "minutes": 34,
               "sharePct": 4,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/de/93/06/de93060d-9cea-4c33-2d5d-65852b23d526/888272194210.jpg/300x300bb.jpg"
-            },
-            {
-              "artist": "tuki.",
-              "plays": 9,
-              "minutes": 31,
-              "sharePct": 4,
-              "artwork": "https://coverartarchive.org/release/ea4f6a4d-9d39-4049-8e3f-2bc8274eb30e/40873544425-250.jpg"
-            },
-            {
-              "artist": "한로로",
-              "plays": 9,
-              "minutes": 29,
-              "sharePct": 4,
-              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/c2/ef/87/c2ef8779-f3bb-5a1c-ef6f-c27185e62446/8809936067307.jpg/300x300bb.jpg"
             },
             {
               "artist": "BIGBANG",
@@ -229,8 +229,8 @@
           "topGenres": [
             {
               "genre": "K-Pop",
-              "plays": 33,
-              "pct": 46
+              "plays": 34,
+              "pct": 47
             },
             {
               "genre": "R&B/Soul",
@@ -248,9 +248,9 @@
               "pct": 8
             },
             {
-              "genre": "Soundtrack",
-              "plays": 4,
-              "pct": 6
+              "genre": "J-Pop",
+              "plays": 5,
+              "pct": 7
             }
           ],
           "topArtistCalendar": {
@@ -274,7 +274,7 @@
             "title": "역동적인 밸런스형",
             "desc": "신나는 리듬 위에서 익숙함과 새로움을 함께 즐겨요",
             "emoji": "🐬",
-            "diversityPct": 67
+            "diversityPct": 66
           },
           "prev": null
         }
@@ -284,9 +284,9 @@
           "key": "2026-W50",
           "label": "2026년 50주차",
           "subLabel": "12.07 ~ 12.13",
-          "totalMinutes": 602,
-          "totalPlays": 173,
-          "uniqueTracks": 133,
+          "totalMinutes": 621,
+          "totalPlays": 179,
+          "uniqueTracks": 136,
           "uniqueArtists": 104,
           "activeDays": 3,
           "longestStreak": 3,
@@ -294,8 +294,8 @@
             {
               "track": "체포하겠어",
               "artist": "ILLIT",
-              "plays": 9,
-              "minutes": 27,
+              "plays": 10,
+              "minutes": 30,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b9/40/bf/b940bf84-9f10-15e6-423f-3cdca2bbdd21/823375411949_Cover.jpg/300x300bb.jpg"
             },
             {
@@ -330,24 +330,24 @@
           "topArtists": [
             {
               "artist": "ILLIT",
-              "plays": 13,
-              "minutes": 37,
+              "plays": 14,
+              "minutes": 40,
               "sharePct": 8,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b9/40/bf/b940bf84-9f10-15e6-423f-3cdca2bbdd21/823375411949_Cover.jpg/300x300bb.jpg"
             },
             {
               "artist": "한로로",
-              "plays": 8,
-              "minutes": 26,
+              "plays": 9,
+              "minutes": 29,
               "sharePct": 5,
-              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/c2/ef/87/c2ef8779-f3bb-5a1c-ef6f-c27185e62446/8809936067307.jpg/300x300bb.jpg"
+              "artwork": "https://coverartarchive.org/release/a4dfb1c9-f1b8-48c0-87fe-cea8fc3a0abb/42678498690-250.jpg"
             },
             {
               "artist": "tuki.",
-              "plays": 7,
-              "minutes": 24,
+              "plays": 8,
+              "minutes": 27,
               "sharePct": 4,
-              "artwork": "https://coverartarchive.org/release/ea4f6a4d-9d39-4049-8e3f-2bc8274eb30e/40873544425-250.jpg"
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/51/c2/93/51c29314-9266-3363-18d1-d0761e460c29/4547366835878.jpg/300x300bb.jpg"
             },
             {
               "artist": "BIGBANG",
@@ -367,28 +367,28 @@
           "topGenres": [
             {
               "genre": "K-Pop",
-              "plays": 24,
+              "plays": 25,
               "pct": 47
             },
             {
               "genre": "Alternative",
               "plays": 6,
-              "pct": 12
+              "pct": 11
             },
             {
               "genre": "Rock",
               "plays": 6,
-              "pct": 12
+              "pct": 11
+            },
+            {
+              "genre": "J-Pop",
+              "plays": 4,
+              "pct": 8
             },
             {
               "genre": "R&B/Soul",
               "plays": 4,
               "pct": 8
-            },
-            {
-              "genre": "Soundtrack",
-              "plays": 3,
-              "pct": 6
             }
           ],
           "topArtistCalendar": {
@@ -411,7 +411,7 @@
             "title": "역동적인 탐색형",
             "desc": "에너지 넘치는 신곡을 누구보다 빠르게 찾아 듣는 트렌드세터",
             "emoji": "🐉",
-            "diversityPct": 77
+            "diversityPct": 76
           },
           "prev": {
             "key": "2026-W49",
