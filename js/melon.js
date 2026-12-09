@@ -1,24 +1,105 @@
 /**
  * ============================================================================
- * [js/melon.js] 역대 차트 탭 (멜론 연간 TOP 100: 1964~2025) & 가수 역대 업적
- * - 연대별 연간 1위 모음 / 특정 연도 상세 TOP 100 탐색
+ * [js/melon.js] 역대 차트 탭 (한국 멜론 · 미국 빌보드 · 일본 차트) & 가수 역대 업적
+ * - 🇰🇷 한국(멜론 1964~) / 🇺🇸 미국(빌보드 1959~) / 🇯🇵 일본(오리콘·빌보드재팬 1990~) 전환
+ * - 연대별 연간 1위 모음 / 특정 연도 상세 차트 탐색
+ * - 각 연도 플레이리스트 JSON 연동 시 '🎵 플리' 및 '▶ 전체 재생' 버튼 자동 표시
  * - 전체 연도 통합 검색(연도·순위 표시) 및 안 들은 곡 필터
- * - 아티스트 클릭 시 멜론 역대 연간 차트 진입 업적 모달 표시
+ * - 아티스트 클릭 시 해당 국가 역대 연간 차트 진입 업적 모달 표시
  * ============================================================================
  */
 
+        const YEARLY_COUNTRY_META = {
+            kr: {
+                code: 'kr',
+                flag: '🇰🇷',
+                tabLabel: '🇰🇷 한국 멜론',
+                title: '🍈 멜론 역대 연간 랭킹',
+                desc: '연대·연도별 국내 종합 연간 차트를 탐색하고 모르페(YT Music)로 바로 재생합니다',
+                shortName: '멜론',
+                yearlyFile: './melon-yearly.json',
+                playlistFile: './melon-playlists.json',
+                emptyHint: '저장소에 melon-yearly.json이 아직 없거나 비어 있습니다.',
+            },
+            us: {
+                code: 'us',
+                flag: '🇺🇸',
+                tabLabel: '🇺🇸 미국 빌보드',
+                title: '🇺🇸 미국 빌보드 역대 연간 랭킹',
+                desc: '연대·연도별 Billboard Year-End Hot 100 차트를 탐색하고 바로 재생합니다',
+                shortName: '미국 빌보드',
+                yearlyFile: './us-yearly.json',
+                playlistFile: './us-playlists.json',
+                emptyHint: '저장소에 us-yearly.json이 아직 없습니다. GitHub Actions에서 미국 빌보드 워크플로우를 실행해 주세요.',
+            },
+            jp: {
+                code: 'jp',
+                flag: '🇯🇵',
+                tabLabel: '🇯🇵 일본 차트',
+                title: '🇯🇵 일본 역대 연간 랭킹',
+                desc: '연대·연도별 오리콘(1990~2007)·빌보드 재팬(2008~) 연간 차트를 탐색합니다',
+                shortName: '일본 차트',
+                yearlyFile: './jp-yearly.json',
+                playlistFile: './jp-playlists.json',
+                emptyHint: '저장소에 jp-yearly.json이 아직 없습니다. GitHub Actions에서 일본 차트 워크플로우를 실행해 주세요.',
+            },
+        };
+
         const melonExplorerState = {
+            country: 'kr',
+            dataByCountry: { kr: null, us: null, jp: null },
+            playlistsByCountry: { kr: {}, us: {}, jp: {} },
             data: null,
             playlists: {},
             loading: false,
             selectedDecade: '2020s',
-            selectedYear: 'DECADE', // 'DECADE' = 연대별 연간 1위 모음 | '2025' 등 = 해당 연도 상세 TOP 100
+            selectedYear: 'DECADE', // 'DECADE' = 연대별 연간 1위 모음 | '2025' 등 = 해당 연도 상세
             search: '',
             unheardOnly: false,
         };
 
+        function bindYearlyCountryTabs() {
+            const tabs = document.querySelectorAll('.yearly-country-btn');
+            tabs.forEach(btn => {
+                if (btn.dataset.bound) return;
+                btn.dataset.bound = '1';
+                btn.addEventListener('click', () => {
+                    const nextCountry = btn.dataset.ycountry;
+                    if (!YEARLY_COUNTRY_META[nextCountry] || melonExplorerState.country === nextCountry) return;
+                    melonExplorerState.country = nextCountry;
+                    melonExplorerState.selectedYear = 'DECADE';
+                    melonExplorerState.selectedDecade = '2020s';
+                    melonExplorerState.data = melonExplorerState.dataByCountry[nextCountry] || null;
+                    melonExplorerState.playlists = melonExplorerState.playlistsByCountry[nextCountry] || {};
+                    loadMelonYearlyExplorer(false);
+                });
+            });
+        }
+
+        function syncYearlyCountryUI() {
+            const meta = YEARLY_COUNTRY_META[melonExplorerState.country] || YEARLY_COUNTRY_META.kr;
+            const titleEl = document.getElementById('melon-yearly-title');
+            const descEl = document.getElementById('melon-yearly-desc');
+            if (titleEl) titleEl.textContent = meta.title;
+            if (descEl) descEl.textContent = meta.desc;
+
+            document.querySelectorAll('.yearly-country-btn').forEach(btn => {
+                const active = btn.dataset.ycountry === melonExplorerState.country;
+                btn.className = active
+                    ? 'yearly-country-btn py-2 px-3 rounded-xl text-xs font-extrabold bg-sp-green text-sp-fg shadow transition'
+                    : 'yearly-country-btn py-2 px-3 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition';
+            });
+        }
+
         async function loadMelonYearlyExplorer(force = false) {
-            if (!force && melonExplorerState.data && melonExplorerState.data.years) {
+            bindYearlyCountryTabs();
+            const country = melonExplorerState.country || 'kr';
+            const meta = YEARLY_COUNTRY_META[country] || YEARLY_COUNTRY_META.kr;
+
+            const cachedData = melonExplorerState.dataByCountry[country];
+            if (!force && cachedData && cachedData.years) {
+                melonExplorerState.data = cachedData;
+                melonExplorerState.playlists = melonExplorerState.playlistsByCountry[country] || {};
                 renderMelonYearlyExplorer();
                 return;
             }
@@ -29,25 +110,32 @@
             try {
                 const ts = Date.now();
                 const [yearlyRes, plRes] = await Promise.all([
-                    fetch(`./melon-yearly.json?t=${ts}`),
-                    fetch(`./melon-playlists.json?t=${ts}`).catch(() => null),
+                    fetch(`${meta.yearlyFile}?t=${ts}`),
+                    fetch(`${meta.playlistFile}?t=${ts}`).catch(() => null),
                 ]);
-                if (!yearlyRes.ok) throw new Error('melon-yearly.json 파일을 찾을 수 없습니다.');
-                melonExplorerState.data = await yearlyRes.json();
+                if (!yearlyRes.ok) throw new Error(`${meta.yearlyFile.replace('./', '')} 파일을 찾을 수 없습니다.`);
+                const yearlyJson = await yearlyRes.json();
+                melonExplorerState.dataByCountry[country] = yearlyJson;
+                melonExplorerState.data = yearlyJson;
+
+                let plMap = {};
                 if (plRes && plRes.ok) {
                     try {
                         const plJson = await plRes.json();
-                        melonExplorerState.playlists = (plJson && typeof plJson === 'object') ? plJson : {};
+                        plMap = (plJson && typeof plJson === 'object') ? plJson : {};
                     } catch {
-                        melonExplorerState.playlists = {};
+                        plMap = {};
                     }
-                } else {
-                    melonExplorerState.playlists = {};
                 }
+                melonExplorerState.playlistsByCountry[country] = plMap;
+                melonExplorerState.playlists = plMap;
             } catch (err) {
-                console.error('멜론 역대 차트 로드 오류:', err);
+                console.error(`${meta.shortName} 역대 차트 로드 오류:`, err);
+                melonExplorerState.dataByCountry[country] = null;
                 melonExplorerState.data = null;
-                showToast(err.message || '멜론 역대 차트를 불러오지 못했습니다.', 'error');
+                melonExplorerState.playlistsByCountry[country] = {};
+                melonExplorerState.playlists = {};
+                if (force) showToast(err.message || `${meta.shortName} 역대 차트를 불러오지 못했습니다.`, 'error');
             } finally {
                 melonExplorerState.loading = false;
                 renderMelonYearlyExplorer();
@@ -55,6 +143,11 @@
         }
 
         function renderMelonYearlyExplorer() {
+            bindYearlyCountryTabs();
+            syncYearlyCountryUI();
+
+            const country = melonExplorerState.country || 'kr';
+            const meta = YEARLY_COUNTRY_META[country] || YEARLY_COUNTRY_META.kr;
             const badgeEl = document.getElementById('melon-yearly-badge');
             const decTabsEl = document.getElementById('melon-decade-tabs');
             const yearChipsEl = document.getElementById('melon-year-chips');
@@ -78,7 +171,7 @@
                 decTabsEl.innerHTML = '';
                 yearChipsEl.innerHTML = '';
                 statusEl.textContent = '';
-                listEl.innerHTML = `<div class="py-12 text-center text-xs text-slate-500">저장소에 melon-yearly.json이 아직 없거나 비어 있습니다.</div>`;
+                listEl.innerHTML = `<div class="py-12 text-center text-xs text-slate-500">${escapeHTML(meta.emptyHint)}</div>`;
                 return;
             }
 
@@ -156,7 +249,7 @@
 
                 statusEl.innerHTML = `
                     <div class="flex items-center justify-between gap-2 flex-wrap">
-                        <span>🔍 전체 연도 검색 <strong class="text-white">'${escapeHTML(melonExplorerState.search.trim())}'</strong> · <strong class="text-lb-orange">${globalMatches.length}곡</strong> (연도·순위 표시)</span>
+                        <span>🔍 ${meta.shortName} 전체 연도 검색 <strong class="text-white">'${escapeHTML(melonExplorerState.search.trim())}'</strong> · <strong class="text-lb-orange">${globalMatches.length}곡</strong> (연도·순위 표시)</span>
                         <button type="button" id="btn-clear-melon-search" class="px-2.5 py-1 rounded-lg bg-lb-elevated hover:bg-lb-border text-[11px] font-bold text-slate-200 transition">✕ 검색 지우고 원래 보기로</button>
                     </div>
                 `;
@@ -192,7 +285,7 @@
                                     </div>
                                     <div class="flex items-center gap-1.5 min-w-0">
                                         <p class="text-xs text-slate-400 truncate">${escapeHTML(it.artist)}</p>
-                                        <button type="button" data-ah-artist="${escapeHTML(it.artist)}" class="ah-open-btn px-1.5 py-0.5 rounded-md bg-white/5 hover:bg-sp-green/20 border border-white/10 text-[10px] font-bold text-slate-300 hover:text-sp-green shrink-0 transition" title="이 가수의 멜론 역대 업적 보기">🏅 업적</button>
+                                        <button type="button" data-ah-artist="${escapeHTML(it.artist)}" class="ah-open-btn px-1.5 py-0.5 rounded-md bg-white/5 hover:bg-sp-green/20 border border-white/10 text-[10px] font-bold text-slate-300 hover:text-sp-green shrink-0 transition" title="이 가수의 역대 업적 보기">🏅 업적</button>
                                     </div>
                                 </div>
                             </div>
@@ -211,7 +304,7 @@
                 const decadeTop1List = yearsInDecade
                     .map(y => {
                         const first = (yearsObj[y] || [])[0];
-                        return first ? { year: y, track: first.track, artist: first.artist } : null;
+                        return first ? { year: y, track: first.track, artist: first.artist, total: (yearsObj[y] || []).length } : null;
                     })
                     .filter(Boolean)
                     .filter(it => {
@@ -224,7 +317,7 @@
                             || String(it.artist || '').toLowerCase().includes(q);
                     });
 
-                statusEl.innerHTML = `👑 <strong class="text-white">${decLabel} 연도별 연간 1위</strong> (${decadeTop1List.length}곡) · <span class="text-slate-500">연도를 누르면 상세 TOP 100이 열립니다</span>`;
+                statusEl.innerHTML = `👑 <strong class="text-white">${meta.shortName} ${decLabel} 연도별 연간 1위</strong> (${decadeTop1List.length}곡) · <span class="text-slate-500">연도를 누르면 상세 차트가 열립니다</span>`;
 
                 if (decadeTop1List.length === 0) {
                     listEl.innerHTML = `<div class="py-10 text-center text-xs text-slate-500">조건에 맞는 곡이 없습니다.</div>`;
@@ -247,7 +340,7 @@
                                         <p class="text-sm font-bold text-white truncate group-hover:text-lb-orange transition">${escapeHTML(it.track)}</p>
                                         ${playCount > 0 ? `<span class="px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-extrabold text-emerald-300 shrink-0">🎧 ${playCount}회</span>` : ''}
                                     </div>
-                                    <p class="text-xs text-slate-400 truncate">${escapeHTML(it.artist)} · <span class="text-lb-lavender">상세 TOP 100 보기 →</span></p>
+                                    <p class="text-xs text-slate-400 truncate">${escapeHTML(it.artist)} · <span class="text-lb-lavender">상세 TOP ${it.total} 보기 →</span></p>
                                 </div>
                             </button>
                             <div class="flex items-center gap-1.5 shrink-0">
@@ -269,7 +362,7 @@
                 return;
             }
 
-            // 모드 2: 특정 연도 선택 시 해당 연도의 상세 TOP 100 표시
+            // 모드 2: 특정 연도 선택 시 해당 연도의 상세 차트 표시
             const curYear = melonExplorerState.selectedYear;
             const rawTracks = yearsObj[curYear] || [];
 
@@ -286,7 +379,7 @@
             const curPlOpenUrl = (typeof rawCurPlUrl === 'string' && rawCurPlUrl.startsWith('http')) ? buildPlaylistOpenURL(rawCurPlUrl) : '';
             statusEl.innerHTML = `
                 <div class="flex items-center justify-between gap-2 flex-wrap">
-                    <span><strong class="text-white">${curYear}년 멜론 연간 차트</strong> · 전체 ${rawTracks.length}곡 중 <strong class="text-lb-orange">${filtered.length}곡</strong> 표시</span>
+                    <span><strong class="text-white">${curYear}년 ${meta.shortName} 연간 차트</strong> · 전체 ${rawTracks.length}곡 중 <strong class="text-lb-orange">${filtered.length}곡</strong> 표시</span>
                     ${curPlOpenUrl ? `<a href="${escapeHTML(curPlOpenUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sp-green hover:bg-sp-greenBright text-sp-fg text-xs font-extrabold shadow active:scale-95 transition">▶ ${curYear}년 전체 재생</a>` : ''}
                 </div>
             `;
@@ -312,7 +405,7 @@
                                 </div>
                                 <div class="flex items-center gap-1.5 min-w-0">
                                     <p class="text-xs text-slate-400 truncate">${escapeHTML(it.artist)}</p>
-                                    <button type="button" data-ah-artist="${escapeHTML(it.artist)}" class="ah-open-btn px-1.5 py-0.5 rounded-md bg-white/5 hover:bg-sp-green/20 border border-white/10 text-[10px] font-bold text-slate-300 hover:text-sp-green shrink-0 transition" title="이 가수의 멜론 역대 업적 보기">🏅 업적</button>
+                                    <button type="button" data-ah-artist="${escapeHTML(it.artist)}" class="ah-open-btn px-1.5 py-0.5 rounded-md bg-white/5 hover:bg-sp-green/20 border border-white/10 text-[10px] font-bold text-slate-300 hover:text-sp-green shrink-0 transition" title="이 가수의 역대 업적 보기">🏅 업적</button>
                                 </div>
                             </div>
                         </div>
@@ -327,7 +420,7 @@
 
 
         // =====================================================================
-        // 주간 · 월간 · 연간 영구 리캡 아카이브 & 풀스크린 스토리 뷰어
+        // 아티스트 역대 연간 차트 진입 업적 모달
         // =====================================================================
 
         async function openArtistHistoryModal(artistName) {
@@ -336,12 +429,21 @@
             const sumEl = document.getElementById('ah-summary-grid');
             const listEl = document.getElementById('ah-entries-list');
             if (!modal) return;
+            const country = melonExplorerState.country || 'kr';
+            const meta = YEARLY_COUNTRY_META[country] || YEARLY_COUNTRY_META.kr;
             nameEl.textContent = artistName; sumEl.innerHTML = ''; listEl.innerHTML = buildSkeletonRows(5);
             modal.classList.remove('hidden'); modal.classList.add('flex');
-            if (!melonExplorerState.data) {
-                try { const r = await fetch(`./melon-yearly.json?t=${Date.now()}`); if (r.ok) melonExplorerState.data = await r.json(); } catch {}
+            if (!melonExplorerState.dataByCountry[country]) {
+                try {
+                    const r = await fetch(`${meta.yearlyFile}?t=${Date.now()}`);
+                    if (r.ok) {
+                        melonExplorerState.dataByCountry[country] = await r.json();
+                        melonExplorerState.data = melonExplorerState.dataByCountry[country];
+                    }
+                } catch {}
             }
-            const yearsObj = (melonExplorerState.data && melonExplorerState.data.years) || {};
+            const activeData = melonExplorerState.dataByCountry[country] || melonExplorerState.data;
+            const yearsObj = (activeData && activeData.years) || {};
             const targetNorm = normalizeMatchText(artistName);
             const entries = [];
             Object.entries(yearsObj).forEach(([y, list]) => {
@@ -354,7 +456,7 @@
             });
             entries.sort((a, b) => b.year - a.year || a.rank - b.rank);
             if (entries.length === 0) {
-                listEl.innerHTML = `<div class="py-10 text-center text-xs text-slate-500">멜론 역대 연간 차트(1964~2025) 진입 기록이 없습니다.</div>`;
+                listEl.innerHTML = `<div class="py-10 text-center text-xs text-slate-500">${escapeHTML(meta.shortName)} 역대 연간 차트 진입 기록이 없습니다.</div>`;
                 return;
             }
             const bestRank = Math.min(...entries.map(e => e.rank));
@@ -385,4 +487,3 @@
             const m = document.getElementById('artist-history-modal');
             if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
         }
-

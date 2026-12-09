@@ -1179,34 +1179,94 @@
         }
 
 
-        const jukeboxState = { melonPlaylists: {}, loaded: false };
+        const jukeboxState = { melonPlaylists: {}, usPlaylists: {}, jpPlaylists: {}, loaded: false };
         async function initJukeboxData() {
-            try {
-                const res = await fetch(`./melon-playlists.json?t=${Date.now()}`);
-                if (res.ok) { const j = await res.json(); jukeboxState.melonPlaylists = (j && typeof j === 'object') ? j : {}; }
-            } catch {}
+            const ts = Date.now();
+            const fetchJsonSafe = async (path) => {
+                try {
+                    const res = await fetch(`${path}?t=${ts}`);
+                    if (!res.ok) return {};
+                    const j = await res.json();
+                    return (j && typeof j === 'object') ? j : {};
+                } catch {
+                    return {};
+                }
+            };
+            const [krPl, usPl, jpPl] = await Promise.all([
+                fetchJsonSafe('./melon-playlists.json'),
+                fetchJsonSafe('./us-playlists.json'),
+                fetchJsonSafe('./jp-playlists.json'),
+            ]);
+            jukeboxState.melonPlaylists = krPl;
+            jukeboxState.usPlaylists = usPl;
+            jukeboxState.jpPlaylists = jpPl;
             jukeboxState.loaded = true;
             populateJukeboxYearSelects();
+            updateJukeboxBadge();
+        }
+        function buildYearOptionsHTML(startY, endY) {
+            const opts = [];
+            for (let y = endY; y >= startY; y--) opts.push(`<option value="${y}">${y}년</option>`);
+            return opts.join('');
+        }
+        function persistJukeboxSettings() {
+            if (typeof saveSettings === 'function') {
+                saveSettings();
+            } else {
+                try { localStorage.setItem('musiclog_settings_v1', JSON.stringify(settings)); } catch {}
+            }
             updateJukeboxBadge();
         }
         function populateJukeboxYearSelects() {
             const minEl = document.getElementById('jukebox-min-year');
             const maxEl = document.getElementById('jukebox-max-year');
+            const usMinEl = document.getElementById('jukebox-us-min-year');
+            const usMaxEl = document.getElementById('jukebox-us-max-year');
+            const jpMinEl = document.getElementById('jukebox-jp-min-year');
+            const jpMaxEl = document.getElementById('jukebox-jp-max-year');
             const incD = document.getElementById('jukebox-inc-daily');
             const incM = document.getElementById('jukebox-inc-melon');
-            if (!minEl || !maxEl) return;
-            const opts = [];
-            for (let y = 2025; y >= 1964; y--) opts.push(`<option value="${y}">${y}년</option>`);
-            minEl.innerHTML = opts.join(''); maxEl.innerHTML = opts.join('');
-            minEl.value = String(settings.jukeboxMinYear || 2000);
-            maxEl.value = String(settings.jukeboxMaxYear || 2025);
+            const incUs = document.getElementById('jukebox-inc-us');
+            const incJp = document.getElementById('jukebox-inc-jp');
+
+            if (minEl && maxEl) {
+                const krOpts = buildYearOptionsHTML(1964, 2025);
+                minEl.innerHTML = krOpts; maxEl.innerHTML = krOpts;
+                minEl.value = String(settings.jukeboxMinYear || 2000);
+                maxEl.value = String(settings.jukeboxMaxYear || 2025);
+            }
+            if (usMinEl && usMaxEl) {
+                const usOpts = buildYearOptionsHTML(1959, 2025);
+                usMinEl.innerHTML = usOpts; usMaxEl.innerHTML = usOpts;
+                usMinEl.value = String(settings.jukeboxUsMinYear || 1990);
+                usMaxEl.value = String(settings.jukeboxUsMaxYear || 2025);
+            }
+            if (jpMinEl && jpMaxEl) {
+                const jpOpts = buildYearOptionsHTML(1990, 2025);
+                jpMinEl.innerHTML = jpOpts; jpMaxEl.innerHTML = jpOpts;
+                jpMinEl.value = String(settings.jukeboxJpMinYear || 1990);
+                jpMaxEl.value = String(settings.jukeboxJpMaxYear || 2025);
+            }
+
             if (incD) incD.checked = settings.jukeboxIncDaily !== false;
             if (incM) incM.checked = settings.jukeboxIncMelon !== false;
+            if (incUs) incUs.checked = settings.jukeboxIncUs !== false;
+            if (incJp) incJp.checked = settings.jukeboxIncJp !== false;
+
+            const bindOnce = (el, handler) => {
+                if (!el || el.dataset.jbBound) return;
+                el.dataset.jbBound = '1';
+                el.addEventListener('change', handler);
+            };
+            bindOnce(usMinEl, () => { settings.jukeboxUsMinYear = Number(usMinEl.value); persistJukeboxSettings(); });
+            bindOnce(usMaxEl, () => { settings.jukeboxUsMaxYear = Number(usMaxEl.value); persistJukeboxSettings(); });
+            bindOnce(jpMinEl, () => { settings.jukeboxJpMinYear = Number(jpMinEl.value); persistJukeboxSettings(); });
+            bindOnce(jpMaxEl, () => { settings.jukeboxJpMaxYear = Number(jpMaxEl.value); persistJukeboxSettings(); });
+            bindOnce(incUs, () => { settings.jukeboxIncUs = incUs.checked; persistJukeboxSettings(); });
+            bindOnce(incJp, () => { settings.jukeboxIncJp = incJp.checked; persistJukeboxSettings(); });
         }
         function getJukeboxPlaylistPool() {
             const pool = [];
-            const minY = Math.min(Number(settings.jukeboxMinYear) || 2000, Number(settings.jukeboxMaxYear) || 2025);
-            const maxY = Math.max(Number(settings.jukeboxMinYear) || 2000, Number(settings.jukeboxMaxYear) || 2025);
             if (settings.jukeboxIncDaily !== false) {
                 const activeUser = (getActiveUsername() || '').trim().toLowerCase();
                 Object.entries(state.quickPlaylistsRaw || {}).forEach(([name, url]) => {
@@ -1216,10 +1276,30 @@
                 });
             }
             if (settings.jukeboxIncMelon !== false) {
+                const minY = Math.min(Number(settings.jukeboxMinYear) || 2000, Number(settings.jukeboxMaxYear) || 2025);
+                const maxY = Math.max(Number(settings.jukeboxMinYear) || 2000, Number(settings.jukeboxMaxYear) || 2025);
                 Object.entries(jukeboxState.melonPlaylists || {}).forEach(([yStr, url]) => {
                     const y = Number(yStr);
                     if (!y || y < minY || y > maxY || typeof url !== 'string' || !url.startsWith('http')) return;
                     pool.push({ title: `🍈 [멜론] ${y}년 연간 TOP 100`, url });
+                });
+            }
+            if (settings.jukeboxIncUs !== false) {
+                const minY = Math.min(Number(settings.jukeboxUsMinYear) || 1990, Number(settings.jukeboxUsMaxYear) || 2025);
+                const maxY = Math.max(Number(settings.jukeboxUsMinYear) || 1990, Number(settings.jukeboxUsMaxYear) || 2025);
+                Object.entries(jukeboxState.usPlaylists || {}).forEach(([yStr, url]) => {
+                    const y = Number(yStr);
+                    if (!y || y < minY || y > maxY || typeof url !== 'string' || !url.startsWith('http')) return;
+                    pool.push({ title: `🇺🇸 [빌보드] ${y}년 연간 TOP 50`, url });
+                });
+            }
+            if (settings.jukeboxIncJp !== false) {
+                const minY = Math.min(Number(settings.jukeboxJpMinYear) || 1990, Number(settings.jukeboxJpMaxYear) || 2025);
+                const maxY = Math.max(Number(settings.jukeboxJpMinYear) || 1990, Number(settings.jukeboxJpMaxYear) || 2025);
+                Object.entries(jukeboxState.jpPlaylists || {}).forEach(([yStr, url]) => {
+                    const y = Number(yStr);
+                    if (!y || y < minY || y > maxY || typeof url !== 'string' || !url.startsWith('http')) return;
+                    pool.push({ title: `🇯🇵 [일본] ${y}년 연간 TOP 50`, url });
                 });
             }
             return pool;
@@ -1228,9 +1308,11 @@
             const badge = document.getElementById('jukebox-pool-badge');
             if (!badge) return;
             const pool = getJukeboxPlaylistPool();
-            const minY = Math.min(Number(settings.jukeboxMinYear) || 2000, Number(settings.jukeboxMaxYear) || 2025);
-            const maxY = Math.max(Number(settings.jukeboxMinYear) || 2000, Number(settings.jukeboxMaxYear) || 2025);
-            badge.textContent = `후보 ${pool.length}개 (${minY}~${maxY})`;
+            const flags = [];
+            if (settings.jukeboxIncMelon !== false && Object.keys(jukeboxState.melonPlaylists || {}).length > 0) flags.push('🇰🇷');
+            if (settings.jukeboxIncUs !== false && Object.keys(jukeboxState.usPlaylists || {}).length > 0) flags.push('🇺🇸');
+            if (settings.jukeboxIncJp !== false && Object.keys(jukeboxState.jpPlaylists || {}).length > 0) flags.push('🇯🇵');
+            badge.textContent = flags.length > 0 ? `후보 ${pool.length}개 (${flags.join('·')})` : `후보 ${pool.length}개`;
         }
         function playRandomJukeboxPlaylist() {
             const pool = getJukeboxPlaylistPool();
