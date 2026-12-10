@@ -1293,6 +1293,9 @@
                     document.body.appendChild(s);
                 });
             }
+            if (document.readyState !== 'loading') {
+                document.dispatchEvent(new Event('DOMContentLoaded'));
+            }
         })();
     </script>
 </body>
