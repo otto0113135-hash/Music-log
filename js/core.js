@@ -534,7 +534,114 @@
             return webUrl;
         }
 
+        const videoIdCacheMap = new Map();
+        let videoIdCacheLoaded = false;
+        let videoIdCacheLoading = null;
+
+        function makeVideoIdKey(artist, track) {
+            const a = normalizeMatchText(artist);
+            const t = normalizeMatchText(track);
+            if (!a || !t) return '';
+            return `${a}|||${t}`;
+        }
+
+        function registerVideoId(artist, track, videoId) {
+            const vid = String(videoId || '').trim();
+            if (!vid) return;
+            const key = makeVideoIdKey(artist, track);
+            if (key && !videoIdCacheMap.has(key)) {
+                videoIdCacheMap.set(key, vid);
+            }
+        }
+
+        function indexChartStatsVideoIds(data) {
+            if (!data || !data.countries || typeof data.countries !== 'object') return;
+            Object.values(data.countries).forEach(cData => {
+                if (!cData || typeof cData !== 'object') return;
+                const lists = [];
+                if (cData.daily) {
+                    if (Array.isArray(cData.daily.rankings)) lists.push(cData.daily.rankings);
+                    if (Array.isArray(cData.daily.entered)) lists.push(cData.daily.entered);
+                    if (Array.isArray(cData.daily.exited)) lists.push(cData.daily.exited);
+                }
+                if (cData.periods && typeof cData.periods === 'object') {
+                    Object.values(cData.periods).forEach(p => {
+                        if (p && Array.isArray(p.tracks)) lists.push(p.tracks);
+                    });
+                }
+                if (cData.byYear && typeof cData.byYear === 'object') {
+                    Object.values(cData.byYear).forEach(y => {
+                        if (y && Array.isArray(y.tracks)) lists.push(y.tracks);
+                    });
+                }
+                if (cData.byMonth && typeof cData.byMonth === 'object') {
+                    Object.values(cData.byMonth).forEach(m => {
+                        if (m && Array.isArray(m.tracks)) lists.push(m.tracks);
+                    });
+                }
+                lists.forEach(arr => {
+                    arr.forEach(it => {
+                        if (it && it.videoId) registerVideoId(it.artist, it.track, it.videoId);
+                    });
+                });
+            });
+        }
+
+        function indexTrackCacheData(data) {
+            if (!data) return;
+            if (Array.isArray(data)) {
+                data.forEach(it => {
+                    if (it && it.videoId) registerVideoId(it.artist, it.track, it.videoId);
+                });
+            } else if (typeof data === 'object') {
+                Object.entries(data).forEach(([k, v]) => {
+                    const vid = typeof v === 'string' ? v.trim() : (v && v.videoId ? String(v.videoId).trim() : '');
+                    if (!vid) return;
+                    if (k.includes('|||')) {
+                        const [a, t] = k.split('|||');
+                        registerVideoId(a, t, vid);
+                    }
+                });
+            }
+        }
+
+        function findCachedVideoId(artist, track) {
+            const key = makeVideoIdKey(artist, track);
+            if (!key) return null;
+            return videoIdCacheMap.get(key) || null;
+        }
+
+        async function loadGlobalVideoIdCache(force = false) {
+            if (!force && videoIdCacheLoaded) return videoIdCacheMap;
+            if (videoIdCacheLoading) return videoIdCacheLoading;
+            const ts = Date.now();
+            videoIdCacheLoading = Promise.all([
+                fetch(`./chart-stats.json?t=${ts}`)
+                    .then(r => (r.ok ? r.json() : null))
+                    .then(d => { if (d) indexChartStatsVideoIds(d); })
+                    .catch(() => {}),
+                fetch(`./track-cache.json?t=${ts}`)
+                    .then(r => (r.ok ? r.json() : null))
+                    .then(d => { if (d) indexTrackCacheData(d); })
+                    .catch(() => {})
+            ]).then(() => {
+                videoIdCacheLoaded = true;
+                return videoIdCacheMap;
+            }).finally(() => {
+                videoIdCacheLoading = null;
+            });
+            return videoIdCacheLoading;
+        }
+
+        loadGlobalVideoIdCache();
+
         function getYouTubeMusicSearchURL(artist, track) {
+            if (artist && track) {
+                const cachedVid = findCachedVideoId(artist, track);
+                if (cachedVid) {
+                    return buildYouTubeMusicDirectURL(`watch?v=${encodeURIComponent(cachedVid)}`);
+                }
+            }
             const q = track ? `${artist || ''} ${track}`.trim() : String(artist || '').trim();
             const encoded = encodeURIComponent(q);
             return buildYouTubeMusicDirectURL(`search?q=${encoded}`);
