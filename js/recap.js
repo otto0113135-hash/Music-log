@@ -847,13 +847,17 @@
                     const cleanA = String(t1.artist || '').replace(/\(.*?\)|\[.*?\]/g, '').trim();
                     const cleanT = String(t1.track || '').replace(/\(.*?\)|\[.*?\]/g, '').trim();
                     const q = `${cleanA} ${cleanT}`.trim();
-                    const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&entity=song&limit=3`);
-                    if (res.ok) {
-                        const json = await res.json();
-                        const hit = (json.results || []).find(r => r.previewUrl);
-                        previewUrl = hit ? hit.previewUrl : '';
-                    } else {
-                        previewUrl = '';
+                    previewUrl = '';
+                    for (const country of ['&country=KR', '']) {
+                        const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&entity=song&limit=3${country}`);
+                        if (res.ok) {
+                            const json = await res.json();
+                            const hit = (json.results || []).find(r => r.previewUrl);
+                            if (hit) {
+                                previewUrl = hit.previewUrl;
+                                break;
+                            }
+                        }
                     }
                 } catch {
                     previewUrl = '';
@@ -881,9 +885,23 @@
             }
             if (btn) btn.textContent = '🔊';
             audio.play().catch(() => {
-                // 브라우저 자동재생 정책으로 막히면 음소거 아이콘 표시 (탭하면 재생)
+                // 브라우저 자동재생 정책으로 막히면 음소거 아이콘 표시 후 첫 터치 시 자동 재생
                 recapArchiveState.bgmMuted = true;
                 if (btn) btn.textContent = '🔇';
+                const stage = document.getElementById('story-stage');
+                if (stage) {
+                    const unlock = () => {
+                        const m = document.getElementById('recap-story-modal');
+                        if (!m || m.classList.contains('hidden')) return;
+                        if (recapArchiveState.bgmMuted && audio.src) {
+                            audio.play().then(() => {
+                                recapArchiveState.bgmMuted = false;
+                                if (btn) btn.textContent = '🔊';
+                            }).catch(() => {});
+                        }
+                    };
+                    stage.addEventListener('click', unlock, { once: true });
+                }
             });
         }
 
