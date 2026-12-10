@@ -742,6 +742,8 @@ function switchTab(tabName) {
             if (startTabParam === 'archive') {
                 switchTab('discover');
                 switchDiscoverSub('archive');
+            } else if (startTabParam === 'studio' || urlParams.get('recap')) {
+                switchTab('studio');
             }
         
             // 실시간 / 서버연동 전환 버튼 (기본: 서버연동, 실시간 전환 시 현재 주/월/년 탭 조건만큼 한 번에 로드)
