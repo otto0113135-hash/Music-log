@@ -116,6 +116,7 @@
 
             <!-- 우측 빠른 액션 버튼 -->
             <div class="relative flex items-center gap-1.5 shrink-0">
+                <button id="btn-open-drive-mode" title="드라이브 빅버튼 모드" class="w-9 h-9 rounded-xl bg-lb-card hover:bg-lb-elevated border border-lb-border flex items-center justify-center text-base transition active:scale-95">🚗</button>
                 <button id="btn-open-global-search" title="통합 검색 (내 기록 · 멜론 역대 · 한미일 차트)" class="w-9 h-9 rounded-xl bg-lb-card hover:bg-lb-elevated border border-lb-border flex items-center justify-center text-slate-200 transition active:scale-95"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg></button>
                 <button id="btn-open-theme" title="테마 & UI 스타일"
                     class="w-9 h-9 rounded-xl bg-lb-card hover:bg-lb-elevated border border-lb-border flex items-center justify-center text-slate-200 transition active:scale-95">
@@ -1279,5 +1280,34 @@
     <script src="./js/recap.js" defer></script>
     <script src="./js/insights.js" defer></script>
     <script src="./js/main.js" defer></script>
+
+    <!-- 드라이브 전용 빅버튼 모드 오버레이 -->
+    <div id="drive-mode-modal" class="fixed inset-0 z-[90] hidden flex-col bg-black/95 backdrop-blur-xl p-4 sm:p-6 overflow-y-auto">
+        <div class="max-w-3xl w-full mx-auto flex-1 flex flex-col justify-between gap-5">
+            <div class="flex items-center justify-between pt-2">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-2xl">🚗</span>
+                    <h2 class="text-xl sm:text-2xl font-black text-white">드라이브 모드</h2>
+                </div>
+                <button id="btn-close-drive-mode" type="button" class="px-5 py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white text-sm font-extrabold active:scale-95 transition">✕ 닫기</button>
+            </div>
+
+            <button id="btn-drive-jukebox" type="button" class="w-full py-7 sm:py-8 rounded-3xl bg-sp-green hover:bg-sp-greenBright text-sp-fg text-xl sm:text-2xl font-black shadow-2xl active:scale-[0.98] transition flex items-center justify-center gap-3">
+                <span class="text-3xl">🎲</span>
+                <span>랜덤 주크박스 바로 재생</span>
+            </button>
+
+            <div id="drive-mode-grid" class="grid grid-cols-2 gap-3 sm:gap-4 flex-1"></div>
+        </div>
+    </div>
+
+    <script src="./js/drive.js" defer></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            });
+        }
+    </script>
 </body>
 </html>
