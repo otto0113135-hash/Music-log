@@ -259,6 +259,34 @@
                         </div>
                     </div>
                 `;
+                const sqlRadar = u.sqlAnalytics || null;
+                if (sqlRadar && sqlRadar.friendCompatibility && sqlRadar.friendCompatibility.length) {
+                    bodyEl.innerHTML += `
+                        <div class="mt-4 rounded-2xl bg-lb-bg/80 border border-lb-border p-3.5 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <p class="text-xs font-extrabold text-white">🤝 친구들과의 음악 궁합 <span class="text-[10px] font-bold text-sp-green ml-1">SQL</span></p>
+                                <span class="text-[10px] text-slate-400">아티스트 취향 일치율</span>
+                            </div>
+                            <div class="space-y-2">
+                                ${sqlRadar.friendCompatibility.map(fc => `
+                                    <div class="rounded-xl bg-lb-card/80 border border-lb-border/70 p-2.5 space-y-1.5">
+                                        <div class="flex items-center justify-between gap-2 text-xs">
+                                            <span class="font-black text-white truncate">@${escapeHTML(fc.friend)}</span>
+                                            <span class="font-black text-sp-green shrink-0">${fc.matchPct}% 일치</span>
+                                        </div>
+                                        <div class="w-full h-1.5 bg-lb-bg rounded-full overflow-hidden">
+                                            <div class="h-full rounded-full bg-gradient-to-r from-sp-green to-sky-400" style="width:${Math.max(4, Math.min(100, fc.matchPct))}%"></div>
+                                        </div>
+                                        <div class="flex items-center justify-between gap-2 text-[10px] text-slate-400 flex-wrap">
+                                            <span>겹치는 가수 ${fc.sharedArtists}명 · 곡 ${fc.sharedTracks}곡</span>
+                                            ${fc.sharedTopTrack ? `<a href="${escapeHTML(getYouTubeMusicSearchURL(fc.sharedTopTrack.artist, fc.sharedTopTrack.track))}" target="_blank" rel="noopener noreferrer" class="text-lb-orange hover:underline truncate max-w-[180px]">🎵 공통 최애: ${escapeHTML(fc.sharedTopTrack.track)}</a>` : ''}
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
             } else if (tab === 'age') {
                 const age = u.musicAge || {};
                 if (!age.avgYear) {
@@ -293,31 +321,60 @@
                         </div>
                     </div>
                 `;
-                const sqlA = u.sqlAnalytics || null;
-                if (sqlA && sqlA.melonPokedexTopYears && sqlA.melonPokedexTopYears.length) {
-                    const pSum = sqlA.melonPokedexSummary || { uniqueTracks: 0, collectedEntries: 0 };
-                    bodyEl.innerHTML += `
-                        <div class="mt-4 rounded-2xl bg-lb-bg/80 border border-lb-border p-4 space-y-3">
-                            <div class="flex items-center justify-between gap-2 flex-wrap">
-                                <p class="text-xs font-extrabold text-white">🍈 멜론 연간 차트 도감 달성률 <span class="text-[10px] font-bold text-sp-green ml-1">SQL</span></p>
-                                <span class="text-[11px] font-bold text-slate-400">누적 ${pSum.uniqueTracks || 0}곡 수집</span>
-                            </div>
-                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                                ${sqlA.melonPokedexTopYears.map(y => `
-                                    <div class="rounded-xl bg-lb-card border border-lb-border/80 p-2.5 space-y-1.5">
-                                        <div class="flex items-center justify-between text-xs">
-                                            <span class="font-black text-white">${y.year}년</span>
-                                            <span class="font-extrabold text-sp-green">${y.pct}%</span>
-                                        </div>
-                                        <div class="w-full h-1.5 bg-lb-bg rounded-full overflow-hidden">
-                                            <div class="h-full rounded-full bg-sp-green" style="width:${Math.max(5, Math.min(100, y.pct))}%"></div>
-                                        </div>
-                                        <p class="text-[10px] text-slate-400">${y.matched} / ${y.total}곡 달성</p>
+                const sqlAge = u.sqlAnalytics || null;
+                if (sqlAge) {
+                    const countries = sqlAge.pokedexByCountry || [];
+                    const topYears = sqlAge.melonPokedexTopYears || [];
+                    const pSum = sqlAge.melonPokedexSummary || { uniqueTracks: 0 };
+
+                    if (countries.length || topYears.length) {
+                        bodyEl.innerHTML += `
+                            <div class="mt-4 rounded-2xl bg-lb-bg/80 border border-lb-border p-4 space-y-3">
+                                <div class="flex items-center justify-between gap-2 flex-wrap">
+                                    <p class="text-xs font-extrabold text-white">🌏 한·미·일 연간 차트 도감 <span class="text-[10px] font-bold text-sp-green ml-1">SQL</span></p>
+                                    ${pSum.uniqueTracks ? `<span class="text-[10px] font-bold text-slate-400">멜론 누적 ${pSum.uniqueTracks}곡 수집</span>` : ''}
+                                </div>
+                                ${countries.length ? `
+                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                        ${countries.map(c => `
+                                            <div class="rounded-xl bg-lb-card border border-lb-border/80 p-2.5 space-y-1.5">
+                                                <div class="flex items-center justify-between text-xs">
+                                                    <span class="font-black text-white">${c.flag} ${escapeHTML(c.label)}</span>
+                                                    <span class="font-extrabold text-sp-green">${c.pct}%</span>
+                                                </div>
+                                                <div class="w-full h-1.5 bg-lb-bg rounded-full overflow-hidden">
+                                                    <div class="h-full rounded-full bg-sp-green" style="width:${Math.max(4, Math.min(100, c.pct))}%"></div>
+                                                </div>
+                                                <p class="text-[10px] text-slate-400">${c.matched.toLocaleString()} / ${c.total.toLocaleString()}곡</p>
+                                            </div>
+                                        `).join('')}
                                     </div>
-                                `).join('')}
+                                ` : ''}
+                                ${topYears.length ? `
+                                    <details class="group rounded-xl bg-lb-card/50 border border-lb-border/70 px-3 py-2">
+                                        <summary class="cursor-pointer list-none flex items-center justify-between text-[11px] font-extrabold text-slate-300 hover:text-white transition">
+                                            <span>🍈 멜론 연도별 도감 TOP 6 펼쳐보기</span>
+                                            <span class="text-[10px] text-slate-400 group-open:rotate-180 transition-transform">▼</span>
+                                        </summary>
+                                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2.5">
+                                            ${topYears.map(y => `
+                                                <div class="rounded-xl bg-lb-bg border border-lb-border/80 p-2 space-y-1">
+                                                    <div class="flex items-center justify-between text-xs">
+                                                        <span class="font-black text-white">${y.year}년</span>
+                                                        <span class="font-extrabold text-lb-orange">${y.pct}%</span>
+                                                    </div>
+                                                    <div class="w-full h-1.5 bg-lb-card rounded-full overflow-hidden">
+                                                        <div class="h-full rounded-full bg-lb-orange" style="width:${Math.max(5, Math.min(100, y.pct))}%"></div>
+                                                    </div>
+                                                    <p class="text-[10px] text-slate-400">${y.matched} / ${y.total}곡</p>
+                                                </div>
+                                            `).join('')}
+                                        </div>
+                                    </details>
+                                ` : ''}
                             </div>
-                        </div>
-                    `;
+                        `;
+                    }
                 }
             } else if (tab === 'journeys') {
                 const list = u.artistJourneys || [];
@@ -348,6 +405,51 @@
                         `).join('')}
                     </div>
                 `;
+                const sqlJ = u.sqlAnalytics || null;
+                if (sqlJ && ((sqlJ.trueFanArtists && sqlJ.trueFanArtists.length) || (sqlJ.oneHitWonders && sqlJ.oneHitWonders.length))) {
+                    const tfList = sqlJ.trueFanArtists || [];
+                    const ohList = sqlJ.oneHitWonders || [];
+                    bodyEl.innerHTML += `
+                        <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div class="rounded-2xl bg-lb-bg/80 border border-lb-border p-3.5 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <p class="text-xs font-extrabold text-emerald-300">💎 찐팬 아티스트 <span class="text-[10px] font-bold text-sp-green ml-1">SQL</span></p>
+                                    <span class="text-[10px] text-slate-400">5곡+ 골고루</span>
+                                </div>
+                                ${tfList.length ? `
+                                    <div class="space-y-1.5">
+                                        ${tfList.map(a => `
+                                            <div class="rounded-xl bg-lb-card/80 border border-lb-border/70 px-2.5 py-2 flex items-center justify-between gap-2 text-xs">
+                                                <span class="font-bold text-white truncate">${escapeHTML(a.artist)}</span>
+                                                <span class="text-[10px] font-extrabold text-emerald-300 shrink-0">${a.uniqueTracks}곡 · ${a.totalPlays}회</span>
+                                            </div>
+                                        `).join('')}
+                                    </div>
+                                ` : `<p class="text-[11px] text-slate-500 py-2">조건(5곡 이상) 충족 아티스트가 아직 없어요</p>`}
+                            </div>
+                            <div class="rounded-2xl bg-lb-bg/80 border border-lb-border p-3.5 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <p class="text-xs font-extrabold text-amber-300">🎯 원히트원더 <span class="text-[10px] font-bold text-sp-green ml-1">SQL</span></p>
+                                    <span class="text-[10px] text-slate-400">1곡 집중 80%+</span>
+                                </div>
+                                ${ohList.length ? `
+                                    <div class="space-y-1.5">
+                                        ${ohList.map(a => `
+                                            <a href="${escapeHTML(getYouTubeMusicSearchURL(a.artist, a.topTrack))}" target="_blank" rel="noopener noreferrer"
+                                               class="block rounded-xl bg-lb-card/80 hover:bg-lb-elevated border border-lb-border/70 px-2.5 py-2 transition">
+                                                <div class="flex items-center justify-between gap-2 text-xs">
+                                                    <span class="font-bold text-white truncate">${escapeHTML(a.artist)}</span>
+                                                    <span class="text-[10px] font-extrabold text-amber-300 shrink-0">${a.concentrationPct}% (${a.topTrackPlays}회)</span>
+                                                </div>
+                                                <p class="text-[10px] text-slate-400 truncate mt-0.5">♪ ${escapeHTML(a.topTrack)}</p>
+                                            </a>
+                                        `).join('')}
+                                    </div>
+                                ` : `<p class="text-[11px] text-slate-500 py-2">한 곡 집중 아티스트가 아직 없어요</p>`}
+                            </div>
+                        </div>
+                    `;
+                }
             } else if (tab === 'routines') {
                 const r = u.routines || { openers: {}, combos: [] };
                 const slots = [
@@ -388,6 +490,30 @@
                         ` : ''}
                     </div>
                 `;
+                const sqlH = u.sqlAnalytics || null;
+                if (sqlH && sqlH.earlyBirdPicks && sqlH.earlyBirdPicks.length) {
+                    const cFlag = { kr: '🇰🇷', us: '🇺🇸', jp: '🇯🇵' };
+                    bodyEl.innerHTML += `
+                        <div class="mt-4 rounded-2xl bg-lb-bg/80 border border-lb-border p-3.5 space-y-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <p class="text-xs font-extrabold text-white">🔮 차트 선구안 판독기 <span class="text-[10px] font-bold text-sp-green ml-1">SQL</span></p>
+                                <span class="text-[10px] text-slate-400">차트 진입 전 먼저 발굴</span>
+                            </div>
+                            <div class="space-y-1.5">
+                                ${sqlH.earlyBirdPicks.map(p => `
+                                    <a href="${escapeHTML(getYouTubeMusicSearchURL(p.artist, p.track))}" target="_blank" rel="noopener noreferrer"
+                                       class="flex items-center justify-between gap-2 rounded-xl bg-lb-card/80 hover:bg-lb-elevated border border-lb-border/70 px-3 py-2 transition">
+                                        <div class="min-w-0">
+                                            <p class="text-xs font-bold text-white truncate">${cFlag[p.country] || '🎵'} ${escapeHTML(p.track)}</p>
+                                            <p class="text-[10px] text-slate-400 truncate">${escapeHTML(p.artist)} · 내 첫감상 ${escapeHTML(p.firstListened)} → 차트 ${escapeHTML(p.firstCharted)}</p>
+                                        </div>
+                                        <span class="px-2 py-0.5 rounded-lg bg-purple-500/20 text-purple-300 border border-purple-400/30 text-[10px] font-black shrink-0">${p.daysAhead}일 선점</span>
+                                    </a>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
                 const lr = u.lifeRhythm || {};
                 const ci = u.commuteInsights || null;
                 const renderCommuteTrackRows = (tracks, accentCls) => {
@@ -573,9 +699,45 @@
                 let sqlRoutineHTML = '';
                 const sqlR = u.sqlAnalytics || null;
                 if (sqlR) {
+                    const rep = sqlR.longestRepeat || null;
+                    const ses = sqlR.longestSession || null;
                     const wdList = sqlR.weekdayPattern || [];
                     const maxWd = Math.max(...wdList.map(x => Number(x.avgPlays) || 0), 1);
                     const mDays = sqlR.topMarathonDays || [];
+
+                    const fmtDur = (mins) => {
+                        const m = Number(mins) || 0;
+                        if (m < 60) return `${m}분`;
+                        const h = Math.floor(m / 60);
+                        const r = m % 60;
+                        return r ? `${h}시간 ${r}분` : `${h}시간`;
+                    };
+
+                    const streakPairHTML = (rep || ses) ? `
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            ${rep ? `
+                                <a href="${escapeHTML(getYouTubeMusicSearchURL(rep.artist, rep.track))}" target="_blank" rel="noopener noreferrer"
+                                   class="rounded-2xl bg-lb-bg/80 hover:bg-lb-elevated border border-lb-border p-3.5 space-y-1 transition block">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-[11px] font-extrabold text-rose-400">🔁 최장 무한반복 <span class="text-[9px] text-sp-green ml-0.5">SQL</span></span>
+                                        <span class="text-xs font-black text-white">연속 ${rep.count}회</span>
+                                    </div>
+                                    <p class="text-xs font-black text-white truncate">${escapeHTML(rep.track)}</p>
+                                    <p class="text-[10px] text-slate-400 truncate">${escapeHTML(rep.artist)} · ${escapeHTML(rep.date)}</p>
+                                </a>
+                            ` : ''}
+                            ${ses ? `
+                                <div class="rounded-2xl bg-lb-bg/80 border border-lb-border p-3.5 space-y-1">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-[11px] font-extrabold text-sky-400">⚡ 최장 몰아듣기 <span class="text-[9px] text-sp-green ml-0.5">SQL</span></span>
+                                        <span class="text-xs font-black text-white">연속 ${ses.tracks}곡</span>
+                                    </div>
+                                    <p class="text-xs font-black text-white">${fmtDur(ses.minutes)} 동안 논스톱 감상</p>
+                                    <p class="text-[10px] text-slate-400">${escapeHTML(ses.date)} 기록</p>
+                                </div>
+                            ` : ''}
+                        </div>
+                    ` : '';
 
                     const wdHTML = wdList.length ? `
                         <div class="rounded-2xl bg-lb-bg/80 border border-lb-border p-3.5 space-y-2.5">
@@ -600,9 +762,12 @@
                     ` : '';
 
                     const mDaysHTML = mDays.length ? `
-                        <div class="rounded-2xl bg-lb-bg/80 border border-lb-border p-3.5 space-y-2">
-                            <p class="text-xs font-extrabold text-white">🔥 역대 하루 최다 재생 TOP 5 <span class="text-[10px] font-bold text-sp-green ml-1">SQL</span></p>
-                            <div class="space-y-1.5">
+                        <details class="group rounded-2xl bg-lb-bg/80 border border-lb-border p-3.5">
+                            <summary class="cursor-pointer list-none flex items-center justify-between text-xs font-extrabold text-white">
+                                <span>🔥 역대 하루 최다 재생 TOP 5 <span class="text-[10px] font-bold text-sp-green ml-1">SQL</span></span>
+                                <span class="text-[10px] text-slate-400 group-open:rotate-180 transition-transform">▼</span>
+                            </summary>
+                            <div class="space-y-1.5 pt-2.5">
                                 ${mDays.map((d, idx) => `
                                     <div class="rounded-xl bg-lb-card/80 border border-lb-border/70 px-3 py-2 flex items-center justify-between gap-2 text-xs">
                                         <div class="min-w-0 flex items-center gap-2">
@@ -614,11 +779,11 @@
                                     </div>
                                 `).join('')}
                             </div>
-                        </div>
+                        </details>
                     ` : '';
 
-                    if (wdHTML || mDaysHTML) {
-                        sqlRoutineHTML = `<div class="mt-4 space-y-3">${wdHTML}${mDaysHTML}</div>`;
+                    if (streakPairHTML || wdHTML || mDaysHTML) {
+                        sqlRoutineHTML = `<div class="mt-4 space-y-3">${streakPairHTML}${wdHTML}${mDaysHTML}</div>`;
                     }
                 }
 
