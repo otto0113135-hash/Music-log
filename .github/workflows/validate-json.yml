@@ -1,0 +1,21 @@
+name: Validate JSON Data
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - '**.json'
+      - 'scripts/validate.sh'
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run JSON integrity check
+        run: |
+          chmod +x scripts/validate.sh
+          ./scripts/validate.sh
