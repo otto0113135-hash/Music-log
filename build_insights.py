@@ -3,6 +3,7 @@ import json
 import math
 import os
 import re
+import sqlite3
 import time
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
@@ -14,10 +15,13 @@ USERS_FILE = "users.json"
 RAW_CACHE_FILE = "recap-raw-cache.json"
 META_CACHE_FILE = "recap-meta-cache.json"
 MELON_YEARLY_FILE = "melon-yearly.json"
+US_YEARLY_FILE = "us-yearly.json"
+JP_YEARLY_FILE = "jp-yearly.json"
 CHART_STATS_FILE = "chart-stats.json"
 DIARY_FILE = "music-diary.json"
 HISTORY_DIR = "history"
 OUT_FILE = "insights.json"
+SQL_QUERIES_FILE = os.path.join("queries", "insights.sql")
 
 MAX_ITUNES_LOOKUPS_PER_RUN = 40
 
@@ -1227,6 +1231,338 @@ def compute_chart_trends(chart_stats):
     }, chart_track_keys
 
 
+
+# =====================================================================
+# 🗄️ SQLite 심층 통계 엔진 (queries/insights.sql 실행)
+# - 한·미·일 3국 통합 도감, 찐팬 vs 원히트원더, 무한반복/몰아듣기,
+#   차트 선구안 판독기, 친구 음악 궁합 JOIN, 요일별/최다재생 분석
+# =====================================================================
+def load_named_sql_queries(path):
+    if not os.path.exists(path):
+        return {}
+    queries = {}
+    cur_name = None
+    buf = []
+    with open(path, "r", encoding="utf-8") as f:
+        for line in f:
+            stripped = line.strip()
+            if stripped.startswith("-- name:"):
+                if cur_name and buf:
+                    queries[cur_name] = "\n".join(buf).strip()
+                cur_name = stripped.split(":", 1)[1].strip()
+                buf = []
+            elif cur_name is not None:
+                buf.append(line.rstrip("\n"))
+        if cur_name and buf:
+            queries[cur_name] = "\n".join(buf).strip()
+    return queries
+
+
+def extract_yearly_rows(country_code, data):
+    rows = []
+    if not isinstance(data, dict):
+        return rows
+    years_obj = data.get("years") if isinstance(data.get("years"), dict) else data
+    for y_str, tracks in years_obj.items():
+        if not str(y_str).isdigit() or not isinstance(tracks, list):
+            continue
+        y = int(y_str)
+        for idx, t in enumerate(tracks, start=1):
+            if not isinstance(t, dict):
+                continue
+            artist = str(t.get("artist") or t.get("artist_name") or "").strip()
+            track = str(t.get("track") or t.get("title") or t.get("song") or "").strip()
+            na, nt = norm_text(artist), norm_text(track)
+            if not na or not nt:
+                continue
+            try:
+                rank = int(t.get("rank") or idx)
+            except Exception:
+                rank = idx
+            rows.append((country_code, y, rank, artist, track, na, nt))
+    return rows
+
+
+def extract_chart_first_seen_rows(history_dir=HISTORY_DIR):
+    first_seen = {}
+    all_meta = {}
+    all_days = {}
+    for path in sorted(glob.glob(os.path.join(history_dir, "*.json"))):
+        ydata = load_json(path, {})
+        all_meta.update(ydata.get("meta") or {})
+        all_days.update(ydata.get("days") or {})
+
+    for date_str in sorted(all_days.keys()):
+        day_obj = all_days.get(date_str) or {}
+        for code in ("kr", "us", "jp"):
+            for vid in (day_obj.get(code) or []):
+                info = all_meta.get(vid) or {}
+                artist = str(info.get("a") or "").strip()
+                track = str(info.get("t") or "").strip()
+                na, nt = norm_text(artist), norm_text(track)
+                if not na or not nt:
+                    continue
+                key = (na, nt)
+                if key not in first_seen:
+                    first_seen[key] = (na, nt, artist, track, date_str, code)
+    return list(first_seen.values())
+
+
+def compute_all_sql_analytics(user_records_map, melon_data, us_data=None, jp_data=None, sql_path=SQL_QUERIES_FILE, history_dir=HISTORY_DIR):
+    queries = load_named_sql_queries(sql_path)
+    if not queries or not user_records_map:
+        return {}
+
+    conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
+    results = {}
+    try:
+        cur = conn.cursor()
+        cur.executescript("""
+            CREATE TABLE listens (
+                username TEXT,
+                ts INTEGER,
+                date_str TEXT,
+                hour INTEGER,
+                weekday INTEGER,
+                artist TEXT,
+                track TEXT,
+                norm_artist TEXT,
+                norm_track TEXT
+            );
+            CREATE TABLE yearly_charts (
+                country TEXT,
+                year INTEGER,
+                rank INTEGER,
+                artist TEXT,
+                track TEXT,
+                norm_artist TEXT,
+                norm_track TEXT
+            );
+            CREATE TABLE chart_first_seen (
+                norm_artist TEXT,
+                norm_track TEXT,
+                artist TEXT,
+                track TEXT,
+                first_date TEXT,
+                country TEXT
+            );
+            CREATE INDEX idx_listens_user_ts ON listens(username, ts);
+            CREATE INDEX idx_listens_user_norm ON listens(username, norm_artist, norm_track);
+            CREATE INDEX idx_listens_user_date ON listens(username, date_str);
+            CREATE INDEX idx_yearly_country_norm ON yearly_charts(country, norm_artist, norm_track);
+            CREATE INDEX idx_yearly_country_year ON yearly_charts(country, year);
+            CREATE INDEX idx_chart_first_norm ON chart_first_seen(norm_artist, norm_track);
+        """)
+
+        listen_rows = []
+        for uname, records in user_records_map.items():
+            for r in (records or []):
+                dt = datetime.fromtimestamp(r["ts"], KST)
+                listen_rows.append((
+                    uname,
+                    r["ts"],
+                    dt.strftime("%Y-%m-%d"),
+                    dt.hour,
+                    dt.weekday(),  # 0=월 ~ 6=일
+                    r["artist"],
+                    r["track"],
+                    norm_text(r["artist"]),
+                    norm_text(r["track"]),
+                ))
+        if listen_rows:
+            cur.executemany("INSERT INTO listens VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", listen_rows)
+
+        yearly_rows = []
+        yearly_rows.extend(extract_yearly_rows("kr", melon_data))
+        yearly_rows.extend(extract_yearly_rows("us", us_data))
+        yearly_rows.extend(extract_yearly_rows("jp", jp_data))
+        if yearly_rows:
+            cur.executemany("INSERT INTO yearly_charts VALUES (?, ?, ?, ?, ?, ?, ?)", yearly_rows)
+
+        chart_first_rows = extract_chart_first_seen_rows(history_dir)
+        if chart_first_rows:
+            cur.executemany("INSERT INTO chart_first_seen VALUES (?, ?, ?, ?, ?, ?)", chart_first_rows)
+
+        country_meta = {
+            "kr": {"label": "한국 멜론", "flag": "🇰🇷"},
+            "us": {"label": "미국 빌보드", "flag": "🇺🇸"},
+            "jp": {"label": "일본 연간", "flag": "🇯🇵"},
+        }
+        day_names = ["월", "화", "수", "목", "금", "토", "일"]
+
+        for uname, records in user_records_map.items():
+            if not records:
+                results[uname] = None
+                continue
+            params = {"user": uname}
+            u_out = {}
+
+            if "pokedex_by_country" in queries:
+                rows = cur.execute(queries["pokedex_by_country"], params).fetchall()
+                by_c = {r["country"]: r for r in rows}
+                country_list = []
+                for code in ("kr", "us", "jp"):
+                    if code in by_c:
+                        r = by_c[code]
+                        country_list.append({
+                            "country": code,
+                            "flag": country_meta[code]["flag"],
+                            "label": country_meta[code]["label"],
+                            "matched": int(r["unique_matched"] or 0),
+                            "total": int(r["total_unique"] or 0),
+                            "pct": float(r["pct"] or 0),
+                        })
+                u_out["pokedexByCountry"] = country_list
+
+            if "melon_pokedex_summary" in queries:
+                row = cur.execute(queries["melon_pokedex_summary"], params).fetchone()
+                if row:
+                    u_out["melonPokedexSummary"] = {
+                        "collectedEntries": int(row["collected_entries"] or 0),
+                        "uniqueTracks": int(row["unique_tracks"] or 0),
+                        "totalEntries": int(row["total_entries"] or 0),
+                    }
+
+            if "melon_pokedex_by_year" in queries:
+                rows = cur.execute(queries["melon_pokedex_by_year"], params).fetchall()
+                u_out["melonPokedexTopYears"] = [
+                    {
+                        "year": int(r["year"]),
+                        "matched": int(r["matched_tracks"]),
+                        "total": int(r["year_total"]),
+                        "pct": float(r["pct"] or 0),
+                    }
+                    for r in rows
+                ]
+
+            if "top_marathon_days" in queries:
+                rows = cur.execute(queries["top_marathon_days"], params).fetchall()
+                u_out["topMarathonDays"] = [
+                    {
+                        "date": r["date_str"],
+                        "plays": int(r["plays"]),
+                        "uniqueArtists": int(r["unique_artists"]),
+                        "topArtist": r["top_artist"],
+                    }
+                    for r in rows
+                ]
+
+            if "weekday_pattern" in queries:
+                rows = cur.execute(queries["weekday_pattern"], params).fetchall()
+                by_wd = {int(r["weekday"]): r for r in rows}
+                u_out["weekdayPattern"] = [
+                    {
+                        "weekday": wd,
+                        "label": day_names[wd],
+                        "totalPlays": int(by_wd[wd]["total_plays"]) if wd in by_wd else 0,
+                        "activeDays": int(by_wd[wd]["active_days"]) if wd in by_wd else 0,
+                        "avgPlays": float(by_wd[wd]["avg_plays"]) if wd in by_wd else 0.0,
+                    }
+                    for wd in range(7)
+                ]
+
+            if "true_fan_artists" in queries:
+                rows = cur.execute(queries["true_fan_artists"], params).fetchall()
+                u_out["trueFanArtists"] = [
+                    {
+                        "artist": r["artist"],
+                        "totalPlays": int(r["total_plays"]),
+                        "uniqueTracks": int(r["unique_tracks"]),
+                        "avgPerTrack": float(r["avg_per_track"] or 0),
+                    }
+                    for r in rows
+                ]
+
+            if "one_hit_wonder_artists" in queries:
+                rows = cur.execute(queries["one_hit_wonder_artists"], params).fetchall()
+                u_out["oneHitWonders"] = [
+                    {
+                        "artist": r["artist"],
+                        "totalPlays": int(r["total_plays"]),
+                        "uniqueTracks": int(r["unique_tracks"]),
+                        "topTrack": r["top_track"],
+                        "topTrackPlays": int(r["top_track_plays"]),
+                        "concentrationPct": int(round(float(r["concentration_pct"] or 0))),
+                    }
+                    for r in rows
+                ]
+
+            if "longest_repeat_streak" in queries:
+                row = cur.execute(queries["longest_repeat_streak"], params).fetchone()
+                u_out["longestRepeat"] = (
+                    {
+                        "artist": row["artist"],
+                        "track": row["track"],
+                        "count": int(row["repeat_count"]),
+                        "date": row["date_str"],
+                    }
+                    if row else None
+                )
+
+            if "longest_binge_session" in queries:
+                row = cur.execute(queries["longest_binge_session"], params).fetchone()
+                u_out["longestSession"] = (
+                    {
+                        "date": row["date_str"],
+                        "tracks": int(row["track_count"]),
+                        "minutes": int(round(float(row["duration_min"] or 0))),
+                    }
+                    if row else None
+                )
+
+            if "early_bird_chart_picks" in queries:
+                rows = cur.execute(queries["early_bird_chart_picks"], params).fetchall()
+                u_out["earlyBirdPicks"] = [
+                    {
+                        "artist": r["artist"],
+                        "track": r["track"],
+                        "firstListened": r["first_listened"],
+                        "firstCharted": r["first_charted"],
+                        "country": r["country"],
+                        "daysAhead": int(r["days_ahead"] or 0),
+                        "plays": int(r["play_count"] or 0),
+                    }
+                    for r in rows
+                ]
+
+            if "friend_compatibility" in queries and len(user_records_map) >= 2:
+                rows = cur.execute(queries["friend_compatibility"], params).fetchall()
+                compat_list = []
+                for r in rows:
+                    shared_top = None
+                    if "friend_shared_top_track" in queries:
+                        st_row = cur.execute(
+                            queries["friend_shared_top_track"],
+                            {"user": uname, "friend": r["friend"]},
+                        ).fetchone()
+                        if st_row:
+                            shared_top = {
+                                "artist": st_row["artist"],
+                                "track": st_row["track"],
+                                "plays": int(st_row["combined_plays"]),
+                            }
+                    compat_list.append({
+                        "friend": r["friend"],
+                        "sharedArtists": int(r["shared_artists"] or 0),
+                        "sharedTracks": int(r["shared_tracks"] or 0),
+                        "matchPct": float(r["match_pct"] or 0),
+                        "sharedTopTrack": shared_top,
+                    })
+                u_out["friendCompatibility"] = compat_list
+            else:
+                u_out["friendCompatibility"] = []
+
+            results[uname] = u_out
+
+        return results
+    except Exception as e:
+        print(f"  - [경고] SQL 심층 통계 실행 실패: {e}")
+        return {}
+    finally:
+        conn.close()
+
+
 def main():
     print("=== 음악 심층 인사이트 & 다이어리(insights.json / music-diary.json) 생성 시작 ===")
     users = get_target_users()
@@ -1235,6 +1571,8 @@ def main():
     raw_cache = load_json(RAW_CACHE_FILE, {})
     meta_cache = load_json(META_CACHE_FILE, {})
     melon_data = load_json(MELON_YEARLY_FILE, {})
+    us_data = load_json(US_YEARLY_FILE, {})
+    jp_data = load_json(JP_YEARLY_FILE, {})
     chart_stats = load_json(CHART_STATS_FILE, {})
     diary = load_json(DIARY_FILE, {"weather": {}, "shifts": {}, "rankHistory": {}})
 
@@ -1254,9 +1592,12 @@ def main():
         "users": {},
     }
 
+    user_records_map = {user: load_user_listens(user, raw_cache) for user in users}
+    sql_analytics_map = compute_all_sql_analytics(user_records_map, melon_data, us_data, jp_data)
+
     meta_updated = False
     for user in users:
-        records = load_user_listens(user, raw_cache)
+        records = user_records_map.get(user) or []
         print(f"  - [{user}] 총 {len(records)}곡 분석 중...")
         if records:
             if enrich_years_with_itunes(records, track_year, meta_cache):
@@ -1289,6 +1630,7 @@ def main():
             "weatherMusic": compute_weather_music(records, diary.get("weather") or {}),
             "rankHistory": rank_hist,
             "worldcupPool": compute_worldcup_pool(records, meta_cache),
+            "sqlAnalytics": sql_analytics_map.get(user),
         }
 
     if meta_updated:
