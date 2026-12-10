@@ -360,9 +360,44 @@
             ['🐢', '🐼', '🐱'],
         ];
 
+        function maybeAutoOpenRecapFromURL() {
+            if (recapArchiveState.autoOpenedFromUrl || !recapArchiveState.data) return;
+            const params = new URLSearchParams(window.location.search);
+            const rtype = (params.get('recap') || '').trim().toLowerCase();
+            if (!['weekly', 'monthly', 'yearly'].includes(rtype)) return;
+
+            const rkey = (params.get('key') || '').trim();
+            let found = getRecapUserBucket();
+            if (!found) {
+                const usersObj = (recapArchiveState.data && recapArchiveState.data.users) || {};
+                const keys = Object.keys(usersObj);
+                if (keys.length > 0) found = { username: keys[0], bucket: usersObj[keys[0]] };
+            }
+            if (!found || !found.bucket) return;
+
+            const periodMap = found.bucket[rtype] || {};
+            const allKeys = Object.keys(periodMap).sort().reverse();
+            const targetKey = (rkey && periodMap[rkey]) ? rkey : allKeys[0];
+            if (!targetKey || !periodMap[targetKey]) return;
+
+            recapArchiveState.autoOpenedFromUrl = true;
+            recapArchiveState.type = rtype;
+            renderRecapArchivePanel();
+            openRecapStory(periodMap[targetKey]);
+
+            try {
+                params.delete('recap');
+                params.delete('key');
+                const qs = params.toString();
+                const cleanUrl = `${window.location.pathname}${qs ? '?' + qs : ''}${window.location.hash || ''}`;
+                window.history.replaceState({}, '', cleanUrl);
+            } catch {}
+        }
+
         async function loadRecapArchive(force = false) {
             if (!force && recapArchiveState.data) {
                 renderRecapArchivePanel();
+                maybeAutoOpenRecapFromURL();
                 return;
             }
             if (recapArchiveState.loading) return;
@@ -378,8 +413,23 @@
             } finally {
                 recapArchiveState.loading = false;
                 renderRecapArchivePanel();
+                maybeAutoOpenRecapFromURL();
             }
         }
+
+        (function initRecapDeepLink() {
+            const run = () => {
+                const params = new URLSearchParams(window.location.search);
+                if (params.get('recap')) {
+                    setTimeout(() => loadRecapArchive(false), 150);
+                }
+            };
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', run);
+            } else {
+                run();
+            }
+        })();
 
         function getRecapUserBucket() {
             const active = (getActiveUsername() || '').trim().toLowerCase();
