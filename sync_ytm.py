@@ -3,6 +3,7 @@ import json
 import os
 import re
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 import requests
 from bs4 import BeautifulSoup
@@ -185,6 +186,36 @@ def fetch_melon_top100():
     except Exception as e:
         print(f"Melon 수집 실패 (해외 IP 차단 가능성): {e}")
         return []
+
+
+def fetch_all_chart_sources():
+    """3개국 × 3개 플랫폼(총 7개 소스) 차트를 병렬로 동시 수집합니다."""
+    t0 = time.perf_counter()
+    tasks = {
+        "melon": (fetch_melon_top100, ()),
+        "apple_kr": (fetch_apple_music_top100, ("kr",)),
+        "spotify_kr": (fetch_kworb_spotify_top100, ("kr",)),
+        "apple_us": (fetch_apple_music_top100, ("us",)),
+        "spotify_us": (fetch_kworb_spotify_top100, ("us",)),
+        "apple_jp": (fetch_apple_music_top100, ("jp",)),
+        "spotify_jp": (fetch_kworb_spotify_top100, ("jp",)),
+    }
+    results = {}
+    with ThreadPoolExecutor(max_workers=len(tasks)) as executor:
+        futures = {
+            key: executor.submit(fn, *args)
+            for key, (fn, args) in tasks.items()
+        }
+        for key, future in futures.items():
+            try:
+                results[key] = future.result()
+            except Exception as e:
+                print(f"차트 병렬 수집 오류 ({key}): {e}")
+                results[key] = []
+
+    elapsed = time.perf_counter() - t0
+    print(f">>> 전체 차트 소스 병렬 수집 완료 ({elapsed:.2f}초)")
+    return results
 
 
 # ---------------------------------------------------------
@@ -856,15 +887,17 @@ def main():
     country_ids_map = {}
     track_meta = {}
 
+    fetched = fetch_all_chart_sources()
+
     chart_jobs = [
         (
             "kr",
             "🇰🇷 한국 TOP 100",
             "멜론 + Apple Music + Spotify 통합 대한민국 TOP 100 (매일 자동 갱신)",
             [
-                ("Melon", 0.50, fetch_melon_top100()),
-                ("Apple Music KR", 0.30, fetch_apple_music_top100("kr")),
-                ("Spotify KR", 0.20, fetch_kworb_spotify_top100("kr")),
+                ("Melon", 0.50, fetched["melon"]),
+                ("Apple Music KR", 0.30, fetched["apple_kr"]),
+                ("Spotify KR", 0.20, fetched["spotify_kr"]),
             ],
         ),
         (
@@ -872,8 +905,8 @@ def main():
             "🇺🇸 미국 TOP 100",
             "Apple Music + Spotify 통합 미국 TOP 100 (매일 자동 갱신)",
             [
-                ("Apple Music US", 0.40, fetch_apple_music_top100("us")),
-                ("Spotify US", 0.60, fetch_kworb_spotify_top100("us")),
+                ("Apple Music US", 0.40, fetched["apple_us"]),
+                ("Spotify US", 0.60, fetched["spotify_us"]),
             ],
         ),
         (
@@ -881,8 +914,8 @@ def main():
             "🇯🇵 일본 TOP 100",
             "Apple Music + Spotify 통합 일본 TOP 100 (매일 자동 갱신)",
             [
-                ("Apple Music JP", 0.50, fetch_apple_music_top100("jp")),
-                ("Spotify JP", 0.50, fetch_kworb_spotify_top100("jp")),
+                ("Apple Music JP", 0.50, fetched["apple_jp"]),
+                ("Spotify JP", 0.50, fetched["spotify_jp"]),
             ],
         ),
     ]
