@@ -1,9 +1,6 @@
 name: Update Music Recap Archive
 
 on:
-  schedule:
-    # 매일 새벽 05:00 KST (UTC 20:00) 자동 갱신
-    - cron: '0 20 * * *'
   workflow_dispatch:
     inputs:
       # ========================================================================
