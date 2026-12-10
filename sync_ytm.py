@@ -11,6 +11,8 @@ from ytmusicapi import YTMusic
 
 LB_USER = os.environ.get("LB_USERNAME", "SaveOurSoul")
 CACHE_FILE = "ytm-cache.json"
+ARTIST_CACHE_FILE = "artist-cache.json"
+ARTIST_CACHE_TTL_SECONDS = 7 * 86400
 PLAYLISTS_FILE = "ytm-playlists.json"
 USERS_FILE = "users.json"
 LEGACY_HISTORY_FILE = "chart-history.json"
@@ -400,9 +402,18 @@ def fetch_listenbrainz_profile(username, days=30, max_listens=1000):
 
 
 def fetch_artist_popular_tracks(yt, artist, cache, artist_tracks_cache, min_needed=10):
-    """유튜브 뮤직(한국어 설정) 공식 인기곡 + 부족 시 iTunes 보충 (메모리 캐시 공유)."""
-    if artist in artist_tracks_cache:
-        return artist_tracks_cache[artist]
+    """유튜브 뮤직(한국어 설정) 공식 인기곡 + 부족 시 iTunes 보충 (7일 파일 캐시 공유)."""
+    now_ts = int(time.time())
+    cached = artist_tracks_cache.get(artist)
+    if isinstance(cached, dict):
+        cached_tracks = cached.get("tracks") or []
+        cached_ts = cached.get("ts") or 0
+        cached_min = cached.get("min_needed") or 0
+        if (now_ts - cached_ts) < ARTIST_CACHE_TTL_SECONDS:
+            if len(cached_tracks) >= min_needed or cached_min >= min_needed:
+                return cached_tracks
+    elif isinstance(cached, list) and len(cached) >= min_needed:
+        return cached
 
     tracks = []
     seen_vids = set()
@@ -469,7 +480,11 @@ def fetch_artist_popular_tracks(yt, artist, cache, artist_tracks_cache, min_need
             except Exception:
                 continue
 
-    artist_tracks_cache[artist] = tracks
+    artist_tracks_cache[artist] = {
+        "ts": now_ts,
+        "min_needed": min_needed,
+        "tracks": tracks,
+    }
     return tracks
 
 
@@ -760,20 +775,25 @@ def update_chart_archive(country_ids_map, track_meta):
 # ---------------------------------------------------------
 # 5. 유튜브 뮤직 재생목록 동기화
 # ---------------------------------------------------------
-def sync_playlist_by_ids(yt, title, description, target_ids):
+def sync_playlist_by_ids(yt, title, description, target_ids, library_playlists=None):
     print(f"\n=== [{title}] 동기화 시작 ({len(target_ids)}곡) ===")
 
-    playlists = yt.get_library_playlists(limit=100)
-    playlist_id = None
-    for pl in playlists:
-        if pl.get("title") == title:
-            playlist_id = pl.get("playlistId")
-            break
+    if library_playlists is not None:
+        playlist_id = library_playlists.get(title)
+    else:
+        playlists = yt.get_library_playlists(limit=100)
+        playlist_id = None
+        for pl in playlists:
+            if pl.get("title") == title:
+                playlist_id = pl.get("playlistId")
+                break
 
     if not playlist_id:
         playlist_id = yt.create_playlist(
             title=title, description=description, privacy_status="PUBLIC"
         )
+        if library_playlists is not None:
+            library_playlists[title] = playlist_id
         print(f"새 재생목록 생성 완료: {playlist_id}")
         time.sleep(1.0)
 
@@ -883,9 +903,19 @@ def main():
     # 한국어 설정으로 초기화해 ListenBrainz 한글 제목과 정확히 대조
     yt = YTMusic("browser.json", language="ko")
     cache = load_json(CACHE_FILE, {})
+    artist_tracks_cache = load_json(ARTIST_CACHE_FILE, {})
+    if not isinstance(artist_tracks_cache, dict):
+        artist_tracks_cache = {}
     playlist_urls = {}
     country_ids_map = {}
     track_meta = {}
+
+    # 보관함 재생목록을 실행당 1회만 조회해 재사용
+    library_playlists = {
+        pl.get("title"): pl.get("playlistId")
+        for pl in (yt.get_library_playlists(limit=100) or [])
+        if pl.get("title") and pl.get("playlistId")
+    }
 
     fetched = fetch_all_chart_sources()
 
@@ -928,7 +958,9 @@ def main():
         if not target_ids:
             print(f"[{title}] 가져온 곡이 없어 건너뜁니다.")
             continue
-        url = sync_playlist_by_ids(yt, title, desc, target_ids)
+        url = sync_playlist_by_ids(
+            yt, title, desc, target_ids, library_playlists=library_playlists
+        )
         playlist_urls[title] = url
 
     update_chart_archive(country_ids_map, track_meta)
@@ -963,11 +995,9 @@ def main():
             mix_title,
             "한국 25 + 미국 15 + 일본 10 통합 인기순 교차 믹스 (매일 자동 갱신)",
             mix_ids,
+            library_playlists=library_playlists,
         )
         playlist_urls[mix_title] = url
-
-    # 아티스트 인기곡 캐시를 모든 멤버가 공유해 중복 검색 최소화
-    artist_tracks_cache = {}
 
     # 사용자별 최근 1달(30일) 기준 맞춤 재생목록 2종 생성 (설명에 아이디/닉네임 명시)
     for target_user in lb_users:
@@ -981,12 +1011,14 @@ def main():
             top_artists=30, target_total=30,
         )
         save_json(CACHE_FILE, cache)
+        save_json(ARTIST_CACHE_FILE, artist_tracks_cache, compact=True)
         if fav_ids:
             url = sync_playlist_by_ids(
                 yt,
                 fav_title,
                 f"[{target_user}] 최근 1달 많이 들은 가수 Top 30의 대표 인기곡 교차 모음 (매일 자동 갱신)",
                 fav_ids,
+                library_playlists=library_playlists,
             )
             playlist_urls[fav_title] = url
 
@@ -996,12 +1028,14 @@ def main():
             top_artists=10, per_artist=5,
         )
         save_json(CACHE_FILE, cache)
+        save_json(ARTIST_CACHE_FILE, artist_tracks_cache, compact=True)
         if unheard_ids:
             url = sync_playlist_by_ids(
                 yt,
                 unheard_title,
                 f"[{target_user}] 최근 1달 많이 들은 가수 Top 10의 안 들은 인기곡 5곡씩 교차 모음 (매일 자동 갱신)",
                 unheard_ids,
+                library_playlists=library_playlists,
             )
             playlist_urls[unheard_title] = url
 
