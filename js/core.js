@@ -782,7 +782,7 @@
             return 0; // all_time
         }
 
-        async function fetchPeriodLogsOnce(username, period) {
+        async function fetchPeriodLogsOnce(username, period, { silent = false } = {}) {
             if (!username) return;
             const cutoffSec = getPeriodCutoffSec(period);
             const maxPages = period === 'this_week' ? 10 : (period === 'this_month' ? 25 : 40);
@@ -799,7 +799,7 @@
             if (!hasMore && state.liveData.listens.length > 0) return;
 
             const label = PERIOD_LABELS[period] || period;
-            showToast(`⏳ ${label} 재생 기록을 한 번에 불러오는 중...`, 'info');
+            if (!silent) showToast(`⏳ ${label} 재생 기록을 한 번에 불러오는 중...`, 'info');
 
             let addedTotal = 0;
             for (let page = 0; page < maxPages; page++) {
@@ -831,7 +831,7 @@
                 }
             }
             state.liveData.hasMore = hasMore;
-            if (addedTotal > 0) {
+            if (!silent && addedTotal > 0) {
                 showToast(`✅ ${label} 기록 ${addedTotal.toLocaleString()}곡 추가 로드 완료! (총 ${state.liveData.listens.length.toLocaleString()}곡)`, 'success');
             }
         }
@@ -911,6 +911,7 @@
                         : null;
                     state.liveData.hasMore = state.liveData.listens.length < state.liveData.allTimeCount && freshListens.length >= 100;
                     state.liveData.fetchedAt = new Date();
+                    await fetchPeriodLogsOnce(user, state.period, { silent });
                 }
 
                 renderAll();
@@ -928,4 +929,3 @@
                 syncIcon.classList.remove('animate-spin');
             }
         }
-

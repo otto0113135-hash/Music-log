@@ -195,14 +195,11 @@ function switchTab(tabName) {
                     state.period = btn.dataset.easyPeriod;
                     const activeUser = getActiveUsername();
                     if (activeUser) {
-                        const tasks = [];
+                        const tasks = [fetchPeriodLogsOnce(activeUser, state.period)];
                         if (!state.liveData.officialStats[state.period]) {
                             tasks.push(fetchOfficialStatsForPeriod(activeUser, state.period));
                         }
-                        if (settings.statsSourceMode === 'realtime') {
-                            tasks.push(fetchPeriodLogsOnce(activeUser, state.period));
-                        }
-                        if (tasks.length) await Promise.all(tasks);
+                        await Promise.all(tasks);
                     }
                     renderAll();
                 });
@@ -361,14 +358,11 @@ function switchTab(tabName) {
 
                     const activeUser = getActiveUsername();
                     if (activeUser) {
-                        const tasks = [];
+                        const tasks = [fetchPeriodLogsOnce(activeUser, state.period)];
                         if (!state.liveData.officialStats[state.period]) {
                             tasks.push(fetchOfficialStatsForPeriod(activeUser, state.period));
                         }
-                        if (settings.statsSourceMode === 'realtime') {
-                            tasks.push(fetchPeriodLogsOnce(activeUser, state.period));
-                        }
-                        if (tasks.length) await Promise.all(tasks);
+                        await Promise.all(tasks);
                     }
                     renderAll();
                 });
@@ -627,7 +621,11 @@ function switchTab(tabName) {
                     const t1 = (r.topTracks && r.topTracks[0]) ? `${r.topTracks[0].track} - ${r.topTracks[0].artist}` : '-';
                     const a1 = (r.topArtists && r.topArtists[0]) ? r.topArtists[0].artist : '-';
                     const p = r.personality ? `${r.personality.emoji} ${r.personality.title}` : '';
-                    const txt = `🎬 [${r.label} Music Recap]\n• 총 감상: ${(r.totalMinutes || 0).toLocaleString()}분 (${r.totalPlays || 0}곡 · 최장 ${r.longestStreak || 0}일 연속)\n• 최애곡: ${t1}\n• 최애 아티스트: ${a1}\n• 음악 성향: ${p}`;
+                    const txt = `🎬 [${r.label} Music Recap]
+• 총 감상: ${(r.totalMinutes || 0).toLocaleString()}분 (${r.totalPlays || 0}곡 · 최장 ${r.longestStreak || 0}일 연속)
+• 최애곡: ${t1}
+• 최애 아티스트: ${a1}
+• 음악 성향: ${p}`;
                     copyTextToClipboard(txt, '리캡 요약을 클립보드에 복사했습니다!');
                 });
             }
