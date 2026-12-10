@@ -83,7 +83,7 @@ jobs:
         if: ${{ inputs.notify_only != true }}
         continue-on-error: true
         env:
-          LB_USERS: SaveOurSoul
+          LB_USERS: SaveOurSoul,YongYong
         run: |
           if [ -f "build_recap_archive.py" ]; then
             python -u build_recap_archive.py
