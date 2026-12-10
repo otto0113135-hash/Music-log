@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-10 20:27 KST",
+  "updatedAt": "2026-12-10 20:37 KST",
   "users": {
     "SaveOurSoul": {
       "totalListens": 231,
@@ -586,6 +586,354 @@
             "desc": "에너지 넘치는 신곡을 누구보다 빠르게 찾아 듣는 트렌드세터",
             "emoji": "🐉",
             "diversityPct": 78
+          },
+          "prev": null
+        }
+      }
+    },
+    "YongYong": {
+      "totalListens": 14,
+      "yearly": {
+        "2026": {
+          "key": "2026",
+          "label": "2026년",
+          "subLabel": "2026.01.01 ~ 2026.12.31",
+          "totalMinutes": 77,
+          "totalPlays": 14,
+          "uniqueTracks": 14,
+          "uniqueArtists": 13,
+          "activeDays": 2,
+          "longestStreak": 2,
+          "topTracks": [
+            {
+              "track": "임희숙 노래모음",
+              "artist": "ʕ•̫͡•ʔ얼음장미ʕ•̫͡•ʔ",
+              "plays": 1,
+              "minutes": 26,
+              "artwork": ""
+            },
+            {
+              "track": "황가람(Hwang Ga Ram) - 사랑 그 쓸쓸함에 대하여 [불후의 명곡2 전설을 노래하다/Immortal Songs 2] | KBS 250118 방송",
+              "artist": "KBS 레전드 케이팝",
+              "plays": 1,
+              "minutes": 6,
+              "artwork": ""
+            },
+            {
+              "track": "김필 - 기댈 곳 (원곡 Psy 싸이)",
+              "artist": "음악한줌",
+              "plays": 1,
+              "minutes": 5,
+              "artwork": ""
+            },
+            {
+              "track": "어느 60대 노부부의 이야기",
+              "artist": "김광석",
+              "plays": 1,
+              "minutes": 4,
+              "artwork": "https://coverartarchive.org/release/e6c127b7-c5ba-4951-a415-6d96d5c976d8/12347296830-250.jpg"
+            },
+            {
+              "track": "[소극장라이브] 박선주 - '귀로' (소극장 라이브 커버 by 두리)",
+              "artist": "두리",
+              "plays": 1,
+              "minutes": 4,
+              "artwork": ""
+            }
+          ],
+          "topArtists": [
+            {
+              "artist": "KBS 레전드 케이팝",
+              "plays": 2,
+              "minutes": 10,
+              "sharePct": 14,
+              "artwork": ""
+            },
+            {
+              "artist": "ʕ•̫͡•ʔ얼음장미ʕ•̫͡•ʔ",
+              "plays": 1,
+              "minutes": 26,
+              "sharePct": 7,
+              "artwork": ""
+            },
+            {
+              "artist": "음악한줌",
+              "plays": 1,
+              "minutes": 5,
+              "sharePct": 7,
+              "artwork": ""
+            },
+            {
+              "artist": "김광석",
+              "plays": 1,
+              "minutes": 4,
+              "sharePct": 7,
+              "artwork": "https://coverartarchive.org/release/e6c127b7-c5ba-4951-a415-6d96d5c976d8/12347296830-250.jpg"
+            },
+            {
+              "artist": "두리",
+              "plays": 1,
+              "minutes": 4,
+              "sharePct": 7,
+              "artwork": ""
+            }
+          ],
+          "topGenres": [
+            {
+              "genre": "K-Pop",
+              "plays": 1,
+              "pct": 100
+            }
+          ],
+          "topArtistCalendar": {
+            "artist": "KBS 레전드 케이팝",
+            "artwork": "",
+            "totalDays": 1,
+            "months": {
+              "2026-12": [
+                10
+              ]
+            }
+          },
+          "personality": {
+            "row": 0,
+            "col": 2,
+            "yLabel": "탐색형",
+            "xLabel": "역동적",
+            "title": "역동적인 탐색형",
+            "desc": "에너지 넘치는 신곡을 누구보다 빠르게 찾아 듣는 트렌드세터",
+            "emoji": "🐉",
+            "diversityPct": 100
+          },
+          "prev": null
+        }
+      },
+      "monthly": {
+        "2026-12": {
+          "key": "2026-12",
+          "label": "2026년 12월",
+          "subLabel": "2026.12",
+          "totalMinutes": 77,
+          "totalPlays": 14,
+          "uniqueTracks": 14,
+          "uniqueArtists": 13,
+          "activeDays": 2,
+          "longestStreak": 2,
+          "topTracks": [
+            {
+              "track": "임희숙 노래모음",
+              "artist": "ʕ•̫͡•ʔ얼음장미ʕ•̫͡•ʔ",
+              "plays": 1,
+              "minutes": 26,
+              "artwork": ""
+            },
+            {
+              "track": "황가람(Hwang Ga Ram) - 사랑 그 쓸쓸함에 대하여 [불후의 명곡2 전설을 노래하다/Immortal Songs 2] | KBS 250118 방송",
+              "artist": "KBS 레전드 케이팝",
+              "plays": 1,
+              "minutes": 6,
+              "artwork": ""
+            },
+            {
+              "track": "김필 - 기댈 곳 (원곡 Psy 싸이)",
+              "artist": "음악한줌",
+              "plays": 1,
+              "minutes": 5,
+              "artwork": ""
+            },
+            {
+              "track": "어느 60대 노부부의 이야기",
+              "artist": "김광석",
+              "plays": 1,
+              "minutes": 4,
+              "artwork": "https://coverartarchive.org/release/e6c127b7-c5ba-4951-a415-6d96d5c976d8/12347296830-250.jpg"
+            },
+            {
+              "track": "[소극장라이브] 박선주 - '귀로' (소극장 라이브 커버 by 두리)",
+              "artist": "두리",
+              "plays": 1,
+              "minutes": 4,
+              "artwork": ""
+            }
+          ],
+          "topArtists": [
+            {
+              "artist": "KBS 레전드 케이팝",
+              "plays": 2,
+              "minutes": 10,
+              "sharePct": 14,
+              "artwork": ""
+            },
+            {
+              "artist": "ʕ•̫͡•ʔ얼음장미ʕ•̫͡•ʔ",
+              "plays": 1,
+              "minutes": 26,
+              "sharePct": 7,
+              "artwork": ""
+            },
+            {
+              "artist": "음악한줌",
+              "plays": 1,
+              "minutes": 5,
+              "sharePct": 7,
+              "artwork": ""
+            },
+            {
+              "artist": "김광석",
+              "plays": 1,
+              "minutes": 4,
+              "sharePct": 7,
+              "artwork": "https://coverartarchive.org/release/e6c127b7-c5ba-4951-a415-6d96d5c976d8/12347296830-250.jpg"
+            },
+            {
+              "artist": "두리",
+              "plays": 1,
+              "minutes": 4,
+              "sharePct": 7,
+              "artwork": ""
+            }
+          ],
+          "topGenres": [
+            {
+              "genre": "K-Pop",
+              "plays": 1,
+              "pct": 100
+            }
+          ],
+          "topArtistCalendar": {
+            "artist": "KBS 레전드 케이팝",
+            "artwork": "",
+            "totalDays": 1,
+            "months": {
+              "2026-12": [
+                10
+              ]
+            }
+          },
+          "personality": {
+            "row": 0,
+            "col": 2,
+            "yLabel": "탐색형",
+            "xLabel": "역동적",
+            "title": "역동적인 탐색형",
+            "desc": "에너지 넘치는 신곡을 누구보다 빠르게 찾아 듣는 트렌드세터",
+            "emoji": "🐉",
+            "diversityPct": 100
+          },
+          "prev": null
+        }
+      },
+      "weekly": {
+        "2026-W50": {
+          "key": "2026-W50",
+          "label": "2026년 50주차",
+          "subLabel": "12.07 ~ 12.13",
+          "totalMinutes": 77,
+          "totalPlays": 14,
+          "uniqueTracks": 14,
+          "uniqueArtists": 13,
+          "activeDays": 2,
+          "longestStreak": 2,
+          "topTracks": [
+            {
+              "track": "임희숙 노래모음",
+              "artist": "ʕ•̫͡•ʔ얼음장미ʕ•̫͡•ʔ",
+              "plays": 1,
+              "minutes": 26,
+              "artwork": ""
+            },
+            {
+              "track": "황가람(Hwang Ga Ram) - 사랑 그 쓸쓸함에 대하여 [불후의 명곡2 전설을 노래하다/Immortal Songs 2] | KBS 250118 방송",
+              "artist": "KBS 레전드 케이팝",
+              "plays": 1,
+              "minutes": 6,
+              "artwork": ""
+            },
+            {
+              "track": "김필 - 기댈 곳 (원곡 Psy 싸이)",
+              "artist": "음악한줌",
+              "plays": 1,
+              "minutes": 5,
+              "artwork": ""
+            },
+            {
+              "track": "어느 60대 노부부의 이야기",
+              "artist": "김광석",
+              "plays": 1,
+              "minutes": 4,
+              "artwork": "https://coverartarchive.org/release/e6c127b7-c5ba-4951-a415-6d96d5c976d8/12347296830-250.jpg"
+            },
+            {
+              "track": "[소극장라이브] 박선주 - '귀로' (소극장 라이브 커버 by 두리)",
+              "artist": "두리",
+              "plays": 1,
+              "minutes": 4,
+              "artwork": ""
+            }
+          ],
+          "topArtists": [
+            {
+              "artist": "KBS 레전드 케이팝",
+              "plays": 2,
+              "minutes": 10,
+              "sharePct": 14,
+              "artwork": ""
+            },
+            {
+              "artist": "ʕ•̫͡•ʔ얼음장미ʕ•̫͡•ʔ",
+              "plays": 1,
+              "minutes": 26,
+              "sharePct": 7,
+              "artwork": ""
+            },
+            {
+              "artist": "음악한줌",
+              "plays": 1,
+              "minutes": 5,
+              "sharePct": 7,
+              "artwork": ""
+            },
+            {
+              "artist": "김광석",
+              "plays": 1,
+              "minutes": 4,
+              "sharePct": 7,
+              "artwork": "https://coverartarchive.org/release/e6c127b7-c5ba-4951-a415-6d96d5c976d8/12347296830-250.jpg"
+            },
+            {
+              "artist": "두리",
+              "plays": 1,
+              "minutes": 4,
+              "sharePct": 7,
+              "artwork": ""
+            }
+          ],
+          "topGenres": [
+            {
+              "genre": "K-Pop",
+              "plays": 1,
+              "pct": 100
+            }
+          ],
+          "topArtistCalendar": {
+            "artist": "KBS 레전드 케이팝",
+            "artwork": "",
+            "totalDays": 1,
+            "months": {
+              "2026-12": [
+                10
+              ]
+            }
+          },
+          "personality": {
+            "row": 0,
+            "col": 2,
+            "yLabel": "탐색형",
+            "xLabel": "역동적",
+            "title": "역동적인 탐색형",
+            "desc": "에너지 넘치는 신곡을 누구보다 빠르게 찾아 듣는 트렌드세터",
+            "emoji": "🐉",
+            "diversityPct": 100
           },
           "prev": null
         }
