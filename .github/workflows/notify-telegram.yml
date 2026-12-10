@@ -1,0 +1,34 @@
+name: Telegram Music Notifications
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: '실행 모드 (auto: 매일 신곡+월요일 주간결산 / radar / weekly / all)'
+        required: false
+        default: 'auto'
+
+concurrency:
+  group: notify-telegram
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run Telegram Notifier
+        env:
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+        run: |
+          MODE="${{ github.event.inputs.mode }}"
+          [ -z "$MODE" ] && MODE="auto"
+          python -u notify_telegram.py --mode "$MODE"
