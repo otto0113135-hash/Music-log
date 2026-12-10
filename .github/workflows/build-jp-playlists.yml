@@ -1,4 +1,4 @@
-name: Build Japan Yearly Playlists (One-off)
+name: Build Japan Yearly Playlists (Auto Retry)
 
 on:
   workflow_dispatch:
@@ -15,6 +15,13 @@ on:
         description: '연도당 최대 곡 수 (기본 50)'
         required: false
         default: '50'
+  schedule:
+    # 미국 워크플로우와 겹치지 않게 2시간 엇갈려 4시간마다 자동 재시도 (UTC 02, 06, 10, 14, 18, 22시)
+    - cron: '0 2,6,10,14,18,22 * * *'
+
+concurrency:
+  group: build-jp-playlists
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -27,15 +34,41 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Check remaining years
+        id: check
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          START_YEAR: ${{ github.event.inputs.start_year || '1990' }}
+          END_YEAR: ${{ github.event.inputs.end_year || '2025' }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          SHOULD_RUN=$(python3 -c "
+          import json, os
+          s, e = int(os.environ['START_YEAR']), int(os.environ['END_YEAR'])
+          data = json.load(open('jp-playlists.json')) if os.path.exists('jp-playlists.json') else {}
+          missing = [y for y in range(s, e + 1) if str(y) not in data]
+          print('true' if missing else 'false')
+          ")
+          echo "should_run=${SHOULD_RUN}" >> "$GITHUB_OUTPUT"
+          if [ "$SHOULD_RUN" = "false" ]; then
+            echo "모든 연도(${START_YEAR}~${END_YEAR}) 플레이리스트 생성이 완료되어 이번 스케줄을 건너뜁니다."
+          fi
+
       - name: Set up Python
+        if: steps.check.outputs.should_run == 'true'
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
       - name: Install dependencies
+        if: steps.check.outputs.should_run == 'true'
         run: python -m pip install ytmusicapi requests beautifulsoup4
 
       - name: Build Japan yearly playlists
+        if: steps.check.outputs.should_run == 'true'
         env:
           YTM_AUTH: ${{ secrets.YTM_AUTH }}
           START_YEAR: ${{ github.event.inputs.start_year || '1990' }}
@@ -47,7 +80,7 @@ jobs:
           python -u build_jp_playlists.py
 
       - name: Commit and push progress
-        if: always()
+        if: always() && steps.check.outputs.should_run == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -61,7 +94,7 @@ jobs:
           fi
 
       - name: Notify Telegram
-        if: always()
+        if: always() && steps.check.outputs.should_run == 'true'
         env:
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
@@ -70,7 +103,5 @@ jobs:
           if [ -n "$TG_TOKEN" ] && [ -n "$TG_CHAT_ID" ]; then
             COUNT=$(python -c "import json, os; print(len(json.load(open('jp-playlists.json'))) if os.path.exists('jp-playlists.json') else 0)")
             MSG="🇯🇵 [Music-log] 일본 역대 플레이리스트 생성 완료 (${JOB_STATUS}) - 누적 ${COUNT}개 연도"
-            curl -s -X POST "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" \
-              -d chat_id="${TG_CHAT_ID}" \
-              --data-urlencode "text=${MSG}" > /dev/null
+            curl -s -X POST "https://api.telegram.org/bot${TG_TOKEN}/sendMessage"               -d chat_id="${TG_CHAT_ID}"               --data-urlencode "text=${MSG}" > /dev/null
           fi
