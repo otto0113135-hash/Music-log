@@ -646,11 +646,13 @@
                         <option value="daily">🔥 신규 진입 / 이탈 (+ / -)</option>
                         <option value="rolling">📊 최근 기간별</option>
                         <option value="tree">📅 연도·월별 트리</option>
+                        <option value="trends">🚀 동시 차트인 · 역주행</option>
                     </select>
                 </div>
 
-                <!-- 최근 기간별 4분할 바 (rolling 모드일 때 표시) -->
-                <div id="archive-rolling-bar" class="hidden grid grid-cols-4 gap-1.5 bg-lb-bg p-1 rounded-2xl border border-lb-border">
+                <!-- 최근 기간별 5분할 바 (rolling 모드일 때 표시) -->
+                <div id="archive-rolling-bar" class="hidden grid grid-cols-5 gap-1.5 bg-lb-bg p-1 rounded-2xl border border-lb-border">
+                    <button data-rp="1d" class="archive-rp-btn py-1.5 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition">1일</button>
                     <button data-rp="7d" class="archive-rp-btn py-1.5 rounded-xl text-xs font-bold bg-white text-lb-bg transition">7일</button>
                     <button data-rp="30d" class="archive-rp-btn py-1.5 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition">30일</button>
                     <button data-rp="90d" class="archive-rp-btn py-1.5 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition">90일</button>
@@ -660,17 +662,14 @@
                 <!-- 연도 → 월별 아코디언 트리 (tree 모드일 때 표시) -->
                 <div id="archive-tree-bar" class="hidden space-y-2"></div>
 
-                <!-- 🚀 한·미·일 차트 역주행 & 동시 차트인 (접이식 토글 바) -->
-                <div class="rounded-2xl bg-lb-bg/70 border border-lb-border overflow-hidden">
-                    <button type="button" id="btn-toggle-trends-box" aria-expanded="false"
-                        class="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-extrabold text-slate-200 hover:bg-white/[0.03] transition">
-                        <span class="flex items-center gap-2">
-                            <span>🚀 차트인 · 급상승 역주행</span>
-                            <span id="trends-summary-pill" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sp-green/15 text-sp-green">접힘</span>
-                        </span>
-                        <span id="trends-toggle-chevron" class="text-[10px] text-slate-400">▼ 열기</span>
+                <!-- 🚀 한·미·일 동시 차트인 · 급상승 역주행 (드롭다운 'trends' 모드일 때만 표시) -->
+                <div id="archive-trends-panel" class="hidden rounded-2xl bg-lb-bg/70 border border-lb-border overflow-hidden">
+                    <!-- 기존 스크립트 호환용 숨김 토글 버튼 -->
+                    <button type="button" id="btn-toggle-trends-box" aria-expanded="true" class="hidden">
+                        <span id="trends-summary-pill"></span>
+                        <span id="trends-toggle-chevron"></span>
                     </button>
-                    <div id="chart-trends-box" class="hidden px-3.5 pb-3.5 pt-2 border-t border-lb-border/70 space-y-3">
+                    <div id="chart-trends-box" class="p-3.5 space-y-3">
                         <div class="flex items-center justify-between gap-2 flex-wrap">
                             <div class="flex items-center gap-1.5">
                                 <button type="button" data-trend-tab="global" class="trend-tab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-sp-green text-sp-fg transition">🌍 한·미·일 동시 차트인</button>
