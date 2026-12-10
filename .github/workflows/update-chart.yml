@@ -7,6 +7,11 @@ on:
         description: '텔레그램 신곡/주간결산 모드 (auto / radar / weekly / all / none)'
         required: false
         default: 'auto'
+      notify_only:
+        description: '차트 갱신 건너뛰고 텔레그램 알림만 빠르게 테스트'
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: write
@@ -28,9 +33,11 @@ jobs:
           python-version: '3.11'
 
       - name: Install dependencies
+        if: ${{ inputs.notify_only != true }}
         run: python -m pip install ytmusicapi requests beautifulsoup4
 
       - name: Fetch Apple Music Korea TOP 100 (with Recovery)
+        if: ${{ inputs.notify_only != true }}
         run: |
           if curl -fsSL --retry 3 --retry-delay 5 --max-time 20 \
             "https://rss.applemarketingtools.com/api/v2/kr/music/most-played/100/songs.json" \
@@ -43,6 +50,7 @@ jobs:
           fi
 
       - name: Sync YouTube Music Playlists (with Retry)
+        if: ${{ inputs.notify_only != true }}
         env:
           YTM_AUTH: ${{ secrets.YTM_AUTH }}
           LB_USERNAME: SaveOurSoul
@@ -65,6 +73,7 @@ jobs:
           done
 
       - name: Build Recap Archive
+        if: ${{ inputs.notify_only != true }}
         continue-on-error: true
         env:
           LB_USERS: SaveOurSoul
@@ -76,6 +85,7 @@ jobs:
           fi
 
       - name: Build Music Insights
+        if: ${{ inputs.notify_only != true }}
         continue-on-error: true
         env:
           LB_USERS: SaveOurSoul
@@ -89,7 +99,7 @@ jobs:
           fi
 
       - name: Commit and push if updated
-        if: always()
+        if: ${{ always() && inputs.notify_only != true }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -109,14 +119,14 @@ jobs:
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
         run: |
-          MODE="${{ github.event.inputs.notify_mode }}"
+          MODE=$(echo "${{ github.event.inputs.notify_mode }}" | tr '[:upper:]' '[:lower:]')
           [ -z "$MODE" ] && MODE="auto"
           if [ "$MODE" != "none" ] && [ -f "notify_telegram.py" ]; then
             python -u notify_telegram.py --mode "$MODE"
           fi
 
       - name: Notify Telegram on Success
-        if: success()
+        if: ${{ success() && inputs.notify_only != true }}
         env:
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
@@ -139,7 +149,7 @@ jobs:
           fi
 
       - name: Notify Telegram on Failure
-        if: failure()
+        if: ${{ failure() && inputs.notify_only != true }}
         env:
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
