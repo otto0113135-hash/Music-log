@@ -878,7 +878,14 @@
                                     ${buildRankColumnHTML(it.rank, delta)}
                                     <div class="min-w-0">
                                         <p class="text-sm font-bold text-white truncate group-hover:text-lb-orange transition">${escapeHTML(it.track)}</p>
-                                        <p class="text-xs text-slate-400 truncate">${escapeHTML(it.artist)} · <span class="text-lb-lavender font-semibold">최고 #${it.peak}</span> · <span class="text-slate-500">${it.days}일 차트인 · ${it.score.toLocaleString()}점</span></p>
+                                        <p class="text-xs text-slate-400 truncate">${escapeHTML(it.artist)}</p>
+                                        <p class="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1 flex-wrap">
+                                            <span class="text-lb-lavender font-semibold">최고 #${it.peak}</span>
+                                            <span>·</span>
+                                            <span>${it.days}일 차트인</span>
+                                            <span>·</span>
+                                            <span class="text-slate-200 font-bold">${it.score.toLocaleString()}점</span>
+                                        </p>
                                     </div>
                                 </div>
                                 <div class="flex items-center gap-1.5 shrink-0">
