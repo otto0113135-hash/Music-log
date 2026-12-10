@@ -175,7 +175,7 @@ function switchTab(tabName) {
                     renderAll();
                     showToast(
                         settings.appMode === 'easy'
-                            ? '🌿 초보자(간편) 모드로 전환했습니다!'
+                            ? '🌿 간편 모드로 전환했습니다!'
                             : '⚡ 숙련자(전체) 모드로 전환했습니다!',
                         'success'
                     );
@@ -186,7 +186,7 @@ function switchTab(tabName) {
             if (copyEasyBtn) {
                 copyEasyBtn.addEventListener('click', () => {
                     const easyUrl = `${window.location.origin}${window.location.pathname}?mode=easy`;
-                    copyTextToClipboard(easyUrl, '🔗 초보자 링크를 복사했습니다!');
+                    copyTextToClipboard(easyUrl, '🔗 간편 링크를 복사했습니다!');
                 });
             }
 
