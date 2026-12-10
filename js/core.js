@@ -620,7 +620,7 @@
                     .then(r => (r.ok ? r.json() : null))
                     .then(d => { if (d) indexChartStatsVideoIds(d); })
                     .catch(() => {}),
-                fetch(`./track-cache.json?t=${ts}`)
+                fetch(`./ytm-cache.json?t=${ts}`)
                     .then(r => (r.ok ? r.json() : null))
                     .then(d => { if (d) indexTrackCacheData(d); })
                     .catch(() => {})
