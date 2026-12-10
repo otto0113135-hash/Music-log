@@ -451,6 +451,9 @@
         function renderAll() {
             const data = buildLiveAnalytics(state.period);
             state.computed = data;
+            if (typeof syncJukeboxAccountPrefs === 'function') {
+                syncJukeboxAccountPrefs();
+            }
 
             const sharedBanner = document.getElementById('shared-profile-banner');
             if (state.sharedUser) {
@@ -1179,7 +1182,17 @@
         }
 
 
-        const jukeboxState = { melonPlaylists: {}, usPlaylists: {}, jpPlaylists: {}, loaded: false };
+        const jukeboxState = { melonPlaylists: {}, usPlaylists: {}, jpPlaylists: {}, loaded: false, activeAccountKey: null };
+        function syncJukeboxAccountPrefs() {
+            const curKey = typeof getJukeboxAccountKey === 'function' ? getJukeboxAccountKey() : '__guest__';
+            if (jukeboxState.activeAccountKey === curKey) return;
+            if (typeof applyJukeboxPrefsForActiveAccount === 'function') {
+                applyJukeboxPrefsForActiveAccount();
+            }
+            jukeboxState.activeAccountKey = curKey;
+            populateJukeboxYearSelects();
+            updateJukeboxBadge();
+        }
         async function initJukeboxData() {
             const ts = Date.now();
             const fetchJsonSafe = async (path) => {
@@ -1201,6 +1214,9 @@
             jukeboxState.usPlaylists = usPl;
             jukeboxState.jpPlaylists = jpPl;
             jukeboxState.loaded = true;
+            if (typeof applyJukeboxPrefsForActiveAccount === 'function') {
+                jukeboxState.activeAccountKey = applyJukeboxPrefsForActiveAccount();
+            }
             populateJukeboxYearSelects();
             updateJukeboxBadge();
         }
@@ -1210,14 +1226,17 @@
             return opts.join('');
         }
         function persistJukeboxSettings() {
-            if (typeof saveSettings === 'function') {
-                saveSettings();
+            if (typeof saveJukeboxPrefsForActiveAccount === 'function') {
+                jukeboxState.activeAccountKey = saveJukeboxPrefsForActiveAccount();
             } else {
-                try { localStorage.setItem('musiclog_settings_v1', JSON.stringify(settings)); } catch {}
+                safeStorage.set('lbkr_settings_v2', settings);
             }
             updateJukeboxBadge();
         }
         function populateJukeboxYearSelects() {
+            if (typeof applyJukeboxPrefsForActiveAccount === 'function') {
+                jukeboxState.activeAccountKey = applyJukeboxPrefsForActiveAccount();
+            }
             const minEl = document.getElementById('jukebox-min-year');
             const maxEl = document.getElementById('jukebox-max-year');
             const usMinEl = document.getElementById('jukebox-us-min-year');
@@ -1258,6 +1277,10 @@
                 el.dataset.jbBound = '1';
                 el.addEventListener('change', handler);
             };
+            bindOnce(minEl, () => { settings.jukeboxMinYear = Number(minEl.value); persistJukeboxSettings(); });
+            bindOnce(maxEl, () => { settings.jukeboxMaxYear = Number(maxEl.value); persistJukeboxSettings(); });
+            bindOnce(incD, () => { settings.jukeboxIncDaily = incD.checked; persistJukeboxSettings(); });
+            bindOnce(incM, () => { settings.jukeboxIncMelon = incM.checked; persistJukeboxSettings(); });
             bindOnce(usMinEl, () => { settings.jukeboxUsMinYear = Number(usMinEl.value); persistJukeboxSettings(); });
             bindOnce(usMaxEl, () => { settings.jukeboxUsMaxYear = Number(usMaxEl.value); persistJukeboxSettings(); });
             bindOnce(jpMinEl, () => { settings.jukeboxJpMinYear = Number(jpMinEl.value); persistJukeboxSettings(); });

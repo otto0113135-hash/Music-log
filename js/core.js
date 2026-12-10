@@ -34,6 +34,18 @@
             quickPlaylists: true, jukebox: true, goalStreak: true, milestone: true,
             shelves: true, kpis: true, insights: true, heatmap: true, rhythm: true,
         };
+        const DEFAULT_JUKEBOX_PREFS = {
+            jukeboxMinYear: 2000,
+            jukeboxMaxYear: 2025,
+            jukeboxUsMinYear: 1990,
+            jukeboxUsMaxYear: 2025,
+            jukeboxJpMinYear: 1990,
+            jukeboxJpMaxYear: 2025,
+            jukeboxIncDaily: true,
+            jukeboxIncMelon: true,
+            jukeboxIncUs: true,
+            jukeboxIncJp: true,
+        };
         const DEFAULT_SETTINGS = {
             username: '',
             dailyGoal: 15,
@@ -44,10 +56,8 @@
             ghToken: '',
             themeMode: 'system',
             uiSkin: 'spotify',
-            jukeboxMinYear: 2000,
-            jukeboxMaxYear: 2025,
-            jukeboxIncDaily: true,
-            jukeboxIncMelon: true,
+            ...DEFAULT_JUKEBOX_PREFS,
+            jukeboxByAccount: {},
             homeWidgets: { ...DEFAULT_WIDGETS },
             recapBgIndex: 0,
             appMode: 'expert',
@@ -57,7 +67,8 @@
         };
         const _savedSettings = safeStorage.get('lbkr_settings_v2', {});
         const settings = Object.assign({}, DEFAULT_SETTINGS, _savedSettings, {
-            homeWidgets: Object.assign({}, DEFAULT_WIDGETS, _savedSettings.homeWidgets || {})
+            homeWidgets: Object.assign({}, DEFAULT_WIDGETS, _savedSettings.homeWidgets || {}),
+            jukeboxByAccount: Object.assign({}, _savedSettings.jukeboxByAccount || {})
         });
         let artworkCache = safeStorage.get('lbkr_art_cache_v1', {});
         let genreCache = safeStorage.get('lbkr_genre_cache_v1', {});
@@ -246,6 +257,46 @@
         function getActiveUsername() {
             return state.sharedUser || settings.username || '';
         }
+
+        function getJukeboxAccountKey() {
+            const u = (getActiveUsername() || '').trim().toLowerCase();
+            return u || '__guest__';
+        }
+
+        function applyJukeboxPrefsForActiveAccount() {
+            const key = getJukeboxAccountKey();
+            const map = (settings.jukeboxByAccount && typeof settings.jukeboxByAccount === 'object')
+                ? settings.jukeboxByAccount
+                : (settings.jukeboxByAccount = {});
+            const saved = map[key];
+            if (saved && typeof saved === 'object') {
+                Object.keys(DEFAULT_JUKEBOX_PREFS).forEach(k => {
+                    if (saved[k] !== undefined) settings[k] = saved[k];
+                    else settings[k] = DEFAULT_JUKEBOX_PREFS[k];
+                });
+            } else {
+                Object.keys(DEFAULT_JUKEBOX_PREFS).forEach(k => {
+                    if (settings[k] === undefined) settings[k] = DEFAULT_JUKEBOX_PREFS[k];
+                });
+            }
+            return key;
+        }
+
+        function saveJukeboxPrefsForActiveAccount() {
+            const key = getJukeboxAccountKey();
+            if (!settings.jukeboxByAccount || typeof settings.jukeboxByAccount !== 'object') {
+                settings.jukeboxByAccount = {};
+            }
+            const snapshot = {};
+            Object.keys(DEFAULT_JUKEBOX_PREFS).forEach(k => {
+                snapshot[k] = settings[k] !== undefined ? settings[k] : DEFAULT_JUKEBOX_PREFS[k];
+            });
+            settings.jukeboxByAccount[key] = snapshot;
+            safeStorage.set('lbkr_settings_v2', settings);
+            return key;
+        }
+
+        applyJukeboxPrefsForActiveAccount();
 
         const PERIOD_LABELS = {
             this_week: '이번 주',
