@@ -1272,31 +1272,12 @@
         </div>
     </div>
 
-    <script>
-        (async () => {
-            const v = Date.now();
-            const files = [
-                './js/core.js',
-                './js/discover.js',
-                './js/home.js',
-                './js/melon.js',
-                './js/recap.js',
-                './js/insights.js',
-                './js/main.js'
-            ];
-            for (const src of files) {
-                await new Promise((resolve, reject) => {
-                    const s = document.createElement('script');
-                    s.src = `${src}?v=${v}`;
-                    s.onload = resolve;
-                    s.onerror = reject;
-                    document.body.appendChild(s);
-                });
-            }
-            if (document.readyState !== 'loading') {
-                document.dispatchEvent(new Event('DOMContentLoaded'));
-            }
-        })();
-    </script>
+    <script src="./js/core.js?v=1.1" defer></script>
+    <script src="./js/discover.js?v=1.1" defer></script>
+    <script src="./js/home.js?v=1.1" defer></script>
+    <script src="./js/melon.js?v=1.1" defer></script>
+    <script src="./js/recap.js?v=1.0" defer></script>
+    <script src="./js/insights.js?v=1.1" defer></script>
+    <script src="./js/main.js?v=1.0" defer></script>
 </body>
 </html>
