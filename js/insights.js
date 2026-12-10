@@ -293,6 +293,32 @@
                         </div>
                     </div>
                 `;
+                const sqlA = u.sqlAnalytics || null;
+                if (sqlA && sqlA.melonPokedexTopYears && sqlA.melonPokedexTopYears.length) {
+                    const pSum = sqlA.melonPokedexSummary || { uniqueTracks: 0, collectedEntries: 0 };
+                    bodyEl.innerHTML += `
+                        <div class="mt-4 rounded-2xl bg-lb-bg/80 border border-lb-border p-4 space-y-3">
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                <p class="text-xs font-extrabold text-white">🍈 멜론 연간 차트 도감 달성률 <span class="text-[10px] font-bold text-sp-green ml-1">SQL</span></p>
+                                <span class="text-[11px] font-bold text-slate-400">누적 ${pSum.uniqueTracks || 0}곡 수집</span>
+                            </div>
+                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                                ${sqlA.melonPokedexTopYears.map(y => `
+                                    <div class="rounded-xl bg-lb-card border border-lb-border/80 p-2.5 space-y-1.5">
+                                        <div class="flex items-center justify-between text-xs">
+                                            <span class="font-black text-white">${y.year}년</span>
+                                            <span class="font-extrabold text-sp-green">${y.pct}%</span>
+                                        </div>
+                                        <div class="w-full h-1.5 bg-lb-bg rounded-full overflow-hidden">
+                                            <div class="h-full rounded-full bg-sp-green" style="width:${Math.max(5, Math.min(100, y.pct))}%"></div>
+                                        </div>
+                                        <p class="text-[10px] text-slate-400">${y.matched} / ${y.total}곡 달성</p>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
             } else if (tab === 'journeys') {
                 const list = u.artistJourneys || [];
                 if (!list.length) {
@@ -544,7 +570,59 @@
                     </div>
                     ${commuteSectionHTML}
                 `;
-                bodyEl.innerHTML = extraTop + bodyEl.innerHTML;
+                let sqlRoutineHTML = '';
+                const sqlR = u.sqlAnalytics || null;
+                if (sqlR) {
+                    const wdList = sqlR.weekdayPattern || [];
+                    const maxWd = Math.max(...wdList.map(x => Number(x.avgPlays) || 0), 1);
+                    const mDays = sqlR.topMarathonDays || [];
+
+                    const wdHTML = wdList.length ? `
+                        <div class="rounded-2xl bg-lb-bg/80 border border-lb-border p-3.5 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <p class="text-xs font-extrabold text-white">📅 요일별 일평균 청취량 <span class="text-[10px] font-bold text-sp-green ml-1">SQL</span></p>
+                                <span class="text-[10px] text-slate-400">누적 전체 기준</span>
+                            </div>
+                            <div class="grid grid-cols-7 gap-1.5 items-end h-20 pt-2">
+                                ${wdList.map(w => {
+                                    const hPct = Math.max(10, Math.round(((Number(w.avgPlays) || 0) / maxWd) * 100));
+                                    const isWknd = w.weekday >= 5;
+                                    return `
+                                        <div class="flex flex-col items-center gap-1 h-full justify-end">
+                                            <span class="text-[9px] font-bold text-slate-400">${w.avgPlays}</span>
+                                            <div class="w-full max-w-[26px] rounded-t-md ${isWknd ? 'bg-lb-orange' : 'bg-sp-green'}" style="height:${hPct}%"></div>
+                                            <span class="text-[10px] font-extrabold ${isWknd ? 'text-lb-orange' : 'text-slate-300'}">${escapeHTML(w.label)}</span>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+                    ` : '';
+
+                    const mDaysHTML = mDays.length ? `
+                        <div class="rounded-2xl bg-lb-bg/80 border border-lb-border p-3.5 space-y-2">
+                            <p class="text-xs font-extrabold text-white">🔥 역대 하루 최다 재생 TOP 5 <span class="text-[10px] font-bold text-sp-green ml-1">SQL</span></p>
+                            <div class="space-y-1.5">
+                                ${mDays.map((d, idx) => `
+                                    <div class="rounded-xl bg-lb-card/80 border border-lb-border/70 px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                                        <div class="min-w-0 flex items-center gap-2">
+                                            <span class="font-black text-lb-orange shrink-0">#${idx + 1}</span>
+                                            <span class="font-bold text-white shrink-0">${escapeHTML(d.date)}</span>
+                                            <span class="text-[11px] text-slate-400 truncate">최애: ${escapeHTML(d.topArtist || '-')}</span>
+                                        </div>
+                                        <span class="font-black text-sp-green shrink-0">${d.plays}곡</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    ` : '';
+
+                    if (wdHTML || mDaysHTML) {
+                        sqlRoutineHTML = `<div class="mt-4 space-y-3">${wdHTML}${mDaysHTML}</div>`;
+                    }
+                }
+
+                bodyEl.innerHTML = extraTop + bodyEl.innerHTML + sqlRoutineHTML;
                 bodyEl.querySelectorAll('.commute-view-btn').forEach(btn => {
                     btn.addEventListener('click', () => {
                         insightsState.commuteView = btn.dataset.cview;
