@@ -165,10 +165,11 @@ def send_weekly_recap():
         f"{p_line}\n\n"
         f"아래 버튼을 눌러 주간 리캡 스토리를 바로 확인해 보세요!"
     )
+    recap_url = f"{SITE_URL.rstrip('/')}/?tab=studio&recap=weekly&key={urllib.parse.quote(str(latest_key))}"
     send_telegram(
         msg,
-        button_text="🎬 스튜디오에서 리캡 스토리 보기",
-        button_url=f"{SITE_URL.rstrip('/')}/?tab=studio"
+        button_text="🎬 주간 리캡 스토리 바로 보기",
+        button_url=recap_url
     )
 
 
