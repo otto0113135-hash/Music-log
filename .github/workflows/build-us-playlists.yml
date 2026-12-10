@@ -1,4 +1,4 @@
-name: Build US Billboard Yearly Playlists (Auto Retry)
+name: Build US Billboard Yearly Playlists (External Cron)
 
 on:
   workflow_dispatch:
@@ -15,9 +15,11 @@ on:
         description: '연도당 최대 곡 수 (기본 50)'
         required: false
         default: '50'
-  schedule:
-    # 4시간마다 자동 재시도 (UTC 00, 04, 08, 12, 16, 20시 / KST 09, 13, 17, 21, 01, 05시)
-    - cron: '0 */4 * * *'
+      force:
+        description: '모든 연도가 완료되어도 강제 실행 (기본 false)'
+        required: false
+        type: boolean
+        default: false
 
 concurrency:
   group: build-us-playlists
@@ -37,11 +39,11 @@ jobs:
       - name: Check remaining years
         id: check
         env:
-          EVENT_NAME: ${{ github.event_name }}
+          FORCE_RUN: ${{ github.event.inputs.force || 'false' }}
           START_YEAR: ${{ github.event.inputs.start_year || '1959' }}
           END_YEAR: ${{ github.event.inputs.end_year || '2025' }}
         run: |
-          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+          if [ "$FORCE_RUN" = "true" ]; then
             echo "should_run=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -54,7 +56,7 @@ jobs:
           ")
           echo "should_run=${SHOULD_RUN}" >> "$GITHUB_OUTPUT"
           if [ "$SHOULD_RUN" = "false" ]; then
-            echo "모든 연도(${START_YEAR}~${END_YEAR}) 플레이리스트 생성이 완료되어 이번 스케줄을 건너뜁니다."
+            echo "모든 연도(${START_YEAR}~${END_YEAR}) 플레이리스트 생성이 완료되어 이번 실행을 건너뜁니다."
           fi
 
       - name: Set up Python
