@@ -32,6 +32,13 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Cache pip packages
+        if: ${{ inputs.notify_only != true }}
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-ytm-v1
+
       - name: Install dependencies
         if: ${{ inputs.notify_only != true }}
         run: python -m pip install ytmusicapi requests beautifulsoup4
