@@ -1,17 +1,17 @@
 {
-  "updatedAt": "2026-12-10 20:37 KST",
+  "updatedAt": "2026-12-11 00:52 KST",
   "users": {
     "SaveOurSoul": {
-      "totalListens": 231,
+      "totalListens": 232,
       "yearly": {
         "2026": {
           "key": "2026",
           "label": "2026년",
           "subLabel": "2026.01.01 ~ 2026.12.31",
-          "totalMinutes": 807,
-          "totalPlays": 231,
-          "uniqueTracks": 153,
-          "uniqueArtists": 115,
+          "totalMinutes": 810,
+          "totalPlays": 232,
+          "uniqueTracks": 154,
+          "uniqueArtists": 116,
           "activeDays": 6,
           "longestStreak": 6,
           "topTracks": [
@@ -146,10 +146,10 @@
           "key": "2026-12",
           "label": "2026년 12월",
           "subLabel": "2026.12",
-          "totalMinutes": 807,
-          "totalPlays": 231,
-          "uniqueTracks": 153,
-          "uniqueArtists": 115,
+          "totalMinutes": 810,
+          "totalPlays": 232,
+          "uniqueTracks": 154,
+          "uniqueArtists": 116,
           "activeDays": 6,
           "longestStreak": 6,
           "topTracks": [
@@ -284,10 +284,10 @@
           "key": "2026-W50",
           "label": "2026년 50주차",
           "subLabel": "12.07 ~ 12.13",
-          "totalMinutes": 628,
-          "totalPlays": 181,
-          "uniqueTracks": 137,
-          "uniqueArtists": 105,
+          "totalMinutes": 631,
+          "totalPlays": 182,
+          "uniqueTracks": 138,
+          "uniqueArtists": 106,
           "activeDays": 4,
           "longestStreak": 4,
           "topTracks": [
