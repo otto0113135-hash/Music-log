@@ -550,8 +550,8 @@
             data: null,
             loading: false,
             country: 'kr',
-            mode: 'today',       // 'today' | 'daily' | 'rolling' | 'tree'
-            rollingPeriod: '7d', // '7d' | '30d' | '90d' | '365d'
+            mode: 'today',       // 'today' | 'daily' | 'rolling' | 'tree' | 'trends'
+            rollingPeriod: '7d', // '1d' | '7d' | '30d' | '90d' | '365d'
             expandedYear: '',
             selectedYear: '',
             selectedMonth: 'ALL',
@@ -675,9 +675,24 @@
             const badgeEl = document.getElementById('archive-days-badge');
             const rollingBar = document.getElementById('archive-rolling-bar');
             const treeBar = document.getElementById('archive-tree-bar');
+            const trendsPanel = document.getElementById('archive-trends-panel');
+            const trendsBox = document.getElementById('chart-trends-box');
 
+            const isTrendsMode = archiveState.mode === 'trends';
             rollingBar.classList.toggle('hidden', archiveState.mode !== 'rolling');
             treeBar.classList.toggle('hidden', archiveState.mode !== 'tree');
+            if (trendsPanel) trendsPanel.classList.toggle('hidden', !isTrendsMode);
+            if (isTrendsMode && trendsBox) trendsBox.classList.remove('hidden');
+            contentEl.classList.toggle('hidden', isTrendsMode);
+
+            if (isTrendsMode) {
+                const data = archiveState.data;
+                if (data && data.countries) {
+                    badgeEl.textContent = `누적 ${data.totalDays}일 · ${data.date}`;
+                    descEl.textContent = `최근 갱신: ${data.updatedAt}${data.prevDate ? ` (비교 기준: ${data.prevDate})` : ''}`;
+                }
+                return;
+            }
 
             if (archiveState.loading) {
                 contentEl.innerHTML = buildSkeletonRows(6);
@@ -816,6 +831,28 @@
                     const mNum = parseInt(archiveState.selectedMonth.split('-')[1], 10);
                     pData = (cData.byMonth && cData.byMonth[archiveState.selectedMonth]) || { daysCount: 0, tracks: [] };
                     headerLabel = `<strong class="text-white">${archiveState.selectedYear}년 ${mNum}월</strong> (${pData.daysCount}일 누적) TOP ${pData.tracks.length}`;
+                }
+            } else if (archiveState.rollingPeriod === '1d') {
+                const p1d = cData.periods && cData.periods['1d'];
+                if (p1d && Array.isArray(p1d.tracks) && p1d.tracks.length > 0) {
+                    pData = p1d;
+                    headerLabel = `최근 <strong class="text-white">1일</strong> (${data.date}) TOP ${pData.tracks.length}`;
+                } else {
+                    const dailyRankings = (cData.daily && cData.daily.rankings) || [];
+                    pData = {
+                        daysCount: dailyRankings.length > 0 ? 1 : 0,
+                        tracks: dailyRankings.map(it => ({
+                            rank: it.rank,
+                            track: it.track,
+                            artist: it.artist,
+                            videoId: it.videoId,
+                            peak: it.rank,
+                            days: 1,
+                            score: Math.max(1, 101 - (it.rank || 100)),
+                            delta: it.delta,
+                        })),
+                    };
+                    headerLabel = `최근 <strong class="text-white">1일</strong> (${data.date}) TOP ${pData.tracks.length}`;
                 }
             } else {
                 pData = (cData.periods && cData.periods[archiveState.rollingPeriod]) || { daysCount: 0, tracks: [] };
