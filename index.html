@@ -727,19 +727,19 @@
                     <button type="button" data-ycountry="jp" class="yearly-country-btn py-2 px-3 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition">🇯🇵 일본 차트</button>
                 </div>
 
-                <!-- 연대 퀵 선택 바 -->
-                <div id="melon-decade-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+                <!-- 연대 퀵 선택 바 (자동 줄바꿈으로 PC/모바일 모두 한눈에 표시) -->
+                <div id="melon-decade-tabs" class="flex flex-wrap items-center gap-1.5 pb-0.5"></div>
 
-                <!-- 선택 연도의 연도 칩 + 검색/필터 -->
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-lb-bg/80 border border-lb-border rounded-2xl p-3">
-                    <div id="melon-year-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-1"></div>
-                    <div class="flex items-center gap-2 shrink-0">
-                        <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-lb-card border border-lb-border text-[11px] font-bold text-slate-300 cursor-pointer select-none">
+                <!-- 선택 연도의 연도 칩 + 검색/필터 (2단 분리 + 자동 줄바꿈) -->
+                <div class="flex flex-col gap-2.5 bg-lb-bg/80 border border-lb-border rounded-2xl p-3">
+                    <div id="melon-year-chips" class="flex flex-wrap items-center gap-1.5"></div>
+                    <div class="flex items-center justify-end gap-2 pt-2 border-t border-lb-border/60">
+                        <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-lb-card border border-lb-border text-[11px] font-bold text-slate-300 cursor-pointer select-none shrink-0">
                             <input id="melon-yearly-unheard" type="checkbox" class="w-3.5 h-3.5 accent-lb-purple rounded">
                             <span>안 들은 곡만</span>
                         </label>
                         <input id="melon-yearly-search" type="text" placeholder="전체 연도 곡/가수 검색..."
-                            class="w-36 sm:w-44 bg-lb-card border border-lb-border focus:border-lb-purple rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-500 outline-none">
+                            class="flex-1 sm:flex-none sm:w-56 bg-lb-card border border-lb-border focus:border-lb-purple rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-500 outline-none">
                     </div>
                 </div>
 
