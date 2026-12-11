@@ -121,10 +121,12 @@
             if (easy && (state.activeTab === 'timeline' || state.activeTab === 'studio')) {
                 switchTab('home');
             }
+            if (typeof applyUserAccessTier === 'function') applyUserAccessTier();
         }
 
         const state = {
             sharedUser: sharedUserParam,
+            userTier: 'guest',
             activeTab: 'home',
             discoverSub: 'recs',
             period: 'this_week',
@@ -258,6 +260,98 @@
             return state.sharedUser || settings.username || '';
         }
 
+        // ====================================================================
+        // 사용자 권한 등급 판별 (owner / registered / guest)
+        // - owner: 주인장 계정 (워크플로우 실행·재생목록 생성 포함 전체 기능)
+        // - registered: /add 등으로 등록된 지인 (워크플로우·플리 생성만 숨김, 인사이트·리캡 사용)
+        // - guest: 일반 공개용 (아이디만 입력, 실시간 통계·차트·결산카드·콜라주 등 사용)
+        // ====================================================================
+        const OWNER_USERNAMES = ['saveoursoul'];
+        let registeredUsersSet = new Set(OWNER_USERNAMES);
+        let registeredUsersLoaded = false;
+        let registeredUsersLoading = null;
+
+        function extractUsernamesFromPayload(data) {
+            const found = [];
+            if (!data) return found;
+            if (Array.isArray(data)) {
+                data.forEach(item => {
+                    if (typeof item === 'string' && item.trim()) found.push(item.trim());
+                    else if (item && typeof item === 'object') {
+                        const u = item.username || item.user || item.id || item.listenbrainz_user;
+                        if (typeof u === 'string' && u.trim()) found.push(u.trim());
+                    }
+                });
+            } else if (typeof data === 'object') {
+                if (typeof data.username === 'string' && data.username.trim()) found.push(data.username.trim());
+                if (typeof data.owner === 'string' && data.owner.trim()) found.push(data.owner.trim());
+                if (Array.isArray(data.users)) {
+                    found.push(...extractUsernamesFromPayload(data.users));
+                } else if (data.users && typeof data.users === 'object') {
+                    Object.keys(data.users).forEach(k => { if (k.trim()) found.push(k.trim()); });
+                }
+                if (Array.isArray(data.members)) {
+                    found.push(...extractUsernamesFromPayload(data.members));
+                }
+            }
+            return found;
+        }
+
+        async function loadRegisteredUsers(force = false) {
+            if (!force && registeredUsersLoaded) return registeredUsersSet;
+            if (registeredUsersLoading) return registeredUsersLoading;
+            const ts = Date.now();
+            const candidates = ['./users.json', './insights.json', './recap-archive.json'];
+            registeredUsersLoading = Promise.all(
+                candidates.map(path =>
+                    fetch(`${path}?t=${ts}`)
+                        .then(r => (r.ok ? r.json() : null))
+                        .then(d => extractUsernamesFromPayload(d))
+                        .catch(() => [])
+                )
+            ).then(results => {
+                const next = new Set(OWNER_USERNAMES);
+                results.flat().forEach(u => {
+                    const norm = String(u || '').trim().toLowerCase();
+                    if (norm) next.add(norm);
+                });
+                registeredUsersSet = next;
+                registeredUsersLoaded = true;
+                applyUserAccessTier();
+                return registeredUsersSet;
+            }).finally(() => {
+                registeredUsersLoading = null;
+            });
+            return registeredUsersLoading;
+        }
+
+        function getUserAccessTier(username = getActiveUsername()) {
+            const norm = String(username || '').trim().toLowerCase();
+            if (!norm) return 'guest';
+            if (OWNER_USERNAMES.includes(norm)) return 'owner';
+            if (registeredUsersSet.has(norm)) return 'registered';
+            return 'guest';
+        }
+
+        function isOwnerUser(username = getActiveUsername()) {
+            return getUserAccessTier(username) === 'owner';
+        }
+
+        function isRegisteredUser(username = getActiveUsername()) {
+            const tier = getUserAccessTier(username);
+            return tier === 'owner' || tier === 'registered';
+        }
+
+        function applyUserAccessTier() {
+            const tier = getUserAccessTier();
+            document.documentElement.dataset.userTier = tier;
+            state.userTier = tier;
+            return tier;
+        }
+
+        applyUserAccessTier();
+        loadRegisteredUsers();
+
         function getJukeboxAccountKey() {
             const u = (getActiveUsername() || '').trim().toLowerCase();
             return u || '__guest__';
@@ -308,6 +402,7 @@
         const MILESTONES = [50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000];
 
         function applyHomeWidgetVisibility() {
+            applyUserAccessTier();
             const w = settings.homeWidgets || DEFAULT_WIDGETS;
             document.querySelectorAll('[data-widget]').forEach(el => {
                 el.classList.toggle('hidden', w[el.dataset.widget] === false);
@@ -945,6 +1040,7 @@
 
         async function syncLiveListenBrainz({ silent = false, loadMore = false } = {}) {
             const user = getActiveUsername();
+            applyUserAccessTier();
             if (!user) {
                 renderAll();
                 return;
