@@ -876,9 +876,19 @@
                         <p id="recap-archive-meta" class="text-xs text-slate-400 mt-0.5">주차별 · 월별 · 연도별 리캡 스토리를 언제든 다시 꺼내봅니다</p>
                     </div>
                     <div class="flex items-center gap-1.5 self-start sm:self-auto flex-wrap">
+                        <select id="recap-wf-select" title="실행할 GitHub Actions 작업 선택"
+                            class="bg-lb-bg border border-lb-border focus:border-lb-purple rounded-xl px-2.5 py-1.5 text-xs font-bold text-white outline-none max-w-[190px]">
+                            <option value="full">전체 갱신 (차트+플리+최근100곡)</option>
+                            <option value="recent_only">🎵 최근 100곡 videoId만</option>
+                            <option value="us_vid">🇺🇸 미국 빌보드 videoId만</option>
+                            <option value="jp_vid">🇯🇵 일본 차트 videoId만</option>
+                            <option value="us_pl">🇺🇸 미국 빌보드 플리 생성</option>
+                            <option value="jp_pl">🇯🇵 일본 차트 플리 생성</option>
+                            <option value="notify_only">🔔 텔레그램 알림 테스트</option>
+                        </select>
                         <button id="btn-trigger-recap-wf" type="button"
                             class="px-3 py-1.5 rounded-xl bg-sp-green hover:bg-sp-greenBright text-sp-fg text-xs font-extrabold shadow transition active:scale-95">
-                            🚀 지금 갱신
+                            🚀 실행
                         </button>
                         <button id="btn-refresh-recap-archive" type="button"
                             class="px-3 py-1.5 rounded-xl bg-lb-elevated hover:bg-lb-border border border-lb-border text-xs font-bold text-slate-200 transition active:scale-95">
