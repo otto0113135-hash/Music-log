@@ -11,7 +11,7 @@ from ytmusicapi import YTMusic
 
 LB_USER = os.environ.get("LB_USERNAME", "SaveOurSoul")
 CACHE_RECENT_LISTENS = os.environ.get("CACHE_RECENT_LISTENS", "true").lower() == "true"
-RECENT_LISTENS_LIMIT = int(os.environ.get("RECENT_LISTENS_LIMIT", "100"))
+RECENT_LISTENS_LIMIT = int(os.environ.get("RECENT_LISTENS_LIMIT", "500"))
 RECENT_ONLY = os.environ.get("RECENT_ONLY", "false").lower() == "true"
 
 CACHE_FILE = "ytm-cache.json"
