@@ -227,6 +227,12 @@ def fetch_all_chart_sources():
 # ---------------------------------------------------------
 # 2. videoId 검색 & 국가별 가중치 합산 & 한·미·일 인기순 믹스
 # ---------------------------------------------------------
+def _raw_alnum(text):
+    if not text:
+        return ""
+    return re.sub(r"[^a-z0-9가-힣ぁ-んァ-ヶ一-龥]", "", text.lower())
+
+
 def _result_matches_artist(result, norm_artist):
     """검색 결과의 아티스트명·채널명·제목에 요청한 가수명이 포함되는지 확인합니다."""
     if not norm_artist:
@@ -235,11 +241,42 @@ def _result_matches_artist(result, norm_artist):
         (a.get("name") or "") for a in (result.get("artists") or []) if isinstance(a, dict)
     )
     norm_r_artists = normalize_text(r_artists)
-    norm_r_title = normalize_text(result.get("title") or "")
-    if norm_r_artists and (norm_artist in norm_r_artists or norm_r_artists in norm_artist):
+    norm_r_title = _raw_alnum(result.get("title") or "")
+    if norm_r_artists:
+        if norm_artist == norm_r_artists:
+            return True
+        if len(norm_artist) >= 2 and norm_artist in norm_r_artists:
+            return True
+        if len(norm_r_artists) >= 2 and norm_r_artists in norm_artist:
+            return True
+    if norm_r_title and len(norm_artist) >= 2 and norm_artist in norm_r_title:
         return True
-    if norm_r_title and norm_artist in norm_r_title:
-        return True
+    return False
+
+
+def _result_matches_title(result, track):
+    """검색 결과 제목에 요청한 곡 제목의 핵심 키워드가 포함되는지 확인합니다."""
+    r_title_raw = _raw_alnum(result.get("title") or "")
+    r_title_norm = normalize_text(result.get("title") or "")
+    if not r_title_raw:
+        return False
+
+    track_keys = extract_title_keys(track)
+    # 괄호 안 원제(예: 출항 [抜錨(발묘)])도 비교 후보에 포함
+    for chunk in re.split(r"[\s\[\]\(\)（）【】/\-|~·:]+", track or ""):
+        c_norm = _raw_alnum(chunk)
+        if len(c_norm) >= 2:
+            track_keys.add(c_norm)
+
+    for tk in track_keys:
+        if not tk:
+            continue
+        if len(tk) == 1:
+            if tk == r_title_norm or tk == r_title_raw:
+                return True
+        else:
+            if tk in r_title_raw or (r_title_norm and len(r_title_norm) >= 2 and r_title_norm in tk):
+                return True
     return False
 
 
@@ -256,20 +293,28 @@ def search_video_id(yt, artist, track, cache):
 
     try:
         songs_results = yt.search(query, filter="songs", limit=5) or []
+        # 1순위: 공식 음원(songs) 중 가수명 + 곡 제목 모두 일치
         for r in songs_results:
-            if r.get("videoId") and _result_matches_artist(r, norm_artist):
+            if r.get("videoId") and _result_matches_artist(r, norm_artist) and _result_matches_title(r, track):
                 video_id = r["videoId"]
                 break
 
-        # 공식 음원(songs)에 요청한 가수가 없으면(커버곡 등) videos에서 가수명/채널명/제목 일치 영상 탐색
+        # 2순위: 영상(videos) 중 가수명 + 곡 제목 모두 일치 (커버곡 등)
         if not video_id:
             videos_results = yt.search(query, filter="videos", limit=5) or []
             for r in videos_results:
-                if r.get("videoId") and _result_matches_artist(r, norm_artist):
+                if r.get("videoId") and _result_matches_artist(r, norm_artist) and _result_matches_title(r, track):
                     video_id = r["videoId"]
                     break
 
-        # 그래도 일치하는 결과가 없으면 기존처럼 첫 번째 유효 결과로 폴백
+        # 3순위: 가수명이 다르더라도 곡 제목이 일치하는 결과 (영문/한글 가수명 표기 차이 대응)
+        if not video_id:
+            for r in (songs_results + videos_results):
+                if r.get("videoId") and _result_matches_title(r, track):
+                    video_id = r["videoId"]
+                    break
+
+        # 4순위: 그래도 없으면 첫 번째 유효 결과로 폴백
         if not video_id:
             for r in (songs_results + videos_results):
                 if r.get("videoId"):
