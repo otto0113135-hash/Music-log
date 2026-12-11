@@ -66,6 +66,16 @@
     </script>
 
     <link rel="stylesheet" href="./style.css">
+    <style>
+        /* 권한 등급별 UI 자동 분기 (owner / registered / guest) */
+        html[data-user-tier="registered"] .owner-only-el,
+        html[data-user-tier="guest"] .owner-only-el {
+            display: none !important;
+        }
+        html[data-user-tier="guest"] .registered-only-el {
+            display: none !important;
+        }
+    </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-lb-purple/40 selection:text-white overflow-x-hidden">
 
@@ -480,7 +490,7 @@
             </div>
 
             <!-- 1-4.5. 🧠 파이썬 심층 인사이트 (능력치 레이더 · 음악 나이 · 아티스트 연애사 · 오프닝/콤보) -->
-            <div data-widget="insights" class="bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
+            <div data-widget="insights" class="registered-only-el bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
                         <h3 class="text-base font-extrabold text-white flex items-center gap-2">🧠 파이썬 심층 인사이트</h3>
@@ -869,7 +879,7 @@
              ===================================================== -->
         <section id="tab-studio" class="tab-panel hidden space-y-5">
             <!-- 5-0. 주간·월간·연간 영구 리캡 아카이브 -->
-            <div class="bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
+            <div id="recap-archive-card" class="registered-only-el bg-lb-card border border-lb-border rounded-3xl p-5 sm:p-6 space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                     <div>
                         <h3 class="text-base sm:text-lg font-extrabold text-white">🎬 나의 리캡 아카이브</h3>
@@ -877,7 +887,7 @@
                     </div>
                     <div class="flex items-center gap-1.5 self-start sm:self-auto flex-wrap">
                         <select id="recap-wf-select" title="실행할 GitHub Actions 작업 선택"
-                            class="bg-lb-bg border border-lb-border focus:border-lb-purple rounded-xl px-2.5 py-1.5 text-xs font-bold text-white outline-none max-w-[190px]">
+                            class="owner-only-el bg-lb-bg border border-lb-border focus:border-lb-purple rounded-xl px-2.5 py-1.5 text-xs font-bold text-white outline-none max-w-[190px]">
                             <option value="full">전체 갱신 (차트+플리+최근100곡)</option>
                             <option value="recent_only">🎵 최근 100곡 videoId만</option>
                             <option value="us_vid">🇺🇸 미국 빌보드 videoId만</option>
@@ -887,7 +897,7 @@
                             <option value="notify_only">🔔 텔레그램 알림 테스트</option>
                         </select>
                         <button id="btn-trigger-recap-wf" type="button"
-                            class="px-3 py-1.5 rounded-xl bg-sp-green hover:bg-sp-greenBright text-sp-fg text-xs font-extrabold shadow transition active:scale-95">
+                            class="owner-only-el px-3 py-1.5 rounded-xl bg-sp-green hover:bg-sp-greenBright text-sp-fg text-xs font-extrabold shadow transition active:scale-95">
                             🚀 실행
                         </button>
                         <button id="btn-refresh-recap-archive" type="button"
@@ -1142,12 +1152,12 @@
                         <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" data-wkey="kpis" class="widget-toggle-chk w-4 h-4 accent-lb-purple rounded"> 요약 KPI 4종</label>
                         <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" data-wkey="heatmap" class="widget-toggle-chk w-4 h-4 accent-lb-purple rounded"> 28일 잔디</label>
                         <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" data-wkey="rhythm" class="widget-toggle-chk w-4 h-4 accent-lb-purple rounded"> 시간·요일 리듬</label>
-                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" data-wkey="insights" class="widget-toggle-chk w-4 h-4 accent-lb-purple rounded"> 파이썬 인사이트</label>
+                        <label class="registered-only-el flex items-center gap-2 cursor-pointer"><input type="checkbox" data-wkey="insights" class="widget-toggle-chk w-4 h-4 accent-lb-purple rounded"> 파이썬 인사이트</label>
                     </div>
                 </div>
 
                 <!-- GitHub Actions 원격 실행 설정 (선택) -->
-                <div class="space-y-2 p-3.5 rounded-2xl bg-lb-bg border border-lb-border expert-only-setting">
+                <div class="owner-only-el space-y-2 p-3.5 rounded-2xl bg-lb-bg border border-lb-border expert-only-setting">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-extrabold text-white">🚀 앱에서 워크플로우 바로 실행 (선택)</span>
                         <span class="text-[10px] font-bold text-sp-green">이 기기만 저장</span>
