@@ -227,21 +227,54 @@ def fetch_all_chart_sources():
 # ---------------------------------------------------------
 # 2. videoId 검색 & 국가별 가중치 합산 & 한·미·일 인기순 믹스
 # ---------------------------------------------------------
+def _result_matches_artist(result, norm_artist):
+    """검색 결과의 아티스트명·채널명·제목에 요청한 가수명이 포함되는지 확인합니다."""
+    if not norm_artist:
+        return True
+    r_artists = " ".join(
+        (a.get("name") or "") for a in (result.get("artists") or []) if isinstance(a, dict)
+    )
+    norm_r_artists = normalize_text(r_artists)
+    norm_r_title = normalize_text(result.get("title") or "")
+    if norm_r_artists and (norm_artist in norm_r_artists or norm_r_artists in norm_artist):
+        return True
+    if norm_r_title and norm_artist in norm_r_title:
+        return True
+    return False
+
+
 def search_video_id(yt, artist, track, cache):
     key = f"{artist.strip().lower()}|||{track.strip().lower()}"
     if key in cache:
         return cache[key]
 
     query = f"{artist} {track}".strip()
+    norm_artist = normalize_text(artist)
     video_id = None
+    songs_results = []
+    videos_results = []
+
     try:
-        results = yt.search(query, filter="songs", limit=3)
-        if not results:
-            results = yt.search(query, filter="videos", limit=2)
-        for r in results:
-            if r.get("videoId"):
+        songs_results = yt.search(query, filter="songs", limit=5) or []
+        for r in songs_results:
+            if r.get("videoId") and _result_matches_artist(r, norm_artist):
                 video_id = r["videoId"]
                 break
+
+        # 공식 음원(songs)에 요청한 가수가 없으면(커버곡 등) videos에서 가수명/채널명/제목 일치 영상 탐색
+        if not video_id:
+            videos_results = yt.search(query, filter="videos", limit=5) or []
+            for r in videos_results:
+                if r.get("videoId") and _result_matches_artist(r, norm_artist):
+                    video_id = r["videoId"]
+                    break
+
+        # 그래도 일치하는 결과가 없으면 기존처럼 첫 번째 유효 결과로 폴백
+        if not video_id:
+            for r in (songs_results + videos_results):
+                if r.get("videoId"):
+                    video_id = r["videoId"]
+                    break
     except Exception as e:
         print(f"검색 실패 ({query}): {e}")
 
