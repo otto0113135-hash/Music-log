@@ -10,6 +10,10 @@ from bs4 import BeautifulSoup
 from ytmusicapi import YTMusic
 
 LB_USER = os.environ.get("LB_USERNAME", "SaveOurSoul")
+CACHE_RECENT_LISTENS = os.environ.get("CACHE_RECENT_LISTENS", "true").lower() == "true"
+RECENT_LISTENS_LIMIT = int(os.environ.get("RECENT_LISTENS_LIMIT", "100"))
+RECENT_ONLY = os.environ.get("RECENT_ONLY", "false").lower() == "true"
+
 CACHE_FILE = "ytm-cache.json"
 ARTIST_CACHE_FILE = "artist-cache.json"
 ARTIST_CACHE_TTL_SECONDS = 7 * 86400
@@ -244,6 +248,44 @@ def search_video_id(yt, artist, track, cache):
     cache[key] = video_id
     time.sleep(0.6)
     return video_id
+
+
+def cache_recent_listens_video_ids(yt, username, cache, limit=100):
+    """ListenBrainz 최근 재생곡(기본 100곡) 중 ytm-cache.json에 없는 곡의 videoId를 수집합니다."""
+    try:
+        res = requests.get(
+            f"https://api.listenbrainz.org/1/user/{username}/listens",
+            params={"count": limit},
+            timeout=20,
+        )
+        if not res.ok:
+            print(f"  - [{username}] 최근 재생곡 조회 실패 (HTTP {res.status_code})")
+            return 0
+        listens = (res.json().get("payload") or {}).get("listens") or []
+    except Exception as e:
+        print(f"  - [{username}] 최근 재생곡 조회 오류: {e}")
+        return 0
+
+    seen_keys = set()
+    added = 0
+    for item in listens:
+        meta = item.get("track_metadata") or {}
+        artist = (meta.get("artist_name") or "").strip()
+        track = (meta.get("track_name") or "").strip()
+        if not artist or not track:
+            continue
+        key = f"{artist.lower()}|||{track.lower()}"
+        if key in seen_keys:
+            continue
+        seen_keys.add(key)
+
+        if key not in cache:
+            vid = search_video_id(yt, artist, track, cache)
+            if vid:
+                added += 1
+
+    print(f"  - [{username}] 최근 {len(listens)}곡 확인 (고유 {len(seen_keys)}곡) → 신규 videoId {added}곡 캐싱")
+    return added
 
 
 def build_combined_video_ids(yt, sources, cache, track_meta, limit=100):
@@ -899,10 +941,40 @@ def sync_telegram_user_commands(users):
     return users, changes
 
 
+def load_lb_users():
+    loaded_users = load_json(USERS_FILE, None)
+    if isinstance(loaded_users, list) and loaded_users:
+        lb_users = [str(u).strip() for u in loaded_users if str(u).strip()]
+    else:
+        raw_users = os.environ.get("LB_USERS") or os.environ.get("LB_USERNAME") or LB_USER
+        lb_users = []
+        for u in raw_users.split(","):
+            u_clean = u.strip()
+            if u_clean and u_clean not in lb_users:
+                lb_users.append(u_clean)
+    return lb_users or [LB_USER]
+
+
 def main():
     # 한국어 설정으로 초기화해 ListenBrainz 한글 제목과 정확히 대조
     yt = YTMusic("browser.json", language="ko")
     cache = load_json(CACHE_FILE, {})
+
+    # 빠른 모드: 차트/재생목록 건너뛰고 최근 들은 노래 videoId만 캐싱
+    if RECENT_ONLY:
+        lb_users = load_lb_users()
+        print(f"\n>>> [최근 재생곡 videoId 전용 모드] 대상 멤버 ({len(lb_users)}명): {', '.join(lb_users)}")
+        total_added = 0
+        for target_user in lb_users:
+            total_added += cache_recent_listens_video_ids(
+                yt, target_user, cache, limit=RECENT_LISTENS_LIMIT
+            )
+            save_json(CACHE_FILE, cache)
+        with open(TG_SUMMARY_FILE, "w", encoding="utf-8") as f:
+            f.write(f"🎵 최근 들은 노래 {RECENT_LISTENS_LIMIT}곡 videoId 캐싱 완료 (+{total_added}곡 신규 추가)")
+        print(f"\n완료! 총 {total_added}곡 신규 캐싱됨")
+        return
+
     artist_tracks_cache = load_json(ARTIST_CACHE_FILE, {})
     if not isinstance(artist_tracks_cache, dict):
         artist_tracks_cache = {}
@@ -965,19 +1037,8 @@ def main():
 
     update_chart_archive(country_ids_map, track_meta)
 
-    # users.json 로드 (없으면 환경변수 기반으로 초기화)
-    loaded_users = load_json(USERS_FILE, None)
-    if isinstance(loaded_users, list) and loaded_users:
-        lb_users = [str(u).strip() for u in loaded_users if str(u).strip()]
-    else:
-        raw_users = os.environ.get("LB_USERS") or os.environ.get("LB_USERNAME") or LB_USER
-        lb_users = []
-        for u in raw_users.split(","):
-            u_clean = u.strip()
-            if u_clean and u_clean not in lb_users:
-                lb_users.append(u_clean)
-
-    # 텔레그램 /add, /del 명령어 반영
+    # users.json 로드 + 텔레그램 /add, /del 명령어 반영
+    lb_users = load_lb_users()
     lb_users, user_changes = sync_telegram_user_commands(lb_users)
     if not lb_users:
         lb_users = [LB_USER]
@@ -999,8 +1060,15 @@ def main():
         )
         playlist_urls[mix_title] = url
 
-    # 사용자별 최근 1달(30일) 기준 맞춤 재생목록 2종 생성 (설명에 아이디/닉네임 명시)
+    # 사용자별 최근 1달(30일) 기준 맞춤 재생목록 2종 생성 + 최근 재생곡 100곡 videoId 캐싱
+    recent_added_total = 0
     for target_user in lb_users:
+        if CACHE_RECENT_LISTENS:
+            recent_added_total += cache_recent_listens_video_ids(
+                yt, target_user, cache, limit=RECENT_LISTENS_LIMIT
+            )
+            save_json(CACHE_FILE, cache)
+
         ranked_artists, played_by_artist, played_global = fetch_listenbrainz_profile(
             target_user, days=30, max_listens=1000
         )
@@ -1044,6 +1112,8 @@ def main():
     # 텔레그램 요약 파일에 멤버 현황 및 변경 내역 추가
     try:
         extra_lines = [f"👥 멤버({len(lb_users)}명): {', '.join(lb_users)}"]
+        if CACHE_RECENT_LISTENS:
+            extra_lines.append(f"🎵 최근 재생곡 캐싱: +{recent_added_total}곡")
         if user_changes:
             extra_lines.append(f"🔄 멤버 변경: {', '.join(user_changes)}")
         with open(TG_SUMMARY_FILE, "a", encoding="utf-8") as f:
