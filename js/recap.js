@@ -1848,22 +1848,64 @@
                 openSettingsModal();
                 return;
             }
+
+            const selEl = document.getElementById('recap-wf-select');
+            const mode = selEl ? selEl.value : 'full';
+            const presets = {
+                full: {
+                    file: 'update-chart.yml',
+                    label: '전체 갱신 (차트+플리+최근100곡)',
+                    inputs: { notify_mode: 'auto', notify_only: false, cache_recent_listens: true, recent_only: false },
+                },
+                recent_only: {
+                    file: 'update-chart.yml',
+                    label: '최근 100곡 videoId 수집',
+                    inputs: { notify_mode: 'none', notify_only: false, cache_recent_listens: true, recent_only: true },
+                },
+                us_vid: {
+                    file: 'build-us-playlists.yml',
+                    label: '미국 빌보드 videoId 수집',
+                    inputs: { skip_playlists: true },
+                },
+                jp_vid: {
+                    file: 'build-jp-playlists.yml',
+                    label: '일본 차트 videoId 수집',
+                    inputs: { skip_playlists: true },
+                },
+                us_pl: {
+                    file: 'build-us-playlists.yml',
+                    label: '미국 빌보드 플리 생성',
+                    inputs: { skip_playlists: false },
+                },
+                jp_pl: {
+                    file: 'build-jp-playlists.yml',
+                    label: '일본 차트 플리 생성',
+                    inputs: { skip_playlists: false },
+                },
+                notify_only: {
+                    file: 'update-chart.yml',
+                    label: '텔레그램 알림 테스트',
+                    inputs: { notify_mode: 'auto', notify_only: true },
+                },
+            };
+            const job = presets[mode] || presets.full;
+
             const btn = document.getElementById('btn-trigger-recap-wf');
             const origText = btn.textContent;
             btn.disabled = true;
             btn.textContent = '⏳ 요청 중...';
             try {
-                const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/update-chart.yml/dispatches`, {
+                const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${job.file}/dispatches`, {
                     method: 'POST',
                     headers: {
                         'Accept': 'application/vnd.github+json',
                         'Authorization': `Bearer ${token}`,
                         'Content-Type': 'application/json',
                     },
-                    body: JSON.stringify({ ref: 'main' }),
+                    body: JSON.stringify({ ref: 'main', inputs: job.inputs }),
                 });
                 if (res.status === 204) {
-                    showToast('🚀 GitHub Actions 리캡 갱신을 시작했습니다! 약 1분 뒤 새로고침하세요.', 'success');
+                    showToast(`🚀 [${job.label}] 실행을 시작했습니다! 완료 후 새로고침하세요.`, 'success');
                 } else {
                     const errTxt = await res.text();
                     throw new Error(`실행 실패 (${res.status}): 토큰 권한(Actions: Read & write)을 확인해 주세요.`);
