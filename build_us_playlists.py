@@ -18,6 +18,7 @@ OUT_FILE = "us-playlists.json"
 START_YEAR = int(os.environ.get("START_YEAR", "1959"))   # ◀ 시작 연도 (빌보드 연말 Hot 100은 1959년부터)
 END_YEAR   = int(os.environ.get("END_YEAR",   "2025"))   # ◀ 끝 연도
 MAX_TRACKS = int(os.environ.get("MAX_TRACKS", "50"))     # ◀ 연도당 최대 곡 수 (기본 50)
+SKIP_PLAYLISTS = os.environ.get("SKIP_PLAYLISTS", "false").lower() == "true"  # ◀ true면 차트+videoId만 수집
 # ==============================================================================
 # ▲▲▲ [연도 & 곡 수 설정 끝] ▲▲▲
 # ==============================================================================
@@ -218,6 +219,24 @@ def search_video_id(ytm, cache, artist, track):
     return vid
 
 
+def resolve_track_video_ids(ytm, cache, tracks):
+    """각 트랙의 videoId를 채워 넣고(yearly json 반영), 중복 제거된 video_ids 리스트 반환"""
+    video_ids = []
+    seen = set()
+    updated = False
+    for t in tracks:
+        vid = t.get("videoId")
+        if not vid:
+            vid = search_video_id(ytm, cache, t.get("artist", ""), t.get("track", ""))
+            if vid:
+                t["videoId"] = vid
+                updated = True
+        if vid and vid not in seen:
+            seen.add(vid)
+            video_ids.append(vid)
+    return video_ids, updated
+
+
 def upgrade_existing_playlist(ytm, pid, title, desc, video_ids, year):
     """기존 재생목록에 부족한 곡을 추가하고 제목/설명을 최신 TOP N으로 갱신"""
     existing_vids = set()
@@ -260,18 +279,20 @@ def main():
 
     existing_by_title = {}
     existing_by_id = {}
-    try:
-        for pl in ytm.get_library_playlists(limit=400):
-            title = pl.get("title")
-            pid = pl.get("playlistId")
-            if title and pid:
-                existing_by_title[title] = pid
-                existing_by_id[pid] = title
-    except Exception as e:
-        print(f"[경고] 기존 재생목록 조회 실패: {e}")
+    if not SKIP_PLAYLISTS:
+        try:
+            for pl in ytm.get_library_playlists(limit=400):
+                title = pl.get("title")
+                pid = pl.get("playlistId")
+                if title and pid:
+                    existing_by_title[title] = pid
+                    existing_by_id[pid] = title
+        except Exception as e:
+            print(f"[경고] 기존 재생목록 조회 실패: {e}")
 
     target_years = [str(y) for y in range(END_YEAR, START_YEAR - 1, -1)]
-    print(f"=== 미국 빌보드 연간 플레이리스트 생성 시작 ({START_YEAR}~{END_YEAR}, TOP {MAX_TRACKS}, 총 {len(target_years)}개 연도) ===")
+    mode_label = "차트 + videoId 수집 전용 (재생목록 건너뜀)" if SKIP_PLAYLISTS else "차트 + videoId + 플레이리스트 생성"
+    print(f"=== 미국 빌보드 연간 작업 시작 [{mode_label}] ({START_YEAR}~{END_YEAR}, TOP {MAX_TRACKS}, 총 {len(target_years)}개 연도) ===")
 
     for idx, year in enumerate(target_years, start=1):
         y_int = int(year)
@@ -302,6 +323,15 @@ def main():
             print(f"[{idx}/{len(target_years)}] {year}년 차트 데이터 없음 -> 건너뜀")
             continue
 
+        # 1단계 모드: 재생목록은 만들지 않고 videoId만 수집해서 us-yearly.json & ytm-cache.json에 저장
+        if SKIP_PLAYLISTS:
+            video_ids, vid_updated = resolve_track_video_ids(ytm, cache, tracks)
+            if vid_updated or tracks_upgraded:
+                save_json(YEARLY_FILE, yearly_data)
+                save_json(CACHE_FILE, cache)
+            print(f"[{idx}/{len(target_years)}] {year}년 videoId 수집 완료 ({len(video_ids)}/{len(tracks)}곡 매칭)")
+            continue
+
         title = f"[빌보드] {year}년 연간 TOP {len(tracks)}"
         desc = f"{year}년 미국 Billboard Year-End Hot 100 TOP {len(tracks)}"
 
@@ -315,13 +345,10 @@ def main():
                 continue
 
             print(f"\n[{idx}/{len(target_years)}] {year}년 기존 재생목록 갱신 중 ({old_title or '이전 버전'} -> {title})...")
-            video_ids = []
-            seen = set()
-            for t in tracks:
-                vid = search_video_id(ytm, cache, t.get("artist", ""), t.get("track", ""))
-                if vid and vid not in seen:
-                    seen.add(vid)
-                    video_ids.append(vid)
+            video_ids, vid_updated = resolve_track_video_ids(ytm, cache, tracks)
+            if vid_updated:
+                save_json(YEARLY_FILE, yearly_data)
+                save_json(CACHE_FILE, cache)
 
             if video_ids and old_pid:
                 added = upgrade_existing_playlist(ytm, old_pid, title, desc, video_ids, year)
@@ -350,13 +377,10 @@ def main():
                 matched_old_title = ex_title
                 break
 
-        video_ids = []
-        seen = set()
-        for t in tracks:
-            vid = search_video_id(ytm, cache, t.get("artist", ""), t.get("track", ""))
-            if vid and vid not in seen:
-                seen.add(vid)
-                video_ids.append(vid)
+        video_ids, vid_updated = resolve_track_video_ids(ytm, cache, tracks)
+        if vid_updated:
+            save_json(YEARLY_FILE, yearly_data)
+            save_json(CACHE_FILE, cache)
 
         if not video_ids:
             print("  -> 검색된 곡이 없어 건너뜀")
@@ -399,7 +423,10 @@ def main():
     save_json(YEARLY_FILE, yearly_data)
     save_json(OUT_FILE, playlists_out)
     save_json(CACHE_FILE, cache)
-    print(f"\n=== 작업 종료! 총 {len(playlists_out)}개 연도 완료 ===")
+    if SKIP_PLAYLISTS:
+        print(f"\n=== videoId 수집 종료! 총 {len(years_map)}개 연도 저장됨 ===")
+    else:
+        print(f"\n=== 작업 종료! 총 {len(playlists_out)}개 연도 완료 ===")
 
 
 if __name__ == "__main__":
