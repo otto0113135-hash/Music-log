@@ -1,16 +1,16 @@
 {
-  "updatedAt": "2026-12-11 14:41 KST",
+  "updatedAt": "2026-12-12 05:01 KST",
   "users": {
     "SaveOurSoul": {
-      "totalListens": 234,
+      "totalListens": 237,
       "yearly": {
         "2026": {
           "key": "2026",
           "label": "2026년",
           "subLabel": "2026.01.01 ~ 2026.12.31",
-          "totalMinutes": 815,
-          "totalPlays": 234,
-          "uniqueTracks": 155,
+          "totalMinutes": 824,
+          "totalPlays": 237,
+          "uniqueTracks": 156,
           "uniqueArtists": 117,
           "activeDays": 7,
           "longestStreak": 7,
@@ -146,9 +146,9 @@
           "key": "2026-12",
           "label": "2026년 12월",
           "subLabel": "2026.12",
-          "totalMinutes": 815,
-          "totalPlays": 234,
-          "uniqueTracks": 155,
+          "totalMinutes": 824,
+          "totalPlays": 237,
+          "uniqueTracks": 156,
           "uniqueArtists": 117,
           "activeDays": 7,
           "longestStreak": 7,
@@ -284,9 +284,9 @@
           "key": "2026-W50",
           "label": "2026년 50주차",
           "subLabel": "12.07 ~ 12.13",
-          "totalMinutes": 636,
-          "totalPlays": 184,
-          "uniqueTracks": 139,
+          "totalMinutes": 644,
+          "totalPlays": 187,
+          "uniqueTracks": 140,
           "uniqueArtists": 107,
           "activeDays": 5,
           "longestStreak": 5,
@@ -332,7 +332,7 @@
               "artist": "ILLIT",
               "plays": 14,
               "minutes": 40,
-              "sharePct": 8,
+              "sharePct": 7,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b9/40/bf/b940bf84-9f10-15e6-423f-3cdca2bbdd21/823375411949_Cover.jpg/300x300bb.jpg"
             },
             {
@@ -411,7 +411,7 @@
             "title": "역동적인 탐색형",
             "desc": "에너지 넘치는 신곡을 누구보다 빠르게 찾아 듣는 트렌드세터",
             "emoji": "🐉",
-            "diversityPct": 76
+            "diversityPct": 75
           },
           "prev": {
             "key": "2026-W49",
@@ -592,19 +592,26 @@
       }
     },
     "YongYong": {
-      "totalListens": 23,
+      "totalListens": 26,
       "yearly": {
         "2026": {
           "key": "2026",
           "label": "2026년",
           "subLabel": "2026.01.01 ~ 2026.12.31",
-          "totalMinutes": 116,
-          "totalPlays": 23,
-          "uniqueTracks": 20,
-          "uniqueArtists": 17,
+          "totalMinutes": 154,
+          "totalPlays": 26,
+          "uniqueTracks": 21,
+          "uniqueArtists": 18,
           "activeDays": 3,
           "longestStreak": 3,
           "topTracks": [
+            {
+              "track": "최백호 - 나는 어떡하라고 [불후의 명곡2 전설을 노래하다/Immortal Songs 2] | KBS 261121 방송",
+              "artist": "KBS 레전드 케이팝",
+              "plays": 2,
+              "minutes": 9,
+              "artwork": ""
+            },
             {
               "track": "윤항기 - 이 나이에도 [불후의 명곡2 전설을 노래하다/Immortal Songs 2] | KBS 261121 방송",
               "artist": "KBS 레전드 케이팝",
@@ -620,79 +627,72 @@
               "artwork": "https://coverartarchive.org/release/dce6a464-4055-494e-ad52-569c90841be4/25422583002-250.jpg"
             },
             {
+              "track": "꽃이 아니면 어떤가",
+              "artist": "송가인",
+              "plays": 2,
+              "minutes": 7,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/28/0f/4a/280f4ad1-4958-5735-c537-b4311ae21f92/cover_KM0024857_1.jpg/300x300bb.jpg"
+            },
+            {
               "track": "청춘",
               "artist": "김창완",
               "plays": 2,
               "minutes": 7,
               "artwork": ""
-            },
-            {
-              "track": "임희숙 노래모음",
-              "artist": "ʕ•̫͡•ʔ얼음장미ʕ•̫͡•ʔ",
-              "plays": 1,
-              "minutes": 26,
-              "artwork": ""
-            },
-            {
-              "track": "가족사진 (2020)",
-              "artist": "김진호(SG워너비)",
-              "plays": 1,
-              "minutes": 7,
-              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/ec/ca/a2/eccaa2af-e377-5fdb-56e7-7fdcf61faa4d/cover_-_DS.jpg/300x300bb.jpg"
             }
           ],
           "topArtists": [
             {
               "artist": "KBS 레전드 케이팝",
-              "plays": 5,
-              "minutes": 23,
-              "sharePct": 22,
+              "plays": 6,
+              "minutes": 28,
+              "sharePct": 23,
               "artwork": ""
             },
             {
               "artist": "이문세",
               "plays": 2,
               "minutes": 7,
-              "sharePct": 9,
+              "sharePct": 8,
               "artwork": "https://coverartarchive.org/release/dce6a464-4055-494e-ad52-569c90841be4/25422583002-250.jpg"
+            },
+            {
+              "artist": "송가인",
+              "plays": 2,
+              "minutes": 7,
+              "sharePct": 8,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/28/0f/4a/280f4ad1-4958-5735-c537-b4311ae21f92/cover_KM0024857_1.jpg/300x300bb.jpg"
             },
             {
               "artist": "김창완",
               "plays": 2,
               "minutes": 7,
-              "sharePct": 9,
+              "sharePct": 8,
               "artwork": ""
             },
             {
-              "artist": "ʕ•̫͡•ʔ얼음장미ʕ•̫͡•ʔ",
+              "artist": "StarTalk Korea",
               "plays": 1,
-              "minutes": 26,
+              "minutes": 29,
               "sharePct": 4,
               "artwork": ""
-            },
-            {
-              "artist": "김진호(SG워너비)",
-              "plays": 1,
-              "minutes": 7,
-              "sharePct": 4,
-              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/ec/ca/a2/eccaa2af-e377-5fdb-56e7-7fdcf61faa4d/cover_-_DS.jpg/300x300bb.jpg"
             }
           ],
           "topGenres": [
             {
               "genre": "K-Pop",
-              "plays": 3,
-              "pct": 60
+              "plays": 4,
+              "pct": 67
             },
             {
               "genre": "Trot",
               "plays": 1,
-              "pct": 20
+              "pct": 17
             },
             {
               "genre": "Rock",
               "plays": 1,
-              "pct": 20
+              "pct": 17
             }
           ],
           "topArtistCalendar": {
@@ -714,7 +714,7 @@
             "title": "역동적인 탐색형",
             "desc": "에너지 넘치는 신곡을 누구보다 빠르게 찾아 듣는 트렌드세터",
             "emoji": "🐉",
-            "diversityPct": 87
+            "diversityPct": 81
           },
           "prev": null
         }
@@ -724,13 +724,20 @@
           "key": "2026-12",
           "label": "2026년 12월",
           "subLabel": "2026.12",
-          "totalMinutes": 116,
-          "totalPlays": 23,
-          "uniqueTracks": 20,
-          "uniqueArtists": 17,
+          "totalMinutes": 154,
+          "totalPlays": 26,
+          "uniqueTracks": 21,
+          "uniqueArtists": 18,
           "activeDays": 3,
           "longestStreak": 3,
           "topTracks": [
+            {
+              "track": "최백호 - 나는 어떡하라고 [불후의 명곡2 전설을 노래하다/Immortal Songs 2] | KBS 261121 방송",
+              "artist": "KBS 레전드 케이팝",
+              "plays": 2,
+              "minutes": 9,
+              "artwork": ""
+            },
             {
               "track": "윤항기 - 이 나이에도 [불후의 명곡2 전설을 노래하다/Immortal Songs 2] | KBS 261121 방송",
               "artist": "KBS 레전드 케이팝",
@@ -746,79 +753,72 @@
               "artwork": "https://coverartarchive.org/release/dce6a464-4055-494e-ad52-569c90841be4/25422583002-250.jpg"
             },
             {
+              "track": "꽃이 아니면 어떤가",
+              "artist": "송가인",
+              "plays": 2,
+              "minutes": 7,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/28/0f/4a/280f4ad1-4958-5735-c537-b4311ae21f92/cover_KM0024857_1.jpg/300x300bb.jpg"
+            },
+            {
               "track": "청춘",
               "artist": "김창완",
               "plays": 2,
               "minutes": 7,
               "artwork": ""
-            },
-            {
-              "track": "임희숙 노래모음",
-              "artist": "ʕ•̫͡•ʔ얼음장미ʕ•̫͡•ʔ",
-              "plays": 1,
-              "minutes": 26,
-              "artwork": ""
-            },
-            {
-              "track": "가족사진 (2020)",
-              "artist": "김진호(SG워너비)",
-              "plays": 1,
-              "minutes": 7,
-              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/ec/ca/a2/eccaa2af-e377-5fdb-56e7-7fdcf61faa4d/cover_-_DS.jpg/300x300bb.jpg"
             }
           ],
           "topArtists": [
             {
               "artist": "KBS 레전드 케이팝",
-              "plays": 5,
-              "minutes": 23,
-              "sharePct": 22,
+              "plays": 6,
+              "minutes": 28,
+              "sharePct": 23,
               "artwork": ""
             },
             {
               "artist": "이문세",
               "plays": 2,
               "minutes": 7,
-              "sharePct": 9,
+              "sharePct": 8,
               "artwork": "https://coverartarchive.org/release/dce6a464-4055-494e-ad52-569c90841be4/25422583002-250.jpg"
+            },
+            {
+              "artist": "송가인",
+              "plays": 2,
+              "minutes": 7,
+              "sharePct": 8,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/28/0f/4a/280f4ad1-4958-5735-c537-b4311ae21f92/cover_KM0024857_1.jpg/300x300bb.jpg"
             },
             {
               "artist": "김창완",
               "plays": 2,
               "minutes": 7,
-              "sharePct": 9,
+              "sharePct": 8,
               "artwork": ""
             },
             {
-              "artist": "ʕ•̫͡•ʔ얼음장미ʕ•̫͡•ʔ",
+              "artist": "StarTalk Korea",
               "plays": 1,
-              "minutes": 26,
+              "minutes": 29,
               "sharePct": 4,
               "artwork": ""
-            },
-            {
-              "artist": "김진호(SG워너비)",
-              "plays": 1,
-              "minutes": 7,
-              "sharePct": 4,
-              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/ec/ca/a2/eccaa2af-e377-5fdb-56e7-7fdcf61faa4d/cover_-_DS.jpg/300x300bb.jpg"
             }
           ],
           "topGenres": [
             {
               "genre": "K-Pop",
-              "plays": 3,
-              "pct": 60
+              "plays": 4,
+              "pct": 67
             },
             {
               "genre": "Trot",
               "plays": 1,
-              "pct": 20
+              "pct": 17
             },
             {
               "genre": "Rock",
               "plays": 1,
-              "pct": 20
+              "pct": 17
             }
           ],
           "topArtistCalendar": {
@@ -840,7 +840,7 @@
             "title": "역동적인 탐색형",
             "desc": "에너지 넘치는 신곡을 누구보다 빠르게 찾아 듣는 트렌드세터",
             "emoji": "🐉",
-            "diversityPct": 87
+            "diversityPct": 81
           },
           "prev": null
         }
@@ -850,13 +850,20 @@
           "key": "2026-W50",
           "label": "2026년 50주차",
           "subLabel": "12.07 ~ 12.13",
-          "totalMinutes": 116,
-          "totalPlays": 23,
-          "uniqueTracks": 20,
-          "uniqueArtists": 17,
+          "totalMinutes": 154,
+          "totalPlays": 26,
+          "uniqueTracks": 21,
+          "uniqueArtists": 18,
           "activeDays": 3,
           "longestStreak": 3,
           "topTracks": [
+            {
+              "track": "최백호 - 나는 어떡하라고 [불후의 명곡2 전설을 노래하다/Immortal Songs 2] | KBS 261121 방송",
+              "artist": "KBS 레전드 케이팝",
+              "plays": 2,
+              "minutes": 9,
+              "artwork": ""
+            },
             {
               "track": "윤항기 - 이 나이에도 [불후의 명곡2 전설을 노래하다/Immortal Songs 2] | KBS 261121 방송",
               "artist": "KBS 레전드 케이팝",
@@ -872,79 +879,72 @@
               "artwork": "https://coverartarchive.org/release/dce6a464-4055-494e-ad52-569c90841be4/25422583002-250.jpg"
             },
             {
+              "track": "꽃이 아니면 어떤가",
+              "artist": "송가인",
+              "plays": 2,
+              "minutes": 7,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/28/0f/4a/280f4ad1-4958-5735-c537-b4311ae21f92/cover_KM0024857_1.jpg/300x300bb.jpg"
+            },
+            {
               "track": "청춘",
               "artist": "김창완",
               "plays": 2,
               "minutes": 7,
               "artwork": ""
-            },
-            {
-              "track": "임희숙 노래모음",
-              "artist": "ʕ•̫͡•ʔ얼음장미ʕ•̫͡•ʔ",
-              "plays": 1,
-              "minutes": 26,
-              "artwork": ""
-            },
-            {
-              "track": "가족사진 (2020)",
-              "artist": "김진호(SG워너비)",
-              "plays": 1,
-              "minutes": 7,
-              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/ec/ca/a2/eccaa2af-e377-5fdb-56e7-7fdcf61faa4d/cover_-_DS.jpg/300x300bb.jpg"
             }
           ],
           "topArtists": [
             {
               "artist": "KBS 레전드 케이팝",
-              "plays": 5,
-              "minutes": 23,
-              "sharePct": 22,
+              "plays": 6,
+              "minutes": 28,
+              "sharePct": 23,
               "artwork": ""
             },
             {
               "artist": "이문세",
               "plays": 2,
               "minutes": 7,
-              "sharePct": 9,
+              "sharePct": 8,
               "artwork": "https://coverartarchive.org/release/dce6a464-4055-494e-ad52-569c90841be4/25422583002-250.jpg"
+            },
+            {
+              "artist": "송가인",
+              "plays": 2,
+              "minutes": 7,
+              "sharePct": 8,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/28/0f/4a/280f4ad1-4958-5735-c537-b4311ae21f92/cover_KM0024857_1.jpg/300x300bb.jpg"
             },
             {
               "artist": "김창완",
               "plays": 2,
               "minutes": 7,
-              "sharePct": 9,
+              "sharePct": 8,
               "artwork": ""
             },
             {
-              "artist": "ʕ•̫͡•ʔ얼음장미ʕ•̫͡•ʔ",
+              "artist": "StarTalk Korea",
               "plays": 1,
-              "minutes": 26,
+              "minutes": 29,
               "sharePct": 4,
               "artwork": ""
-            },
-            {
-              "artist": "김진호(SG워너비)",
-              "plays": 1,
-              "minutes": 7,
-              "sharePct": 4,
-              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/ec/ca/a2/eccaa2af-e377-5fdb-56e7-7fdcf61faa4d/cover_-_DS.jpg/300x300bb.jpg"
             }
           ],
           "topGenres": [
             {
               "genre": "K-Pop",
-              "plays": 3,
-              "pct": 60
+              "plays": 4,
+              "pct": 67
             },
             {
               "genre": "Trot",
               "plays": 1,
-              "pct": 20
+              "pct": 17
             },
             {
               "genre": "Rock",
               "plays": 1,
-              "pct": 20
+              "pct": 17
             }
           ],
           "topArtistCalendar": {
@@ -966,7 +966,7 @@
             "title": "역동적인 탐색형",
             "desc": "에너지 넘치는 신곡을 누구보다 빠르게 찾아 듣는 트렌드세터",
             "emoji": "🐉",
-            "diversityPct": 87
+            "diversityPct": 81
           },
           "prev": null
         }
