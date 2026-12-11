@@ -1,19 +1,19 @@
 {
-  "updatedAt": "2026-12-11 05:00 KST",
+  "updatedAt": "2026-12-11 14:41 KST",
   "users": {
     "SaveOurSoul": {
-      "totalListens": 232,
+      "totalListens": 234,
       "yearly": {
         "2026": {
           "key": "2026",
           "label": "2026년",
           "subLabel": "2026.01.01 ~ 2026.12.31",
-          "totalMinutes": 810,
-          "totalPlays": 232,
-          "uniqueTracks": 154,
-          "uniqueArtists": 116,
-          "activeDays": 6,
-          "longestStreak": 6,
+          "totalMinutes": 815,
+          "totalPlays": 234,
+          "uniqueTracks": 155,
+          "uniqueArtists": 117,
+          "activeDays": 7,
+          "longestStreak": 7,
           "topTracks": [
             {
               "track": "체포하겠어",
@@ -146,12 +146,12 @@
           "key": "2026-12",
           "label": "2026년 12월",
           "subLabel": "2026.12",
-          "totalMinutes": 810,
-          "totalPlays": 232,
-          "uniqueTracks": 154,
-          "uniqueArtists": 116,
-          "activeDays": 6,
-          "longestStreak": 6,
+          "totalMinutes": 815,
+          "totalPlays": 234,
+          "uniqueTracks": 155,
+          "uniqueArtists": 117,
+          "activeDays": 7,
+          "longestStreak": 7,
           "topTracks": [
             {
               "track": "체포하겠어",
@@ -284,12 +284,12 @@
           "key": "2026-W50",
           "label": "2026년 50주차",
           "subLabel": "12.07 ~ 12.13",
-          "totalMinutes": 631,
-          "totalPlays": 182,
-          "uniqueTracks": 138,
-          "uniqueArtists": 106,
-          "activeDays": 4,
-          "longestStreak": 4,
+          "totalMinutes": 636,
+          "totalPlays": 184,
+          "uniqueTracks": 139,
+          "uniqueArtists": 107,
+          "activeDays": 5,
+          "longestStreak": 5,
           "topTracks": [
             {
               "track": "체포하겠어",
@@ -592,19 +592,40 @@
       }
     },
     "YongYong": {
-      "totalListens": 14,
+      "totalListens": 23,
       "yearly": {
         "2026": {
           "key": "2026",
           "label": "2026년",
           "subLabel": "2026.01.01 ~ 2026.12.31",
-          "totalMinutes": 77,
-          "totalPlays": 14,
-          "uniqueTracks": 14,
-          "uniqueArtists": 13,
-          "activeDays": 2,
-          "longestStreak": 2,
+          "totalMinutes": 116,
+          "totalPlays": 23,
+          "uniqueTracks": 20,
+          "uniqueArtists": 17,
+          "activeDays": 3,
+          "longestStreak": 3,
           "topTracks": [
+            {
+              "track": "윤항기 - 이 나이에도 [불후의 명곡2 전설을 노래하다/Immortal Songs 2] | KBS 261121 방송",
+              "artist": "KBS 레전드 케이팝",
+              "plays": 2,
+              "minutes": 7,
+              "artwork": ""
+            },
+            {
+              "track": "광화문 연가",
+              "artist": "이문세",
+              "plays": 2,
+              "minutes": 7,
+              "artwork": "https://coverartarchive.org/release/dce6a464-4055-494e-ad52-569c90841be4/25422583002-250.jpg"
+            },
+            {
+              "track": "청춘",
+              "artist": "김창완",
+              "plays": 2,
+              "minutes": 7,
+              "artwork": ""
+            },
             {
               "track": "임희숙 노래모음",
               "artist": "ʕ•̫͡•ʔ얼음장미ʕ•̫͡•ʔ",
@@ -613,85 +634,75 @@
               "artwork": ""
             },
             {
-              "track": "황가람(Hwang Ga Ram) - 사랑 그 쓸쓸함에 대하여 [불후의 명곡2 전설을 노래하다/Immortal Songs 2] | KBS 250118 방송",
-              "artist": "KBS 레전드 케이팝",
+              "track": "가족사진 (2020)",
+              "artist": "김진호(SG워너비)",
               "plays": 1,
-              "minutes": 6,
-              "artwork": ""
-            },
-            {
-              "track": "김필 - 기댈 곳 (원곡 Psy 싸이)",
-              "artist": "음악한줌",
-              "plays": 1,
-              "minutes": 5,
-              "artwork": ""
-            },
-            {
-              "track": "어느 60대 노부부의 이야기",
-              "artist": "김광석",
-              "plays": 1,
-              "minutes": 4,
-              "artwork": "https://coverartarchive.org/release/e6c127b7-c5ba-4951-a415-6d96d5c976d8/12347296830-250.jpg"
-            },
-            {
-              "track": "[소극장라이브] 박선주 - '귀로' (소극장 라이브 커버 by 두리)",
-              "artist": "두리",
-              "plays": 1,
-              "minutes": 4,
-              "artwork": ""
+              "minutes": 7,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/ec/ca/a2/eccaa2af-e377-5fdb-56e7-7fdcf61faa4d/cover_-_DS.jpg/300x300bb.jpg"
             }
           ],
           "topArtists": [
             {
               "artist": "KBS 레전드 케이팝",
+              "plays": 5,
+              "minutes": 23,
+              "sharePct": 22,
+              "artwork": ""
+            },
+            {
+              "artist": "이문세",
               "plays": 2,
-              "minutes": 10,
-              "sharePct": 14,
+              "minutes": 7,
+              "sharePct": 9,
+              "artwork": "https://coverartarchive.org/release/dce6a464-4055-494e-ad52-569c90841be4/25422583002-250.jpg"
+            },
+            {
+              "artist": "김창완",
+              "plays": 2,
+              "minutes": 7,
+              "sharePct": 9,
               "artwork": ""
             },
             {
               "artist": "ʕ•̫͡•ʔ얼음장미ʕ•̫͡•ʔ",
               "plays": 1,
               "minutes": 26,
-              "sharePct": 7,
+              "sharePct": 4,
               "artwork": ""
             },
             {
-              "artist": "음악한줌",
+              "artist": "김진호(SG워너비)",
               "plays": 1,
-              "minutes": 5,
-              "sharePct": 7,
-              "artwork": ""
-            },
-            {
-              "artist": "김광석",
-              "plays": 1,
-              "minutes": 4,
-              "sharePct": 7,
-              "artwork": "https://coverartarchive.org/release/e6c127b7-c5ba-4951-a415-6d96d5c976d8/12347296830-250.jpg"
-            },
-            {
-              "artist": "두리",
-              "plays": 1,
-              "minutes": 4,
-              "sharePct": 7,
-              "artwork": ""
+              "minutes": 7,
+              "sharePct": 4,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/ec/ca/a2/eccaa2af-e377-5fdb-56e7-7fdcf61faa4d/cover_-_DS.jpg/300x300bb.jpg"
             }
           ],
           "topGenres": [
             {
               "genre": "K-Pop",
+              "plays": 3,
+              "pct": 60
+            },
+            {
+              "genre": "Trot",
               "plays": 1,
-              "pct": 100
+              "pct": 20
+            },
+            {
+              "genre": "Rock",
+              "plays": 1,
+              "pct": 20
             }
           ],
           "topArtistCalendar": {
             "artist": "KBS 레전드 케이팝",
             "artwork": "",
-            "totalDays": 1,
+            "totalDays": 2,
             "months": {
               "2026-12": [
-                10
+                10,
+                11
               ]
             }
           },
@@ -703,7 +714,7 @@
             "title": "역동적인 탐색형",
             "desc": "에너지 넘치는 신곡을 누구보다 빠르게 찾아 듣는 트렌드세터",
             "emoji": "🐉",
-            "diversityPct": 100
+            "diversityPct": 87
           },
           "prev": null
         }
@@ -713,13 +724,34 @@
           "key": "2026-12",
           "label": "2026년 12월",
           "subLabel": "2026.12",
-          "totalMinutes": 77,
-          "totalPlays": 14,
-          "uniqueTracks": 14,
-          "uniqueArtists": 13,
-          "activeDays": 2,
-          "longestStreak": 2,
+          "totalMinutes": 116,
+          "totalPlays": 23,
+          "uniqueTracks": 20,
+          "uniqueArtists": 17,
+          "activeDays": 3,
+          "longestStreak": 3,
           "topTracks": [
+            {
+              "track": "윤항기 - 이 나이에도 [불후의 명곡2 전설을 노래하다/Immortal Songs 2] | KBS 261121 방송",
+              "artist": "KBS 레전드 케이팝",
+              "plays": 2,
+              "minutes": 7,
+              "artwork": ""
+            },
+            {
+              "track": "광화문 연가",
+              "artist": "이문세",
+              "plays": 2,
+              "minutes": 7,
+              "artwork": "https://coverartarchive.org/release/dce6a464-4055-494e-ad52-569c90841be4/25422583002-250.jpg"
+            },
+            {
+              "track": "청춘",
+              "artist": "김창완",
+              "plays": 2,
+              "minutes": 7,
+              "artwork": ""
+            },
             {
               "track": "임희숙 노래모음",
               "artist": "ʕ•̫͡•ʔ얼음장미ʕ•̫͡•ʔ",
@@ -728,85 +760,75 @@
               "artwork": ""
             },
             {
-              "track": "황가람(Hwang Ga Ram) - 사랑 그 쓸쓸함에 대하여 [불후의 명곡2 전설을 노래하다/Immortal Songs 2] | KBS 250118 방송",
-              "artist": "KBS 레전드 케이팝",
+              "track": "가족사진 (2020)",
+              "artist": "김진호(SG워너비)",
               "plays": 1,
-              "minutes": 6,
-              "artwork": ""
-            },
-            {
-              "track": "김필 - 기댈 곳 (원곡 Psy 싸이)",
-              "artist": "음악한줌",
-              "plays": 1,
-              "minutes": 5,
-              "artwork": ""
-            },
-            {
-              "track": "어느 60대 노부부의 이야기",
-              "artist": "김광석",
-              "plays": 1,
-              "minutes": 4,
-              "artwork": "https://coverartarchive.org/release/e6c127b7-c5ba-4951-a415-6d96d5c976d8/12347296830-250.jpg"
-            },
-            {
-              "track": "[소극장라이브] 박선주 - '귀로' (소극장 라이브 커버 by 두리)",
-              "artist": "두리",
-              "plays": 1,
-              "minutes": 4,
-              "artwork": ""
+              "minutes": 7,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/ec/ca/a2/eccaa2af-e377-5fdb-56e7-7fdcf61faa4d/cover_-_DS.jpg/300x300bb.jpg"
             }
           ],
           "topArtists": [
             {
               "artist": "KBS 레전드 케이팝",
+              "plays": 5,
+              "minutes": 23,
+              "sharePct": 22,
+              "artwork": ""
+            },
+            {
+              "artist": "이문세",
               "plays": 2,
-              "minutes": 10,
-              "sharePct": 14,
+              "minutes": 7,
+              "sharePct": 9,
+              "artwork": "https://coverartarchive.org/release/dce6a464-4055-494e-ad52-569c90841be4/25422583002-250.jpg"
+            },
+            {
+              "artist": "김창완",
+              "plays": 2,
+              "minutes": 7,
+              "sharePct": 9,
               "artwork": ""
             },
             {
               "artist": "ʕ•̫͡•ʔ얼음장미ʕ•̫͡•ʔ",
               "plays": 1,
               "minutes": 26,
-              "sharePct": 7,
+              "sharePct": 4,
               "artwork": ""
             },
             {
-              "artist": "음악한줌",
+              "artist": "김진호(SG워너비)",
               "plays": 1,
-              "minutes": 5,
-              "sharePct": 7,
-              "artwork": ""
-            },
-            {
-              "artist": "김광석",
-              "plays": 1,
-              "minutes": 4,
-              "sharePct": 7,
-              "artwork": "https://coverartarchive.org/release/e6c127b7-c5ba-4951-a415-6d96d5c976d8/12347296830-250.jpg"
-            },
-            {
-              "artist": "두리",
-              "plays": 1,
-              "minutes": 4,
-              "sharePct": 7,
-              "artwork": ""
+              "minutes": 7,
+              "sharePct": 4,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/ec/ca/a2/eccaa2af-e377-5fdb-56e7-7fdcf61faa4d/cover_-_DS.jpg/300x300bb.jpg"
             }
           ],
           "topGenres": [
             {
               "genre": "K-Pop",
+              "plays": 3,
+              "pct": 60
+            },
+            {
+              "genre": "Trot",
               "plays": 1,
-              "pct": 100
+              "pct": 20
+            },
+            {
+              "genre": "Rock",
+              "plays": 1,
+              "pct": 20
             }
           ],
           "topArtistCalendar": {
             "artist": "KBS 레전드 케이팝",
             "artwork": "",
-            "totalDays": 1,
+            "totalDays": 2,
             "months": {
               "2026-12": [
-                10
+                10,
+                11
               ]
             }
           },
@@ -818,7 +840,7 @@
             "title": "역동적인 탐색형",
             "desc": "에너지 넘치는 신곡을 누구보다 빠르게 찾아 듣는 트렌드세터",
             "emoji": "🐉",
-            "diversityPct": 100
+            "diversityPct": 87
           },
           "prev": null
         }
@@ -828,13 +850,34 @@
           "key": "2026-W50",
           "label": "2026년 50주차",
           "subLabel": "12.07 ~ 12.13",
-          "totalMinutes": 77,
-          "totalPlays": 14,
-          "uniqueTracks": 14,
-          "uniqueArtists": 13,
-          "activeDays": 2,
-          "longestStreak": 2,
+          "totalMinutes": 116,
+          "totalPlays": 23,
+          "uniqueTracks": 20,
+          "uniqueArtists": 17,
+          "activeDays": 3,
+          "longestStreak": 3,
           "topTracks": [
+            {
+              "track": "윤항기 - 이 나이에도 [불후의 명곡2 전설을 노래하다/Immortal Songs 2] | KBS 261121 방송",
+              "artist": "KBS 레전드 케이팝",
+              "plays": 2,
+              "minutes": 7,
+              "artwork": ""
+            },
+            {
+              "track": "광화문 연가",
+              "artist": "이문세",
+              "plays": 2,
+              "minutes": 7,
+              "artwork": "https://coverartarchive.org/release/dce6a464-4055-494e-ad52-569c90841be4/25422583002-250.jpg"
+            },
+            {
+              "track": "청춘",
+              "artist": "김창완",
+              "plays": 2,
+              "minutes": 7,
+              "artwork": ""
+            },
             {
               "track": "임희숙 노래모음",
               "artist": "ʕ•̫͡•ʔ얼음장미ʕ•̫͡•ʔ",
@@ -843,85 +886,75 @@
               "artwork": ""
             },
             {
-              "track": "황가람(Hwang Ga Ram) - 사랑 그 쓸쓸함에 대하여 [불후의 명곡2 전설을 노래하다/Immortal Songs 2] | KBS 250118 방송",
-              "artist": "KBS 레전드 케이팝",
+              "track": "가족사진 (2020)",
+              "artist": "김진호(SG워너비)",
               "plays": 1,
-              "minutes": 6,
-              "artwork": ""
-            },
-            {
-              "track": "김필 - 기댈 곳 (원곡 Psy 싸이)",
-              "artist": "음악한줌",
-              "plays": 1,
-              "minutes": 5,
-              "artwork": ""
-            },
-            {
-              "track": "어느 60대 노부부의 이야기",
-              "artist": "김광석",
-              "plays": 1,
-              "minutes": 4,
-              "artwork": "https://coverartarchive.org/release/e6c127b7-c5ba-4951-a415-6d96d5c976d8/12347296830-250.jpg"
-            },
-            {
-              "track": "[소극장라이브] 박선주 - '귀로' (소극장 라이브 커버 by 두리)",
-              "artist": "두리",
-              "plays": 1,
-              "minutes": 4,
-              "artwork": ""
+              "minutes": 7,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/ec/ca/a2/eccaa2af-e377-5fdb-56e7-7fdcf61faa4d/cover_-_DS.jpg/300x300bb.jpg"
             }
           ],
           "topArtists": [
             {
               "artist": "KBS 레전드 케이팝",
+              "plays": 5,
+              "minutes": 23,
+              "sharePct": 22,
+              "artwork": ""
+            },
+            {
+              "artist": "이문세",
               "plays": 2,
-              "minutes": 10,
-              "sharePct": 14,
+              "minutes": 7,
+              "sharePct": 9,
+              "artwork": "https://coverartarchive.org/release/dce6a464-4055-494e-ad52-569c90841be4/25422583002-250.jpg"
+            },
+            {
+              "artist": "김창완",
+              "plays": 2,
+              "minutes": 7,
+              "sharePct": 9,
               "artwork": ""
             },
             {
               "artist": "ʕ•̫͡•ʔ얼음장미ʕ•̫͡•ʔ",
               "plays": 1,
               "minutes": 26,
-              "sharePct": 7,
+              "sharePct": 4,
               "artwork": ""
             },
             {
-              "artist": "음악한줌",
+              "artist": "김진호(SG워너비)",
               "plays": 1,
-              "minutes": 5,
-              "sharePct": 7,
-              "artwork": ""
-            },
-            {
-              "artist": "김광석",
-              "plays": 1,
-              "minutes": 4,
-              "sharePct": 7,
-              "artwork": "https://coverartarchive.org/release/e6c127b7-c5ba-4951-a415-6d96d5c976d8/12347296830-250.jpg"
-            },
-            {
-              "artist": "두리",
-              "plays": 1,
-              "minutes": 4,
-              "sharePct": 7,
-              "artwork": ""
+              "minutes": 7,
+              "sharePct": 4,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/ec/ca/a2/eccaa2af-e377-5fdb-56e7-7fdcf61faa4d/cover_-_DS.jpg/300x300bb.jpg"
             }
           ],
           "topGenres": [
             {
               "genre": "K-Pop",
+              "plays": 3,
+              "pct": 60
+            },
+            {
+              "genre": "Trot",
               "plays": 1,
-              "pct": 100
+              "pct": 20
+            },
+            {
+              "genre": "Rock",
+              "plays": 1,
+              "pct": 20
             }
           ],
           "topArtistCalendar": {
             "artist": "KBS 레전드 케이팝",
             "artwork": "",
-            "totalDays": 1,
+            "totalDays": 2,
             "months": {
               "2026-12": [
-                10
+                10,
+                11
               ]
             }
           },
@@ -933,7 +966,7 @@
             "title": "역동적인 탐색형",
             "desc": "에너지 넘치는 신곡을 누구보다 빠르게 찾아 듣는 트렌드세터",
             "emoji": "🐉",
-            "diversityPct": 100
+            "diversityPct": 87
           },
           "prev": null
         }
