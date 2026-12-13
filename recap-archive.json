@@ -1,19 +1,19 @@
 {
-  "updatedAt": "2026-12-13 05:03 KST",
+  "updatedAt": "2026-12-14 05:02 KST",
   "users": {
     "SaveOurSoul": {
-      "totalListens": 243,
+      "totalListens": 259,
       "yearly": {
         "2026": {
           "key": "2026",
           "label": "2026년",
           "subLabel": "2026.01.01 ~ 2026.12.31",
-          "totalMinutes": 842,
-          "totalPlays": 243,
-          "uniqueTracks": 157,
-          "uniqueArtists": 117,
-          "activeDays": 8,
-          "longestStreak": 8,
+          "totalMinutes": 894,
+          "totalPlays": 259,
+          "uniqueTracks": 159,
+          "uniqueArtists": 119,
+          "activeDays": 9,
+          "longestStreak": 9,
           "topTracks": [
             {
               "track": "체포하겠어",
@@ -23,6 +23,20 @@
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b9/40/bf/b940bf84-9f10-15e6-423f-3cdca2bbdd21/823375411949_Cover.jpg/300x300bb.jpg"
             },
             {
+              "track": "첫눈이 뭐길래",
+              "artist": "남규리",
+              "plays": 10,
+              "minutes": 28,
+              "artwork": ""
+            },
+            {
+              "track": "사랑하게 될 거야",
+              "artist": "한로로",
+              "plays": 7,
+              "minutes": 19,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/c2/ef/87/c2ef8779-f3bb-5a1c-ef6f-c27185e62446/8809936067307.jpg/300x300bb.jpg"
+            },
+            {
               "track": "[MV] YENA (최예나)_사쿠란보 (Sakuranbo) : J-POP REMAKE Vol.5",
               "artist": "동네친구 강나미 [Kangnami]",
               "plays": 6,
@@ -30,25 +44,11 @@
               "artwork": ""
             },
             {
-              "track": "Starboy (feat. Daft Punk)",
-              "artist": "The Weeknd",
-              "plays": 5,
-              "minutes": 19,
-              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/b5/92/bb/b592bb72-52e3-e756-9b26-9f56d08f47ab/16UMGIM67864.rgb.jpg/300x300bb.jpg"
-            },
-            {
               "track": "サクラキミワタシ - SAKURA KIMI WATASHI",
               "artist": "tuki.",
-              "plays": 5,
-              "minutes": 17,
+              "plays": 6,
+              "minutes": 20,
               "artwork": "https://coverartarchive.org/release/ea4f6a4d-9d39-4049-8e3f-2bc8274eb30e/40873544425-250.jpg"
-            },
-            {
-              "track": "RUDE!",
-              "artist": "Hearts2Hearts",
-              "plays": 5,
-              "minutes": 17,
-              "artwork": "https://coverartarchive.org/release/47466bd0-35bc-4231-8bc5-628cd255360a/44429292422-250.jpg"
             }
           ],
           "topArtists": [
@@ -61,58 +61,58 @@
             },
             {
               "artist": "tuki.",
-              "plays": 12,
-              "minutes": 41,
+              "plays": 14,
+              "minutes": 48,
               "sharePct": 5,
               "artwork": "https://coverartarchive.org/release/ea4f6a4d-9d39-4049-8e3f-2bc8274eb30e/40873544425-250.jpg"
             },
             {
               "artist": "한로로",
-              "plays": 11,
-              "minutes": 35,
+              "plays": 13,
+              "minutes": 41,
               "sharePct": 5,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/c2/ef/87/c2ef8779-f3bb-5a1c-ef6f-c27185e62446/8809936067307.jpg/300x300bb.jpg"
             },
             {
               "artist": "BIGBANG",
-              "plays": 10,
-              "minutes": 30,
+              "plays": 11,
+              "minutes": 33,
               "sharePct": 4,
               "artwork": "https://coverartarchive.org/release/c5bb2212-45db-3201-a8d3-b8bd06578409/6184589799-250.jpg"
             },
             {
-              "artist": "음율",
-              "plays": 9,
-              "minutes": 34,
+              "artist": "남규리",
+              "plays": 11,
+              "minutes": 31,
               "sharePct": 4,
-              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/de/93/06/de93060d-9cea-4c33-2d5d-65852b23d526/888272194210.jpg/300x300bb.jpg"
+              "artwork": ""
             }
           ],
           "topGenres": [
             {
               "genre": "K-Pop",
               "plays": 34,
-              "pct": 46
+              "pct": 43
             },
             {
               "genre": "R&B/Soul",
               "plays": 10,
-              "pct": 14
+              "pct": 13
+            },
+            {
+              "genre": "Rock",
+              "plays": 9,
+              "pct": 11
             },
             {
               "genre": "Alternative",
               "plays": 8,
-              "pct": 11
-            },
-            {
-              "genre": "Rock",
-              "plays": 7,
-              "pct": 9
+              "pct": 10
             },
             {
               "genre": "J-Pop",
-              "plays": 5,
-              "pct": 7
+              "plays": 6,
+              "pct": 8
             }
           ],
           "topArtistCalendar": {
@@ -136,7 +136,7 @@
             "title": "역동적인 밸런스형",
             "desc": "신나는 리듬 위에서 익숙함과 새로움을 함께 즐겨요",
             "emoji": "🐬",
-            "diversityPct": 65
+            "diversityPct": 61
           },
           "prev": null
         }
@@ -146,12 +146,12 @@
           "key": "2026-12",
           "label": "2026년 12월",
           "subLabel": "2026.12",
-          "totalMinutes": 842,
-          "totalPlays": 243,
-          "uniqueTracks": 157,
-          "uniqueArtists": 117,
-          "activeDays": 8,
-          "longestStreak": 8,
+          "totalMinutes": 894,
+          "totalPlays": 259,
+          "uniqueTracks": 159,
+          "uniqueArtists": 119,
+          "activeDays": 9,
+          "longestStreak": 9,
           "topTracks": [
             {
               "track": "체포하겠어",
@@ -161,6 +161,20 @@
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b9/40/bf/b940bf84-9f10-15e6-423f-3cdca2bbdd21/823375411949_Cover.jpg/300x300bb.jpg"
             },
             {
+              "track": "첫눈이 뭐길래",
+              "artist": "남규리",
+              "plays": 10,
+              "minutes": 28,
+              "artwork": ""
+            },
+            {
+              "track": "사랑하게 될 거야",
+              "artist": "한로로",
+              "plays": 7,
+              "minutes": 19,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/c2/ef/87/c2ef8779-f3bb-5a1c-ef6f-c27185e62446/8809936067307.jpg/300x300bb.jpg"
+            },
+            {
               "track": "[MV] YENA (최예나)_사쿠란보 (Sakuranbo) : J-POP REMAKE Vol.5",
               "artist": "동네친구 강나미 [Kangnami]",
               "plays": 6,
@@ -168,25 +182,11 @@
               "artwork": ""
             },
             {
-              "track": "Starboy (feat. Daft Punk)",
-              "artist": "The Weeknd",
-              "plays": 5,
-              "minutes": 19,
-              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/b5/92/bb/b592bb72-52e3-e756-9b26-9f56d08f47ab/16UMGIM67864.rgb.jpg/300x300bb.jpg"
-            },
-            {
               "track": "サクラキミワタシ - SAKURA KIMI WATASHI",
               "artist": "tuki.",
-              "plays": 5,
-              "minutes": 17,
+              "plays": 6,
+              "minutes": 20,
               "artwork": "https://coverartarchive.org/release/ea4f6a4d-9d39-4049-8e3f-2bc8274eb30e/40873544425-250.jpg"
-            },
-            {
-              "track": "RUDE!",
-              "artist": "Hearts2Hearts",
-              "plays": 5,
-              "minutes": 17,
-              "artwork": "https://coverartarchive.org/release/47466bd0-35bc-4231-8bc5-628cd255360a/44429292422-250.jpg"
             }
           ],
           "topArtists": [
@@ -199,58 +199,58 @@
             },
             {
               "artist": "tuki.",
-              "plays": 12,
-              "minutes": 41,
+              "plays": 14,
+              "minutes": 48,
               "sharePct": 5,
               "artwork": "https://coverartarchive.org/release/ea4f6a4d-9d39-4049-8e3f-2bc8274eb30e/40873544425-250.jpg"
             },
             {
               "artist": "한로로",
-              "plays": 11,
-              "minutes": 35,
+              "plays": 13,
+              "minutes": 41,
               "sharePct": 5,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/c2/ef/87/c2ef8779-f3bb-5a1c-ef6f-c27185e62446/8809936067307.jpg/300x300bb.jpg"
             },
             {
               "artist": "BIGBANG",
-              "plays": 10,
-              "minutes": 30,
+              "plays": 11,
+              "minutes": 33,
               "sharePct": 4,
               "artwork": "https://coverartarchive.org/release/c5bb2212-45db-3201-a8d3-b8bd06578409/6184589799-250.jpg"
             },
             {
-              "artist": "음율",
-              "plays": 9,
-              "minutes": 34,
+              "artist": "남규리",
+              "plays": 11,
+              "minutes": 31,
               "sharePct": 4,
-              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/de/93/06/de93060d-9cea-4c33-2d5d-65852b23d526/888272194210.jpg/300x300bb.jpg"
+              "artwork": ""
             }
           ],
           "topGenres": [
             {
               "genre": "K-Pop",
               "plays": 34,
-              "pct": 46
+              "pct": 43
             },
             {
               "genre": "R&B/Soul",
               "plays": 10,
-              "pct": 14
+              "pct": 13
+            },
+            {
+              "genre": "Rock",
+              "plays": 9,
+              "pct": 11
             },
             {
               "genre": "Alternative",
               "plays": 8,
-              "pct": 11
-            },
-            {
-              "genre": "Rock",
-              "plays": 7,
-              "pct": 9
+              "pct": 10
             },
             {
               "genre": "J-Pop",
-              "plays": 5,
-              "pct": 7
+              "plays": 6,
+              "pct": 8
             }
           ],
           "topArtistCalendar": {
@@ -274,7 +274,7 @@
             "title": "역동적인 밸런스형",
             "desc": "신나는 리듬 위에서 익숙함과 새로움을 함께 즐겨요",
             "emoji": "🐬",
-            "diversityPct": 65
+            "diversityPct": 61
           },
           "prev": null
         }
@@ -284,12 +284,12 @@
           "key": "2026-W50",
           "label": "2026년 50주차",
           "subLabel": "12.07 ~ 12.13",
-          "totalMinutes": 663,
-          "totalPlays": 193,
-          "uniqueTracks": 141,
-          "uniqueArtists": 107,
-          "activeDays": 6,
-          "longestStreak": 6,
+          "totalMinutes": 714,
+          "totalPlays": 209,
+          "uniqueTracks": 144,
+          "uniqueArtists": 110,
+          "activeDays": 7,
+          "longestStreak": 7,
           "topTracks": [
             {
               "track": "체포하겠어",
@@ -299,32 +299,32 @@
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b9/40/bf/b940bf84-9f10-15e6-423f-3cdca2bbdd21/823375411949_Cover.jpg/300x300bb.jpg"
             },
             {
+              "track": "첫눈이 뭐길래",
+              "artist": "남규리",
+              "plays": 10,
+              "minutes": 28,
+              "artwork": ""
+            },
+            {
+              "track": "사랑하게 될 거야",
+              "artist": "한로로",
+              "plays": 7,
+              "minutes": 19,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/c2/ef/87/c2ef8779-f3bb-5a1c-ef6f-c27185e62446/8809936067307.jpg/300x300bb.jpg"
+            },
+            {
               "track": "サクラキミワタシ - SAKURA KIMI WATASHI",
               "artist": "tuki.",
-              "plays": 5,
-              "minutes": 17,
+              "plays": 6,
+              "minutes": 20,
               "artwork": "https://coverartarchive.org/release/ea4f6a4d-9d39-4049-8e3f-2bc8274eb30e/40873544425-250.jpg"
             },
             {
               "track": "RUDE!",
               "artist": "Hearts2Hearts",
-              "plays": 5,
-              "minutes": 17,
+              "plays": 6,
+              "minutes": 20,
               "artwork": "https://coverartarchive.org/release/47466bd0-35bc-4231-8bc5-628cd255360a/44429292422-250.jpg"
-            },
-            {
-              "track": "사랑하게 될 거야",
-              "artist": "한로로",
-              "plays": 5,
-              "minutes": 14,
-              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/c2/ef/87/c2ef8779-f3bb-5a1c-ef6f-c27185e62446/8809936067307.jpg/300x300bb.jpg"
-            },
-            {
-              "track": "Flower In A Hurricane [From GTAVI: Original Score] (feat. King Gizzard, the Lizard Wizard)",
-              "artist": "Justice, Tame Impala, SZA 및 Grand Theft Auto VI",
-              "plays": 4,
-              "minutes": 15,
-              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/af/23/54/af235448-23b3-a3bf-0738-87f6c44a4bbc/5056556187486_cover.jpg/300x300bb.jpg"
             }
           ],
           "topArtists": [
@@ -337,53 +337,53 @@
             },
             {
               "artist": "tuki.",
-              "plays": 10,
-              "minutes": 34,
-              "sharePct": 5,
+              "plays": 12,
+              "minutes": 41,
+              "sharePct": 6,
               "artwork": "https://coverartarchive.org/release/ea4f6a4d-9d39-4049-8e3f-2bc8274eb30e/40873544425-250.jpg"
             },
             {
               "artist": "한로로",
-              "plays": 10,
-              "minutes": 32,
-              "sharePct": 5,
+              "plays": 12,
+              "minutes": 38,
+              "sharePct": 6,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/c2/ef/87/c2ef8779-f3bb-5a1c-ef6f-c27185e62446/8809936067307.jpg/300x300bb.jpg"
             },
             {
-              "artist": "BIGBANG",
-              "plays": 8,
-              "minutes": 24,
-              "sharePct": 4,
-              "artwork": "https://coverartarchive.org/release/c5bb2212-45db-3201-a8d3-b8bd06578409/6184589799-250.jpg"
+              "artist": "남규리",
+              "plays": 11,
+              "minutes": 31,
+              "sharePct": 5,
+              "artwork": ""
             },
             {
-              "artist": "음율",
-              "plays": 6,
-              "minutes": 23,
-              "sharePct": 3,
-              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/de/93/06/de93060d-9cea-4c33-2d5d-65852b23d526/888272194210.jpg/300x300bb.jpg"
+              "artist": "BIGBANG",
+              "plays": 9,
+              "minutes": 27,
+              "sharePct": 4,
+              "artwork": "https://coverartarchive.org/release/c5bb2212-45db-3201-a8d3-b8bd06578409/6184589799-250.jpg"
             }
           ],
           "topGenres": [
             {
               "genre": "K-Pop",
               "plays": 25,
-              "pct": 46
+              "pct": 42
             },
             {
               "genre": "Rock",
-              "plays": 7,
-              "pct": 13
+              "plays": 9,
+              "pct": 15
             },
             {
               "genre": "Alternative",
               "plays": 6,
-              "pct": 11
+              "pct": 10
             },
             {
               "genre": "J-Pop",
-              "plays": 4,
-              "pct": 7
+              "plays": 5,
+              "pct": 8
             },
             {
               "genre": "R&B/Soul",
@@ -404,14 +404,14 @@
             }
           },
           "personality": {
-            "row": 0,
+            "row": 1,
             "col": 2,
-            "yLabel": "탐색형",
+            "yLabel": "중간",
             "xLabel": "역동적",
-            "title": "역동적인 탐색형",
-            "desc": "에너지 넘치는 신곡을 누구보다 빠르게 찾아 듣는 트렌드세터",
-            "emoji": "🐉",
-            "diversityPct": 73
+            "title": "역동적인 밸런스형",
+            "desc": "신나는 리듬 위에서 익숙함과 새로움을 함께 즐겨요",
+            "emoji": "🐬",
+            "diversityPct": 69
           },
           "prev": {
             "key": "2026-W49",
@@ -592,18 +592,18 @@
       }
     },
     "YongYong": {
-      "totalListens": 100,
+      "totalListens": 101,
       "yearly": {
         "2026": {
           "key": "2026",
           "label": "2026년",
           "subLabel": "2026.01.01 ~ 2026.12.31",
-          "totalMinutes": 426,
-          "totalPlays": 100,
-          "uniqueTracks": 86,
-          "uniqueArtists": 74,
-          "activeDays": 4,
-          "longestStreak": 4,
+          "totalMinutes": 429,
+          "totalPlays": 101,
+          "uniqueTracks": 87,
+          "uniqueArtists": 75,
+          "activeDays": 5,
+          "longestStreak": 5,
           "topTracks": [
             {
               "track": "윤항기 - 이 나이에도 [불후의 명곡2 전설을 노래하다/Immortal Songs 2] | KBS 261121 방송",
@@ -735,12 +735,12 @@
           "key": "2026-12",
           "label": "2026년 12월",
           "subLabel": "2026.12",
-          "totalMinutes": 426,
-          "totalPlays": 100,
-          "uniqueTracks": 86,
-          "uniqueArtists": 74,
-          "activeDays": 4,
-          "longestStreak": 4,
+          "totalMinutes": 429,
+          "totalPlays": 101,
+          "uniqueTracks": 87,
+          "uniqueArtists": 75,
+          "activeDays": 5,
+          "longestStreak": 5,
           "topTracks": [
             {
               "track": "윤항기 - 이 나이에도 [불후의 명곡2 전설을 노래하다/Immortal Songs 2] | KBS 261121 방송",
@@ -872,12 +872,12 @@
           "key": "2026-W50",
           "label": "2026년 50주차",
           "subLabel": "12.07 ~ 12.13",
-          "totalMinutes": 426,
-          "totalPlays": 100,
-          "uniqueTracks": 86,
-          "uniqueArtists": 74,
-          "activeDays": 4,
-          "longestStreak": 4,
+          "totalMinutes": 429,
+          "totalPlays": 101,
+          "uniqueTracks": 87,
+          "uniqueArtists": 75,
+          "activeDays": 5,
+          "longestStreak": 5,
           "topTracks": [
             {
               "track": "윤항기 - 이 나이에도 [불후의 명곡2 전설을 노래하다/Immortal Songs 2] | KBS 261121 방송",
