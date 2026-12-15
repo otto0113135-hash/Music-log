@@ -163,6 +163,490 @@ function switchTab(tabName) {
             }
         }
 
+
+        // =====================================================================
+        // 주기별 지난 기간 리캡 / 랩드 자동 안내 팝업
+        // - 연말(12/16~12/31), 상반기(7/1~7/7 · 1~6월), 분기초(1·4·7·10월 1~7일),
+        //   달초(매월 1~7일), 주초(매주 월~수)
+        // - 우선순위 상위 1건만 기간당 1회 노출 (localStorage 기록)
+        // =====================================================================
+        const RECAP_POPUP_STORAGE_KEY = 'lbkr_recap_popup_state_v1';
+        let activeRecapPrompt = null;
+
+        function getRecapPopupStorage() {
+            const raw = safeStorage.get(RECAP_POPUP_STORAGE_KEY, null);
+            if (raw && typeof raw === 'object') {
+                return {
+                    seen: (raw.seen && typeof raw.seen === 'object') ? raw.seen : {},
+                    snoozed: (raw.snoozed && typeof raw.snoozed === 'object') ? raw.snoozed : {}
+                };
+            }
+            return { seen: {}, snoozed: {} };
+        }
+
+        function getLocalDateStamp(d = new Date()) {
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        function buildRecapPopupToken(user, type, key) {
+            return `${String(user || '').trim().toLowerCase()}::${type}::${key}`;
+        }
+
+        function markRecapPopupSeen(user, type, key) {
+            if (!user || !type || !key) return;
+            const store = getRecapPopupStorage();
+            const token = buildRecapPopupToken(user, type, key);
+            store.seen[token] = Date.now();
+            delete store.snoozed[token];
+            safeStorage.set(RECAP_POPUP_STORAGE_KEY, store);
+        }
+
+        function snoozeRecapPopupForToday(user, type, key) {
+            if (!user || !type || !key) return;
+            const store = getRecapPopupStorage();
+            const token = buildRecapPopupToken(user, type, key);
+            store.snoozed[token] = getLocalDateStamp(new Date());
+            safeStorage.set(RECAP_POPUP_STORAGE_KEY, store);
+        }
+
+        function isRecapPopupSeenOrSnoozed(user, type, key, todayStamp) {
+            const store = getRecapPopupStorage();
+            const token = buildRecapPopupToken(user, type, key);
+            if (store.seen[token]) return true;
+            if (store.snoozed[token] === todayStamp) return true;
+            return false;
+        }
+
+        function getISOWeekInfo(date) {
+            const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+            const dayNum = d.getUTCDay() || 7;
+            d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+            const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+            const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+            const isoYear = d.getUTCFullYear();
+            return {
+                year: isoYear,
+                week: weekNo,
+                key: `${isoYear}-W${String(weekNo).padStart(2, '0')}`,
+                altKey: `${isoYear}-W${weekNo}`
+            };
+        }
+
+        function getPeriodicRecapCandidates(now = new Date()) {
+            const y = now.getFullYear();
+            const m = now.getMonth() + 1;
+            const d = now.getDate();
+            const dow = now.getDay(); // 0=일, 1=월, 2=화, 3=수
+            const list = [];
+
+            // 1순위: 연말 (12월 중순 넘어서 = 12월 16일 ~ 12월 31일)
+            if (m === 12 && d >= 16) {
+                list.push({
+                    type: 'yearly',
+                    keys: [String(y)],
+                    badge: '🏆 연말 결산',
+                    emoji: '🏆',
+                    title: `${y}년 연말 결산이 도착했어요!`,
+                    subtitle: '올 한 해를 가득 채운 음악 이야기를 감상해 보세요',
+                    durationHint: '~6분'
+                });
+            }
+
+            // 2순위: 반기초 (상반기 1~6월 결산 → 7월 1일 ~ 7월 7일)
+            if (m === 7 && d >= 1 && d <= 7) {
+                list.push({
+                    type: 'halfyearly',
+                    keys: [`${y}-H1`, `${y}-1H`, `${y}-S1`],
+                    badge: '🌗 상반기 결산',
+                    emoji: '🌗',
+                    title: `${y}년 상반기(1~6월) 결산!`,
+                    subtitle: '1월부터 6월까지의 음악 여정을 돌아보세요',
+                    durationHint: '~5분'
+                });
+            }
+
+            // 3순위: 분기초 (1·4·7·10월 1일 ~ 7일 → 직전 분기 결산)
+            if (d >= 1 && d <= 7 && [1, 4, 7, 10].includes(m)) {
+                const qYear = m === 1 ? y - 1 : y;
+                const qNum = m === 1 ? 4 : (m === 4 ? 1 : (m === 7 ? 2 : 3));
+                const qRange = { 1: '1~3월', 2: '4~6월', 3: '7~9월', 4: '10~12월' }[qNum];
+                list.push({
+                    type: 'quarterly',
+                    keys: [`${qYear}-Q${qNum}`],
+                    badge: `🍂 ${qNum}분기 결산`,
+                    emoji: '🍂',
+                    title: `${qYear}년 ${qNum}분기(${qRange}) 결산!`,
+                    subtitle: '지난 분기 가장 사랑했던 음악을 꺼내보세요',
+                    durationHint: '~3분'
+                });
+            }
+
+            // 4순위: 달초 (매월 1일 ~ 7일 → 지난달 월간 결산)
+            if (d >= 1 && d <= 7) {
+                const prevMonth = new Date(y, m - 2, 1);
+                const py = prevMonth.getFullYear();
+                const pm = prevMonth.getMonth() + 1;
+                const pmKey = `${py}-${String(pm).padStart(2, '0')}`;
+                list.push({
+                    type: 'monthly',
+                    keys: [pmKey],
+                    badge: `🗓️ ${pm}월 월간 결산`,
+                    emoji: '🗓️',
+                    title: `${py}년 ${pm}월 결산이 도착했어요!`,
+                    subtitle: '지난 한 달 동안의 플레이 기록을 만나보세요',
+                    durationHint: '~2분'
+                });
+            }
+
+            // 5순위: 주초 (매주 월~수 → 지난주 주간 결산)
+            if (dow >= 1 && dow <= 3) {
+                const prevWeekDate = new Date(y, m - 1, d - 7);
+                const iso = getISOWeekInfo(prevWeekDate);
+                const keys = iso.key === iso.altKey ? [iso.key] : [iso.key, iso.altKey];
+                list.push({
+                    type: 'weekly',
+                    keys,
+                    badge: `📅 ${iso.week}주차 주간 결산`,
+                    emoji: '📅',
+                    title: `지난주(${iso.key}) 음악 결산!`,
+                    subtitle: '지난 한 주 동안 가장 자주 들은 곡을 확인해 보세요',
+                    durationHint: '~1분'
+                });
+            }
+
+            return list;
+        }
+
+        function resolveUserRecapBuckets(rawData, username) {
+            if (!rawData || typeof rawData !== 'object') return null;
+            const targetLower = String(username || '').trim().toLowerCase();
+            const hasBuckets = (obj) => Boolean(
+                obj && typeof obj === 'object' &&
+                (obj.weekly || obj.monthly || obj.quarterly || obj.halfyearly || obj.yearly)
+            );
+
+            if (rawData.users && typeof rawData.users === 'object') {
+                if (rawData.users[username]) return rawData.users[username];
+                const matchedKey = Object.keys(rawData.users).find(k => k.toLowerCase() === targetLower);
+                if (matchedKey) return rawData.users[matchedKey];
+                return null;
+            }
+
+            if (hasBuckets(rawData)) {
+                const owner = String(rawData.user || rawData.username || '').trim().toLowerCase();
+                if (!owner || owner === targetLower) return rawData;
+                return null;
+            }
+
+            if (rawData[username] && hasBuckets(rawData[username])) return rawData[username];
+            const directKey = Object.keys(rawData).find(k => k.toLowerCase() === targetLower && hasBuckets(rawData[k]));
+            if (directKey) return rawData[directKey];
+
+            return null;
+        }
+
+        function findRecapEntryInBuckets(buckets, type, candidateKeys) {
+            const bucket = buckets && buckets[type];
+            if (!bucket) return null;
+
+            const isUsable = (entry) => {
+                if (!entry || typeof entry !== 'object') return false;
+                const plays = entry.totalPlays ?? entry.total_plays ?? entry.plays;
+                if (typeof plays === 'number' && plays <= 0) return false;
+                return true;
+            };
+
+            if (Array.isArray(bucket)) {
+                for (const key of candidateKeys) {
+                    const found = bucket.find(item =>
+                        item && (item.key === key || item.id === key || item.periodKey === key)
+                    );
+                    if (isUsable(found)) return { key: found.key || found.id || key, record: found };
+                }
+                return null;
+            }
+
+            if (typeof bucket === 'object') {
+                for (const key of candidateKeys) {
+                    if (isUsable(bucket[key])) return { key, record: bucket[key] };
+                }
+            }
+            return null;
+        }
+
+        function pickLatestRecapEntryInBucket(buckets, type) {
+            const bucket = buckets && buckets[type];
+            if (!bucket) return null;
+            if (Array.isArray(bucket)) {
+                const valid = bucket.filter(item => item && (item.totalPlays ?? item.total_plays ?? 1) > 0);
+                if (!valid.length) return null;
+                const sorted = [...valid].sort((a, b) => String(b.key || b.id || '').localeCompare(String(a.key || a.id || '')));
+                return { key: sorted[0].key || sorted[0].id, record: sorted[0] };
+            }
+            if (typeof bucket === 'object') {
+                const keys = Object.keys(bucket)
+                    .filter(k => bucket[k] && (bucket[k].totalPlays ?? bucket[k].total_plays ?? 1) > 0)
+                    .sort((a, b) => b.localeCompare(a));
+                if (!keys.length) return null;
+                return { key: keys[0], record: bucket[keys[0]] };
+            }
+            return null;
+        }
+
+        async function ensureRecapBucketsLoaded(username) {
+            let buckets = null;
+            if (typeof recapArchiveState !== 'undefined' && recapArchiveState) {
+                const existing = recapArchiveState.data || recapArchiveState.archive || recapArchiveState.raw || null;
+                buckets = resolveUserRecapBuckets(existing, username);
+                if (!buckets && typeof loadRecapArchive === 'function') {
+                    try {
+                        await Promise.resolve(loadRecapArchive(false));
+                    } catch {}
+                    const refreshed = recapArchiveState.data || recapArchiveState.archive || recapArchiveState.raw || null;
+                    buckets = resolveUserRecapBuckets(refreshed, username);
+                }
+            }
+            if (!buckets) {
+                try {
+                    const res = await fetch(`./recap-archive.json?t=${Date.now()}`, { cache: 'no-store' });
+                    if (res.ok) {
+                        const json = await res.json();
+                        buckets = resolveUserRecapBuckets(json, username);
+                    }
+                } catch {}
+            }
+            return buckets;
+        }
+
+        function openRecapPromptModal(payload) {
+            const modal = document.getElementById('recap-prompt-modal');
+            if (!modal || !payload) return;
+
+            activeRecapPrompt = payload;
+            const { candidate, record, key } = payload;
+
+            const badgeEl = document.getElementById('recap-prompt-badge');
+            const emojiEl = document.getElementById('recap-prompt-emoji');
+            const titleEl = document.getElementById('recap-prompt-title');
+            const subEl = document.getElementById('recap-prompt-subtitle');
+            const previewEl = document.getElementById('recap-prompt-preview');
+
+            if (badgeEl) {
+                badgeEl.textContent = candidate.durationHint
+                    ? `${candidate.badge} · ${candidate.durationHint}`
+                    : candidate.badge;
+            }
+            if (emojiEl) emojiEl.textContent = candidate.emoji || '🎬';
+            if (titleEl) titleEl.textContent = candidate.title;
+            if (subEl) {
+                const labelText = record && record.label ? `${record.label} · ` : '';
+                subEl.textContent = `${labelText}${candidate.subtitle}`;
+            }
+
+            if (previewEl && record && typeof record === 'object') {
+                const lines = [];
+                const mins = Number(record.totalMinutes ?? record.total_minutes ?? 0);
+                const plays = Number(record.totalPlays ?? record.total_plays ?? 0);
+                if (mins > 0 || plays > 0) {
+                    const parts = [];
+                    if (mins > 0) parts.push(`${mins.toLocaleString()}분 감상`);
+                    if (plays > 0) parts.push(`${plays.toLocaleString()}곡 재생`);
+                    lines.push(`<div class="flex items-center justify-between gap-2"><span class="text-slate-400">총 감상</span><span class="font-extrabold text-white">${escapeHTML(parts.join(' · '))}</span></div>`);
+                }
+                const topTrack = Array.isArray(record.topTracks) && record.topTracks[0] ? record.topTracks[0] : null;
+                if (topTrack && (topTrack.track || topTrack.title)) {
+                    const tName = topTrack.track || topTrack.title;
+                    const tArtist = topTrack.artist ? ` — ${topTrack.artist}` : '';
+                    lines.push(`<div class="flex items-center justify-between gap-2"><span class="text-slate-400 shrink-0">최애곡</span><span class="font-bold text-white truncate">${escapeHTML(tName + tArtist)}</span></div>`);
+                }
+                const topArtist = Array.isArray(record.topArtists) && record.topArtists[0] ? record.topArtists[0] : null;
+                if (topArtist && (topArtist.artist || topArtist.name)) {
+                    lines.push(`<div class="flex items-center justify-between gap-2"><span class="text-slate-400 shrink-0">최애 아티스트</span><span class="font-bold text-sp-green truncate">${escapeHTML(topArtist.artist || topArtist.name)}</span></div>`);
+                }
+                if (record.personality && record.personality.title) {
+                    const pText = `${record.personality.emoji ? record.personality.emoji + ' ' : ''}${record.personality.title}`;
+                    lines.push(`<div class="flex items-center justify-between gap-2"><span class="text-slate-400 shrink-0">음악 성향</span><span class="font-bold text-lb-lavender truncate">${escapeHTML(pText)}</span></div>`);
+                }
+
+                if (lines.length) {
+                    previewEl.innerHTML = lines.join('');
+                    previewEl.classList.remove('hidden');
+                } else {
+                    previewEl.innerHTML = '';
+                    previewEl.classList.add('hidden');
+                }
+            } else if (previewEl) {
+                previewEl.innerHTML = '';
+                previewEl.classList.add('hidden');
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeRecapPromptModal(action = 'dismiss') {
+            const modal = document.getElementById('recap-prompt-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+            if (activeRecapPrompt && !activeRecapPrompt.isPreview) {
+                const { user, type, key } = activeRecapPrompt;
+                if (action === 'later') {
+                    snoozeRecapPopupForToday(user, type, key);
+                } else if (action === 'dismiss' || action === 'opened') {
+                    markRecapPopupSeen(user, type, key);
+                }
+            }
+            activeRecapPrompt = null;
+        }
+
+        function launchRecapFromPrompt(chosenStyle) {
+            const payload = activeRecapPrompt;
+            if (!payload) return;
+            const { type, key, record } = payload;
+
+            closeRecapPromptModal('opened');
+
+            if (typeof setRecapStyle === 'function') {
+                setRecapStyle(chosenStyle);
+            } else if (typeof recapArchiveState !== 'undefined' && recapArchiveState) {
+                recapArchiveState.style = chosenStyle;
+            }
+
+            if (typeof recapArchiveState !== 'undefined' && recapArchiveState) {
+                recapArchiveState.type = type;
+            }
+
+            switchTab('studio');
+            if (typeof renderRecapArchivePanel === 'function') {
+                try { renderRecapArchivePanel(); } catch {}
+            }
+
+            const storyModal = document.getElementById('recap-story-modal');
+            const isStoryOpen = () => storyModal && !storyModal.classList.contains('hidden');
+
+            // 1차 시도: openRecapStory 시그니처를 안전하게 판별해 직접 실행 (BGM 사용자 제스처 유지)
+            if (typeof openRecapStory === 'function') {
+                try {
+                    const fnHeader = Function.prototype.toString.call(openRecapStory).slice(0, 140);
+                    const match = fnHeader.match(/\(([^)]*)\)/);
+                    const params = match ? match[1].split(',').map(s => s.trim()).filter(Boolean) : [];
+                    if (params.length >= 2) {
+                        openRecapStory(type, key);
+                    } else if (params.length === 1) {
+                        const p0 = params[0].toLowerCase();
+                        if (p0.includes('key') || p0 === 'k' || p0 === 'id') {
+                            openRecapStory(key);
+                        } else {
+                            openRecapStory(record || key);
+                        }
+                    } else {
+                        openRecapStory(type, key);
+                    }
+                } catch {}
+            }
+
+            // 2차 폴백: 아직 스토리 모달이 안 열렸으면 스튜디오 아카이브 카드 클릭으로 열기
+            if (!isStoryOpen()) {
+                const grid = document.getElementById('recap-period-grid');
+                if (grid) {
+                    const safeKey = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(key) : key;
+                    let targetCard = grid.querySelector(
+                        `[data-key="${safeKey}"], [data-rkey="${safeKey}"], [data-period-key="${safeKey}"], [data-period="${safeKey}"]`
+                    );
+                    if (!targetCard) {
+                        const labelStr = (record && record.label) ? String(record.label) : '';
+                        targetCard = Array.from(grid.querySelectorAll('button, [role="button"]')).find(el => {
+                            const txt = el.textContent || '';
+                            return txt.includes(key) || (labelStr && txt.includes(labelStr));
+                        });
+                    }
+                    if (targetCard) targetCard.click();
+                }
+            }
+        }
+
+        async function checkAndShowPeriodicRecapPopup(options = {}) {
+            const { forceType = '', now = new Date() } = options || {};
+            const activeUser = getActiveUsername();
+            if (!activeUser) return false;
+            if (typeof isEasyMode === 'function' && isEasyMode()) return false;
+            if (state.sharedUser && !forceType) return false;
+
+            const startTab = (urlParams.get('tab') || '').trim();
+            const recapParam = (urlParams.get('recap') || '').trim();
+            if (!forceType && (recapParam || startTab === 'studio' || startTab === 'archive')) return false;
+
+            const blockingIds = ['onboarding-modal', 'recap-story-modal', 'drive-mode-modal', 'settings-modal'];
+            if (!forceType && blockingIds.some(id => {
+                const el = document.getElementById(id);
+                return el && !el.classList.contains('hidden');
+            })) return false;
+
+            const buckets = await ensureRecapBucketsLoaded(activeUser);
+            if (!buckets) return false;
+
+            // 테스트/미리보기 호출 (?test_recap_popup=yearly 등 또는 previewRecapPopup('yearly'))
+            if (forceType && forceType !== 'auto') {
+                const metaMap = {
+                    yearly: { badge: '🏆 연말 결산', emoji: '🏆', title: '연말 결산이 도착했어요!', subtitle: '올 한 해를 가득 채운 음악 이야기를 감상해 보세요', durationHint: '~6분' },
+                    halfyearly: { badge: '🌗 상반기 결산', emoji: '🌗', title: '상반기(1~6월) 결산!', subtitle: '1월부터 6월까지의 음악 여정을 돌아보세요', durationHint: '~5분' },
+                    quarterly: { badge: '🍂 분기 결산', emoji: '🍂', title: '지난 분기 결산!', subtitle: '지난 분기 가장 사랑했던 음악을 꺼내보세요', durationHint: '~3분' },
+                    monthly: { badge: '🗓️ 월간 결산', emoji: '🗓️', title: '지난달 월간 결산!', subtitle: '지난 한 달 동안의 플레이 기록을 만나보세요', durationHint: '~2분' },
+                    weekly: { badge: '📅 주간 결산', emoji: '📅', title: '지난주 주간 결산!', subtitle: '지난 한 주 동안 가장 자주 들은 곡을 확인해 보세요', durationHint: '~1분' }
+                };
+                const picked = pickLatestRecapEntryInBucket(buckets, forceType);
+                if (!picked) {
+                    showToast(`아카이브에 ${forceType} 리캡 데이터가 아직 없습니다.`, 'info');
+                    return false;
+                }
+                openRecapPromptModal({
+                    user: activeUser,
+                    type: forceType,
+                    key: picked.key,
+                    record: picked.record,
+                    candidate: metaMap[forceType] || metaMap.weekly,
+                    isPreview: true
+                });
+                return true;
+            }
+
+            const candidates = getPeriodicRecapCandidates(now);
+            if (!candidates.length) return false;
+
+            // 우선순위가 가장 높으면서 실제 아카이브 데이터가 존재하는 1개 기간만 선정
+            let topExisting = null;
+            for (const cand of candidates) {
+                const hit = findRecapEntryInBuckets(buckets, cand.type, cand.keys);
+                if (hit) {
+                    topExisting = { candidate: cand, key: hit.key, record: hit.record };
+                    break;
+                }
+            }
+            if (!topExisting) return false;
+
+            const todayStamp = getLocalDateStamp(now);
+            if (!forceType && isRecapPopupSeenOrSnoozed(activeUser, topExisting.candidate.type, topExisting.key, todayStamp)) {
+                return false;
+            }
+
+            openRecapPromptModal({
+                user: activeUser,
+                type: topExisting.candidate.type,
+                key: topExisting.key,
+                record: topExisting.record,
+                candidate: topExisting.candidate,
+                isPreview: Boolean(forceType)
+            });
+            return true;
+        }
+
+        window.previewRecapPopup = (type = 'auto') => checkAndShowPeriodicRecapPopup({ forceType: type });
+
         function init() {
             applyThemeAndSkin();
             applyAppMode();
@@ -766,6 +1250,39 @@ function switchTab(tabName) {
                 switchTab('studio');
             }
         
+            // 주기별 리캡 / 랩드 자동 안내 팝업 이벤트 바인딩 및 체크
+            const recapPromptModal = document.getElementById('recap-prompt-modal');
+            const btnCloseRecapPrompt = document.getElementById('btn-close-recap-prompt');
+            const btnRecapPromptYtm = document.getElementById('btn-recap-prompt-ytm');
+            const btnRecapPromptWrapped = document.getElementById('btn-recap-prompt-wrapped');
+            const btnRecapPromptLater = document.getElementById('btn-recap-prompt-later');
+            const btnRecapPromptDismiss = document.getElementById('btn-recap-prompt-dismiss');
+
+            if (btnCloseRecapPrompt) btnCloseRecapPrompt.addEventListener('click', () => closeRecapPromptModal('dismiss'));
+            if (btnRecapPromptLater) btnRecapPromptLater.addEventListener('click', () => closeRecapPromptModal('later'));
+            if (btnRecapPromptDismiss) btnRecapPromptDismiss.addEventListener('click', () => closeRecapPromptModal('dismiss'));
+            if (btnRecapPromptYtm) btnRecapPromptYtm.addEventListener('click', () => launchRecapFromPrompt('ytm'));
+            if (btnRecapPromptWrapped) btnRecapPromptWrapped.addEventListener('click', () => launchRecapFromPrompt('wrapped'));
+            if (recapPromptModal) {
+                recapPromptModal.addEventListener('click', (e) => {
+                    if (e.target.id === 'recap-prompt-modal') closeRecapPromptModal('later');
+                });
+            }
+            document.addEventListener('keydown', (e) => {
+                if (e.key !== 'Escape') return;
+                const pm = document.getElementById('recap-prompt-modal');
+                if (pm && !pm.classList.contains('hidden')) closeRecapPromptModal('later');
+            });
+
+            const testRecapPopupParam = (urlParams.get('test_recap_popup') || '').trim().toLowerCase();
+            if (getActiveUsername()) {
+                setTimeout(() => {
+                    checkAndShowPeriodicRecapPopup({
+                        forceType: testRecapPopupParam || ''
+                    });
+                }, 900);
+            }
+
             // 실시간 / 서버연동 전환 버튼 (기본: 서버연동, 실시간 전환 시 현재 주/월/년 탭 조건만큼 한 번에 로드)
             document.addEventListener('click', async (e) => {
                 const modeBtn = e.target.closest('.stats-mode-btn');
