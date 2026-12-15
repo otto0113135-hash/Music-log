@@ -487,3 +487,40 @@
             border: 2px solid #111111;
             box-shadow: 0 8px 0 rgba(17, 17, 17, 0.22);
         }
+
+        /* =========================================================
+           주기별 리캡 / 랩드 자동 안내 팝업 스타일
+           ========================================================= */
+        html[data-app-mode="easy"] #recap-prompt-modal {
+            display: none !important;
+        }
+        @keyframes recapPromptIn {
+            from { opacity: 0; transform: translateY(14px) scale(0.96); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .recap-prompt-card {
+            animation: recapPromptIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .recap-prompt-glow {
+            background: radial-gradient(ellipse 85% 80% at 50% -10%, rgba(29, 185, 84, 0.32) 0%, rgba(168, 85, 247, 0.16) 48%, transparent 78%);
+        }
+        .recap-prompt-ytm-btn {
+            background: linear-gradient(135deg, #ff0033 0%, #c81d4e 100%);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+        }
+        .recap-prompt-ytm-btn:hover {
+            filter: brightness(1.08);
+        }
+        .recap-prompt-wrapped-btn {
+            background: linear-gradient(135deg, #1DB954 0%, #10b981 55%, #22d3ee 100%);
+            color: #05140b;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+        }
+        .recap-prompt-wrapped-btn:hover {
+            filter: brightness(1.06);
+        }
+        html[data-mode="light"] .recap-prompt-wrapped-btn,
+        html[data-mode="light"] .recap-prompt-wrapped-btn * {
+            color: #05140b;
+        }

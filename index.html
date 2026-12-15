@@ -1313,6 +1313,65 @@
         </div>
     </div>
 
+    <!-- =========================================================
+         주기별 지난 기간 리캡 / 랩드 자동 안내 팝업 (주초·달초·분기초·상반기·연말)
+         ========================================================= -->
+    <div id="recap-prompt-modal" class="fixed inset-0 z-[72] hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+        <div class="recap-prompt-card relative w-full max-w-sm rounded-3xl bg-lb-card border border-lb-border shadow-2xl overflow-hidden">
+            <div class="recap-prompt-glow pointer-events-none absolute inset-x-0 top-0 h-36"></div>
+
+            <div class="relative p-5 sm:p-6 space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                    <span id="recap-prompt-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sp-green/15 border border-sp-green/35 text-[11px] font-extrabold text-sp-green">
+                        🏆 결산 도착
+                    </span>
+                    <button id="btn-close-recap-prompt" type="button" aria-label="팝업 닫기"
+                        class="w-8 h-8 rounded-full bg-lb-elevated hover:bg-lb-border text-slate-300 text-xs font-bold flex items-center justify-center transition active:scale-95">
+                        ✕
+                    </button>
+                </div>
+
+                <div class="text-center space-y-1.5 pt-1">
+                    <div id="recap-prompt-emoji" class="w-14 h-14 mx-auto rounded-2xl bg-lb-elevated border border-white/10 shadow-lg flex items-center justify-center text-3xl">
+                        🎬
+                    </div>
+                    <h3 id="recap-prompt-title" class="text-lg sm:text-xl font-black text-white tracking-tight pt-1">
+                        지난 기간 결산이 도착했어요!
+                    </h3>
+                    <p id="recap-prompt-subtitle" class="text-xs text-slate-400 leading-relaxed">
+                        YouTube 리캡과 Spotify 랩드 중 원하는 스타일로 감상해 보세요
+                    </p>
+                </div>
+
+                <div id="recap-prompt-preview" class="hidden rounded-2xl bg-lb-bg/85 border border-lb-border p-3.5 space-y-2 text-xs"></div>
+
+                <div class="grid grid-cols-2 gap-2.5 pt-1">
+                    <button id="btn-recap-prompt-ytm" type="button"
+                        class="recap-prompt-ytm-btn keep-white py-3 px-3 rounded-2xl text-xs font-extrabold shadow-lg active:scale-95 transition flex flex-col items-center justify-center gap-0.5">
+                        <span class="text-sm">▶ YouTube 리캡</span>
+                        <span class="text-[10px] font-semibold opacity-85">스토리 카드 스타일</span>
+                    </button>
+                    <button id="btn-recap-prompt-wrapped" type="button"
+                        class="recap-prompt-wrapped-btn py-3 px-3 rounded-2xl text-xs font-extrabold shadow-lg active:scale-95 transition flex flex-col items-center justify-center gap-0.5">
+                        <span class="text-sm">✨ Spotify 랩드</span>
+                        <span class="text-[10px] font-bold opacity-85">다크 네온 오로라</span>
+                    </button>
+                </div>
+
+                <div class="flex items-center justify-between pt-1 border-t border-lb-border/70 text-[11px]">
+                    <button id="btn-recap-prompt-later" type="button"
+                        class="py-1.5 px-2 rounded-lg text-slate-400 hover:text-white font-bold transition">
+                        내일 다시 알림
+                    </button>
+                    <button id="btn-recap-prompt-dismiss" type="button"
+                        class="py-1.5 px-2 rounded-lg text-slate-500 hover:text-slate-300 font-semibold transition">
+                        이번 기간 다시 보지 않기
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="./js/core.js" defer></script>
     <script src="./js/discover.js" defer></script>
     <script src="./js/home.js" defer></script>
