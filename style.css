@@ -279,7 +279,7 @@
         .story-pattern-diag { background-image: repeating-linear-gradient(-45deg, rgba(255,255,255,0.11) 0, rgba(255,255,255,0.11) 2px, transparent 2px, transparent 14px); }
         .story-pattern-rings { background-image: radial-gradient(circle at 80% 18%, rgba(255,255,255,0.22) 0, rgba(255,255,255,0.22) 2px, transparent 2px), radial-gradient(circle at 20% 82%, rgba(255,255,255,0.18) 0, rgba(255,255,255,0.18) 3px, transparent 3px); background-size: 44px 44px; }
         @keyframes storyProgressFill { from { width: 0%; } to { width: 100%; } }
-        .story-bar-active { animation: storyProgressFill 6s linear forwards; }
+        .story-bar-active { animation: storyProgressFill var(--story-dur, 6s) linear forwards; }
         .story-bar-paused { animation-play-state: paused !important; }
         @keyframes storyPopIn {
             from { opacity: 0; transform: translateY(10px) scale(0.98); }
@@ -333,4 +333,157 @@
             padding-top: 0.85rem;
             padding-bottom: 0.85rem;
             font-size: 0.875rem;
+        }
+
+        /* =========================================================
+           Spotify 랩드 (Wrapped) 다크 네온 오로라 · 3D 플립 · 바텀시트
+           및 YouTube 리캡 확장 카드 전용 스타일
+           ========================================================= */
+        html[data-mode="light"] #recap-story-modal.wrapped-mode .text-white {
+            color: #ffffff;
+        }
+        html[data-mode="light"] #recap-story-modal.wrapped-mode .text-slate-200 {
+            color: #e2e8f0;
+        }
+        html[data-mode="light"] #recap-story-modal.wrapped-mode .text-slate-300 {
+            color: #cbd5e1;
+        }
+        html[data-mode="light"] #recap-story-modal.wrapped-mode .text-slate-400 {
+            color: #94a3b8;
+        }
+        html[data-mode="light"] #recap-story-modal.wrapped-mode .border-white\/10 {
+            border-color: rgba(255, 255, 255, 0.12);
+        }
+        html[data-mode="light"] #recap-story-modal.wrapped-mode .bg-white\/5 {
+            background-color: rgba(255, 255, 255, 0.06);
+        }
+        html[data-mode="light"] #recap-story-modal.wrapped-mode .bg-white\/10 {
+            background-color: rgba(255, 255, 255, 0.12);
+        }
+
+        @keyframes wrappedAuroraShift {
+            0%   { background-position: 0% 25%; transform: scale(1) rotate(0deg); }
+            50%  { background-position: 100% 75%; transform: scale(1.08) rotate(2deg); }
+            100% { background-position: 0% 25%; transform: scale(1) rotate(0deg); }
+        }
+        .wrapped-aurora-layer {
+            position: absolute;
+            inset: -18%;
+            background-size: 200% 200%;
+            filter: blur(42px) saturate(1.35);
+            opacity: 0.72;
+            animation: wrappedAuroraShift 11s ease-in-out infinite;
+            pointer-events: none;
+        }
+        .wrapped-noise-overlay {
+            position: absolute;
+            inset: 0;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+            background-size: 18px 18px;
+            pointer-events: none;
+            opacity: 0.45;
+        }
+        .wrapped-glass {
+            background: rgba(12, 13, 20, 0.68);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow: 0 18px 42px rgba(0, 0, 0, 0.5);
+        }
+        .wrapped-neon-badge {
+            background: rgba(29, 185, 84, 0.18);
+            border: 1px solid rgba(30, 215, 96, 0.5);
+            color: #4ade80;
+            box-shadow: 0 0 18px rgba(29, 185, 84, 0.25);
+        }
+
+        @keyframes wrappedZoomIn {
+            from { opacity: 0; transform: scale(0.82) translateY(16px); }
+            to   { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .wrapped-zoom-in {
+            animation: wrappedZoomIn 0.48s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+
+        /* 3D 홀로그램 트레이딩 카드 플립 */
+        .wrapped-flip-scene {
+            perspective: 1100px;
+        }
+        .wrapped-flip-card {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d;
+            transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+            cursor: pointer;
+        }
+        .wrapped-flip-card.is-flipped {
+            transform: rotateY(180deg);
+        }
+        .wrapped-flip-face {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: 26px;
+            overflow: hidden;
+        }
+        .wrapped-flip-back {
+            transform: rotateY(180deg);
+        }
+        @keyframes holoSweep {
+            0%   { background-position: -140% 0; }
+            100% { background-position: 240% 0; }
+        }
+        .wrapped-holo-sheen {
+            background: linear-gradient(
+                118deg,
+                rgba(255,255,255,0) 24%,
+                rgba(56,189,248,0.22) 38%,
+                rgba(244,114,182,0.26) 48%,
+                rgba(250,204,21,0.24) 56%,
+                rgba(255,255,255,0) 70%
+            );
+            background-size: 260% 100%;
+            animation: holoSweep 4.2s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        /* 홀로그램 팩 흔들림 & 개봉 */
+        @keyframes packFloat {
+            0%, 100% { transform: translateY(0) rotate(-1.2deg); }
+            50%      { transform: translateY(-7px) rotate(1.2deg); }
+        }
+        .wrapped-pack-float {
+            animation: packFloat 2.4s ease-in-out infinite;
+        }
+
+        /* TOP 20 바텀시트 */
+        @keyframes sheetSlideUp {
+            from { transform: translateY(100%); opacity: 0.4; }
+            to   { transform: translateY(0); opacity: 1; }
+        }
+        .wrapped-bottom-sheet {
+            animation: sheetSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+
+        /* 앨범 스와이프 덱 */
+        .wrapped-deck-stage {
+            position: relative;
+            width: 248px;
+            height: 288px;
+            margin: 0 auto;
+        }
+        .wrapped-deck-item {
+            position: absolute;
+            inset: 0;
+            transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+        }
+
+        /* YouTube 리캡 폴라로이드 / 도장 카드 */
+        .ytm-polaroid {
+            background: #ffffff;
+            color: #111111;
+            border: 2px solid #111111;
+            box-shadow: 0 8px 0 rgba(17, 17, 17, 0.22);
         }
