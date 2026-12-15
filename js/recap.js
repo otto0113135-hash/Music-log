@@ -336,9 +336,17 @@
 
         const recapArchiveState = {
             data: null, loading: false, type: 'weekly', selectedYear: '',
+            style: safeStorage.get('lbkr_recap_style_v1', 'ytm') === 'wrapped' ? 'wrapped' : 'ytm',
             activeStory: null, slideIndex: 0, slides: [],
-            themeIndex: 0, paused: false, autoTimer: null, bgmMuted: false, summaryStyle: 'card', quizAnswered: false, quizPickedIdx: -1, sessionCopy: null,
+            themeIndex: 0, paused: false, autoTimer: null, bgmMuted: false, summaryStyle: 'card',
+            quizAnswered: false, quizPickedIdx: -1,
+            artistQuizAnswered: false, artistQuizPickedIdx: -1,
+            polaroidIndex: 0, polaroidTimer: null, polaroidAutoPaused: false,
+            sessionCopy: null,
         };
+
+        const RECAP_PERIOD_TYPES = ['weekly', 'monthly', 'quarterly', 'halfyearly', 'yearly'];
+
         const STORY_THEMES = [
             { name: '네온 팝', pattern: 'story-pattern-dots', exportColors: ['#56ccf2', '#f0f9ff', '#fef08a'], bgs: ['linear-gradient(155deg,#38bdf8 0%,#c4b5fd 52%,#fbcfe8 100%)','linear-gradient(160deg,#f472b6 0%,#fde68a 52%,#a7f3d0 100%)','linear-gradient(155deg,#fb7185 0%,#f9a8d4 48%,#c7d2fe 100%)','linear-gradient(160deg,#60a5fa 0%,#a5f3fc 52%,#f0abfc 100%)','linear-gradient(155deg,#fda4af 0%,#fef3c7 50%,#bfdbfe 100%)'] },
             { name: '선셋 바이브', pattern: 'story-pattern-diag', exportColors: ['#ff7e5f', '#feb47b', '#ffd1dc'], bgs: ['linear-gradient(160deg,#ff6b6b 0%,#ffa07a 52%,#ffe66d 100%)','linear-gradient(155deg,#f97316 0%,#fb7185 50%,#f5d0fe 100%)','linear-gradient(160deg,#fb923c 0%,#fde047 52%,#fca5a5 100%)','linear-gradient(155deg,#ec4899 0%,#f43f5e 48%,#fcd34d 100%)','linear-gradient(160deg,#fda4af 0%,#fdba74 52%,#fef08a 100%)'] },
@@ -360,11 +368,34 @@
             ['🐢', '🐼', '🐱'],
         ];
 
+        function detectRecapPeriodType(recap) {
+            if (recap && recap.periodType) return recap.periodType;
+            const k = String((recap && recap.key) || '');
+            if (/^\d{4}-W\d{2}$/.test(k)) return 'weekly';
+            if (/^\d{4}-\d{2}$/.test(k)) return 'monthly';
+            if (/^\d{4}-Q\d$/.test(k)) return 'quarterly';
+            if (/^\d{4}-H\d$/.test(k)) return 'halfyearly';
+            if (/^\d{4}$/.test(k)) return 'yearly';
+            return recapArchiveState.type || 'weekly';
+        }
+
+        function setRecapStyle(nextStyle) {
+            recapArchiveState.style = nextStyle === 'wrapped' ? 'wrapped' : 'ytm';
+            safeStorage.set('lbkr_recap_style_v1', recapArchiveState.style);
+            renderRecapArchivePanel();
+        }
+
         function maybeAutoOpenRecapFromURL() {
             if (recapArchiveState.autoOpenedFromUrl || !recapArchiveState.data) return;
             const params = new URLSearchParams(window.location.search);
             const rtype = (params.get('recap') || '').trim().toLowerCase();
-            if (!['weekly', 'monthly', 'yearly'].includes(rtype)) return;
+            if (!RECAP_PERIOD_TYPES.includes(rtype)) return;
+
+            const styleParam = (params.get('style') || '').trim().toLowerCase();
+            if (styleParam === 'wrapped' || styleParam === 'ytm') {
+                recapArchiveState.style = styleParam;
+                safeStorage.set('lbkr_recap_style_v1', styleParam);
+            }
 
             const rkey = (params.get('key') || '').trim();
             let found = getRecapUserBucket();
@@ -383,11 +414,12 @@
             recapArchiveState.autoOpenedFromUrl = true;
             recapArchiveState.type = rtype;
             renderRecapArchivePanel();
-            openRecapStory(periodMap[targetKey]);
+            openRecapStory(periodMap[targetKey], recapArchiveState.style);
 
             try {
                 params.delete('recap');
                 params.delete('key');
+                params.delete('style');
                 const qs = params.toString();
                 const cleanUrl = `${window.location.pathname}${qs ? '?' + qs : ''}${window.location.hash || ''}`;
                 window.history.replaceState({}, '', cleanUrl);
@@ -444,12 +476,16 @@
         function buildLiveFallbackStory() {
             const d = state.computed;
             if (!d || d.totalListens === 0) return null;
-            const topTracks = (d.topTracks || []).slice(0, 5).map(t => ({
+            const topTracks = (d.topTracks || []).slice(0, 10).map(t => ({
                 track: t.track,
                 artist: t.artist,
+                album: t.album || '',
                 plays: t.count,
                 minutes: Math.max(1, Math.round(t.count * 3.5)),
                 artwork: getCachedArtwork(t.artist, t.track, t.caaReleaseMbid, t.caaId) || '',
+                maxDayPlays: 0,
+                longestStreakDays: 1,
+                buckets: [],
             }));
             const topArtists = (d.topArtists || []).slice(0, 5).map(a => ({
                 artist: a.name,
@@ -457,14 +493,30 @@
                 minutes: Math.max(1, Math.round(a.count * 3.5)),
                 sharePct: Math.round((a.count / Math.max(1, d.totalListens)) * 100),
                 artwork: '',
+                topTrack: (topTracks.find(t => t.artist === a.name) || {}).track || '',
+                uniqueTracks: 1,
+                activeDays: d.streakDays || 1,
+                firstListenDate: '',
+            }));
+            const topAlbums = (d.topAlbums || []).slice(0, 5).map(al => ({
+                album: al.title || al.album || '',
+                artist: al.artist || '',
+                plays: al.count || 1,
+                minutes: Math.max(1, Math.round((al.count || 1) * 3.5)),
+                trackCount: 1,
+                topTrack: al.track || al.title || '',
+                artwork: getCachedArtwork(al.artist, al.track || al.title, al.caaReleaseMbid, al.caaId) || '',
             }));
             const topGenres = (d.genreBreakdown || []).slice(0, 5).map(g => ({
                 genre: g.name,
                 plays: g.count,
                 pct: g.pct,
             }));
+            const oldestListen = (d.recentListens && d.recentListens.length > 0) ? d.recentListens[d.recentListens.length - 1] : null;
+            const ptypeMap = { this_week: 'weekly', this_month: 'monthly', this_year: 'yearly', all_time: 'yearly' };
             return {
                 key: state.period,
+                periodType: ptypeMap[state.period] || 'weekly',
                 label: `${PERIOD_LABELS[state.period]} 미리보기`,
                 subLabel: '실시간 로드된 최근 기록 기준',
                 totalMinutes: Math.max(1, d.estimatedMinutes || 0),
@@ -473,10 +525,23 @@
                 uniqueArtists: d.uniqueArtists,
                 activeDays: d.streakDays || 1,
                 longestStreak: d.streakDays || 1,
-                topTracks,
+                repeatRatePct: Math.max(0, Math.min(100, Math.round((1 - (topTracks.length / Math.max(1, d.totalListens))) * 100))),
+                firstTrack: oldestListen ? {
+                    track: oldestListen.track,
+                    artist: oldestListen.artist,
+                    dateLabel: formatExactDateKR(oldestListen.listenedAt),
+                    timeLabel: '',
+                    artwork: getCachedArtwork(oldestListen.artist, oldestListen.track, oldestListen.caaReleaseMbid, oldestListen.caaId) || '',
+                } : null,
+                hourly: d.hourly || Array(24).fill(0),
+                weekday: d.daily || Array(7).fill(0),
+                topTracks: topTracks.slice(0, 5),
+                topTracks20: topTracks,
+                topAlbums,
                 topArtists,
                 topGenres,
                 topArtistCalendar: null,
+                monthlyTopTracks: [],
                 personality: {
                     row: 2, col: 2,
                     yLabel: '일관형', xLabel: '역동적',
@@ -495,11 +560,26 @@
             const gridEl = document.getElementById('recap-period-grid');
             if (!gridEl) return;
 
+            // 스타일 토글 버튼(YouTube 리캡 / Spotify 랩드) 갱신
+            document.querySelectorAll('.recap-style-btn').forEach(btn => {
+                const active = btn.dataset.rstyle === recapArchiveState.style;
+                if (btn.dataset.rstyle === 'wrapped') {
+                    btn.className = active
+                        ? 'recap-style-btn py-2 px-3 rounded-xl text-xs font-extrabold bg-gradient-to-r from-emerald-500 to-cyan-500 text-black shadow transition flex items-center justify-center gap-1.5'
+                        : 'recap-style-btn py-2 px-3 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition flex items-center justify-center gap-1.5';
+                } else {
+                    btn.className = active
+                        ? 'recap-style-btn py-2 px-3 rounded-xl text-xs font-extrabold bg-sp-green text-sp-fg shadow transition flex items-center justify-center gap-1.5'
+                        : 'recap-style-btn py-2 px-3 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition flex items-center justify-center gap-1.5';
+                }
+            });
+
+            // 5분할 기간 탭 갱신
             document.querySelectorAll('.recap-type-btn').forEach(btn => {
                 const active = btn.dataset.rtype === recapArchiveState.type;
                 btn.className = active
-                    ? 'recap-type-btn py-2 rounded-xl text-xs font-extrabold bg-sp-green text-sp-fg transition'
-                    : 'recap-type-btn py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition';
+                    ? 'recap-type-btn py-2 px-1 rounded-xl text-[11px] sm:text-xs font-extrabold bg-sp-green text-sp-fg transition text-center leading-tight shadow'
+                    : 'recap-type-btn py-2 px-1 rounded-xl text-[11px] sm:text-xs font-bold text-slate-400 hover:text-white transition text-center leading-tight';
             });
 
             if (recapArchiveState.loading) {
@@ -513,10 +593,10 @@
                 yearChipsEl.innerHTML = '';
                 gridEl.innerHTML = `
                     <div class="col-span-full rounded-2xl bg-lb-bg border border-lb-border p-4 text-center space-y-3">
-                        <p class="text-xs text-slate-400">GitHub Actions에서 <strong class="text-white">Update Music Recap Archive</strong>를 1회 실행하면<br>주차별(1~52주) · 월별(1~12월) · 연도별 리캡이 영구 저장됩니다.</p>
+                        <p class="text-xs text-slate-400">GitHub Actions에서 <strong class="text-white">Update Music Recap Archive</strong>를 1회 실행하면<br>1주 · 1달 · 분기 · 반기 · 1년 리캡/랩드가 영구 저장됩니다.</p>
                         <button id="btn-preview-live-story" type="button"
                             class="px-4 py-2 rounded-xl bg-sp-green hover:bg-sp-greenBright text-sp-fg text-xs font-extrabold shadow transition active:scale-95">
-                            ✨ 현재 기록으로 리캡 스토리 미리보기
+                            ✨ 현재 기록으로 ${recapArchiveState.style === 'wrapped' ? '랩드' : '리캡'} 미리보기
                         </button>
                     </div>
                 `;
@@ -528,20 +608,24 @@
                             showToast('먼저 재생 기록을 불러와 주세요.', 'error');
                             return;
                         }
-                        openRecapStory(fb);
+                        openRecapStory(fb, recapArchiveState.style);
                     });
                 }
                 return;
             }
 
-            metaEl.textContent = `@${found.username} · 누적 ${(found.bucket.totalListens || 0).toLocaleString()}곡 · 갱신 ${recapArchiveState.data.updatedAt || ''}`;
+            const modeHint = recapArchiveState.style === 'wrapped' ? '✨ Spotify 랩드 모드' : '▶ YouTube 리캡 모드';
+            metaEl.textContent = `@${found.username} · ${modeHint} · 누적 ${(found.bucket.totalListens || 0).toLocaleString()}곡 · 갱신 ${recapArchiveState.data.updatedAt || ''}`;
 
             const periodMap = found.bucket[recapArchiveState.type] || {};
             const allKeys = Object.keys(periodMap).sort().reverse();
 
             if (allKeys.length === 0) {
                 yearChipsEl.innerHTML = '';
-                gridEl.innerHTML = `<div class="col-span-full py-8 text-center text-xs text-slate-500">해당 구분에 기록된 리캡이 아직 없습니다.</div>`;
+                const needUpdateHint = (recapArchiveState.type === 'quarterly' || recapArchiveState.type === 'halfyearly')
+                    ? '<br><span class="text-[11px] text-slate-400 mt-1 inline-block">build_recap_archive.py 업데이트 후 워크플로우를 1회 실행하면 분기·반기 카드가 생성됩니다.</span>'
+                    : '';
+                gridEl.innerHTML = `<div class="col-span-full py-8 text-center text-xs text-slate-500">해당 구분에 기록된 아카이브가 아직 없습니다.${needUpdateHint}</div>`;
                 return;
             }
 
@@ -566,18 +650,17 @@
                 yearChipsEl.innerHTML = '';
             }
 
+            const isWrappedStyle = recapArchiveState.style === 'wrapped';
             gridEl.innerHTML = filteredKeys.map(k => {
                 const item = periodMap[k];
                 const topArtist = (item.topArtists && item.topArtists[0]) ? item.topArtists[0].artist : '-';
-                const emoji = (item.personality && item.personality.emoji) || '🎧';
-                const shortTitle = recapArchiveState.type === 'weekly'
-                    ? item.label.replace(/^\d{4}년\s*/, '')
-                    : recapArchiveState.type === 'monthly'
-                        ? item.label.replace(/^\d{4}년\s*/, '')
-                        : item.label;
+                const emoji = isWrappedStyle ? '✨' : ((item.personality && item.personality.emoji) || '🎧');
+                const shortTitle = recapArchiveState.type === 'yearly'
+                    ? item.label
+                    : item.label.replace(/^\d{4}년\s*/, '');
                 return `
                     <button type="button" data-rkey="${escapeHTML(k)}"
-                        class="recap-period-card group text-left p-3.5 rounded-2xl bg-lb-bg/90 hover:bg-lb-elevated border border-lb-border hover:border-sp-green/60 transition active:scale-[0.98] space-y-1.5">
+                        class="recap-period-card group text-left p-3.5 rounded-2xl ${isWrappedStyle ? 'bg-gradient-to-br from-[#0e141f] to-[#0b0d14] hover:from-[#12202d] hover:to-[#0f1320] border-emerald-500/30 hover:border-emerald-400' : 'bg-lb-bg/90 hover:bg-lb-elevated border-lb-border hover:border-sp-green/60'} border transition active:scale-[0.98] space-y-1.5">
                         <div class="flex items-center justify-between gap-1">
                             <span class="text-sm font-black text-white group-hover:text-sp-green transition">${escapeHTML(shortTitle)}</span>
                             <span class="text-base">${emoji}</span>
@@ -594,7 +677,7 @@
             gridEl.querySelectorAll('.recap-period-card').forEach(btn => {
                 btn.addEventListener('click', () => {
                     const item = periodMap[btn.dataset.rkey];
-                    if (item) openRecapStory(item);
+                    if (item) openRecapStory(item, recapArchiveState.style);
                 });
             });
         }
@@ -630,7 +713,6 @@
             const g1 = (recap.topGenres || [])[0];
             const totalPlays = Math.max(1, recap.totalPlays || 1);
 
-            // 1) 한 곡 패기 / 무한반복 상
             if (t1) {
                 const share = Math.round((t1.plays / totalPlays) * 100);
                 const title = pickRandom(['🔁 한 곡 패기상', '💿 리플레이 버튼 파괴상', '🎧 고막 점령상', '🔂 무한반복 장인상']);
@@ -643,7 +725,6 @@
                 awards.push({ badge: title, winner: `${t1.track}`, sub: t1.artist, comment });
             }
 
-            // 2) 이전 기간 대비 떡상상 / 식어버린 사랑상 (비교 데이터 있을 때)
             const prevArtists = (recap.prev && recap.prev.topArtists) || [];
             const curArtists = recap.topArtists || [];
             if (prevArtists.length > 0 && curArtists.length > 0) {
@@ -690,7 +771,6 @@
                 });
             }
 
-            // 3) 장르 / 다양성 어워즈
             const divPct = (recap.personality && recap.personality.diversityPct) || 50;
             if (g1 && g1.pct >= 45) {
                 awards.push({
@@ -778,20 +858,24 @@
                 '🎰 찍어보세요! 내 고막을 점령한 1위는?',
                 '🕵️ 팩트 체크! 진짜 1위곡을 맞혀보세요',
             ]);
+            const artistQuizPrompt = pickRandom([
+                `🎤 2차 퀴즈! ${recap.label} 1위 아티스트는?`,
+                '👑 과연 내 플레이리스트의 진짜 지배자는?',
+                '🕵️ 아티스트 팩트 체크! 1위 가수를 맞혀보세요',
+            ]);
             const quizCorrect = pickRandom([
                 '🎉 정답! 역시 귀가 정확히 기억하네요!',
                 '🔥 소름... 한 번에 맞히셨어요!',
                 '👑 찐 리스너 인정! 완벽한 정답입니다',
-                '✨ 역시 최애곡은 못 속이죠! 정답!',
+                '✨ 역시 최애는 못 속이죠! 정답!',
             ]);
             const quizWrong = pickRandom([
                 '😜 의외죠? 사실 진짜 1위는 따로 있었어요!',
                 '🫢 땡! 마음속 1위랑 실제 1위는 달랐네요',
-                '🤣 아쉽지만 오답! 손가락이 더 많이 누른 곡은...',
-                '🙃 반전 결과! 의외로 이 노래를 제일 많이 들었어요',
+                '🤣 아쉽지만 오답! 손가락이 더 많이 누른 쪽은...',
+                '🙃 반전 결과! 의외로 이쪽을 제일 많이 들었어요',
             ]);
 
-            // 퀴즈 후보 4곡 셔플 준비
             let quizOptions = [];
             if (recap.topTracks && recap.topTracks.length >= 2) {
                 quizOptions = recap.topTracks.slice(0, Math.min(4, recap.topTracks.length)).map((t, i) => ({
@@ -807,6 +891,21 @@
                 }
             }
 
+            let artistQuizOptions = [];
+            if (recap.topArtists && recap.topArtists.length >= 2) {
+                artistQuizOptions = recap.topArtists.slice(0, Math.min(4, recap.topArtists.length)).map((a, i) => ({
+                    artist: a.artist,
+                    plays: a.plays,
+                    minutes: a.minutes,
+                    artwork: a.artwork,
+                    isAnswer: i === 0,
+                }));
+                for (let i = artistQuizOptions.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [artistQuizOptions[i], artistQuizOptions[j]] = [artistQuizOptions[j], artistQuizOptions[i]];
+                }
+            }
+
             return {
                 introHead,
                 introEmoji,
@@ -818,105 +917,18 @@
                 artist1Head,
                 artist1Roast,
                 quizPrompt,
+                artistQuizPrompt,
                 quizCorrect,
                 quizWrong,
                 quizOptions,
+                artistQuizOptions,
                 awards: buildRandomAwards(recap),
             };
         }
 
-        async function loadAndPlayStoryBGM(recap) {
-            const audio = document.getElementById('story-bgm-audio');
-            const pill = document.getElementById('story-bgm-pill');
-            const lbl = document.getElementById('story-bgm-label');
-            const btn = document.getElementById('btn-story-bgm');
-            if (!audio) return;
-
-            audio.pause();
-            audio.currentTime = 0;
-            if (pill) pill.classList.add('hidden');
-
-            const t1 = (recap.topTracks || [])[0];
-            if (!t1) return;
-
-            const key = `${(t1.artist || '').toLowerCase()}|||${(t1.track || '').toLowerCase()}`;
-            let previewUrl = storyPreviewCache[key];
-
-            if (previewUrl === undefined) {
-                try {
-                    const cleanA = String(t1.artist || '').replace(/\(.*?\)|\[.*?\]/g, '').trim();
-                    const cleanT = String(t1.track || '').replace(/\(.*?\)|\[.*?\]/g, '').trim();
-                    const q = `${cleanA} ${cleanT}`.trim();
-                    previewUrl = '';
-                    for (const country of ['&country=KR', '']) {
-                        const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&entity=song&limit=3${country}`);
-                        if (res.ok) {
-                            const json = await res.json();
-                            const hit = (json.results || []).find(r => r.previewUrl);
-                            if (hit) {
-                                previewUrl = hit.previewUrl;
-                                break;
-                            }
-                        }
-                    }
-                } catch {
-                    previewUrl = '';
-                }
-                storyPreviewCache[key] = previewUrl;
-            }
-
-            // 모달이 이미 닫혔거나 다른 리캡으로 바뀌었으면 중단
-            const modal = document.getElementById('recap-story-modal');
-            if (!modal || modal.classList.contains('hidden') || recapArchiveState.activeStory !== recap) return;
-
-            if (!previewUrl) {
-                if (lbl) lbl.textContent = '미리듣기 없음';
-                return;
-            }
-
-            audio.src = previewUrl;
-            audio.volume = 0.45;
-            if (lbl) lbl.textContent = `BGM: ${t1.track} — ${t1.artist}`;
-            if (pill) pill.classList.remove('hidden');
-
-            if (recapArchiveState.bgmMuted) {
-                if (btn) btn.textContent = '🔇';
-                return;
-            }
-            if (btn) btn.textContent = '🔊';
-            audio.play().catch(() => {
-                // 브라우저 자동재생 정책으로 막히면 음소거 아이콘 표시 후 첫 터치 시 자동 재생
-                recapArchiveState.bgmMuted = true;
-                if (btn) btn.textContent = '🔇';
-                const stage = document.getElementById('story-stage');
-                if (stage) {
-                    const unlock = () => {
-                        const m = document.getElementById('recap-story-modal');
-                        if (!m || m.classList.contains('hidden')) return;
-                        if (recapArchiveState.bgmMuted && audio.src) {
-                            audio.play().then(() => {
-                                recapArchiveState.bgmMuted = false;
-                                if (btn) btn.textContent = '🔊';
-                            }).catch(() => {});
-                        }
-                    };
-                    stage.addEventListener('click', unlock, { once: true });
-                }
-            });
-        }
-
         function toggleStoryBGM() {
-            const audio = document.getElementById('story-bgm-audio');
-            const btn = document.getElementById('btn-story-bgm');
-            if (!audio) return;
-            recapArchiveState.bgmMuted = !recapArchiveState.bgmMuted;
-            if (recapArchiveState.bgmMuted) {
-                audio.pause();
-                if (btn) btn.textContent = '🔇';
-            } else {
-                if (btn) btn.textContent = '🔊';
-                if (audio.src) audio.play().catch(() => {});
-                else if (recapArchiveState.activeStory) loadAndPlayStoryBGM(recapArchiveState.activeStory);
+            if (typeof RecapBGMEngine !== 'undefined') {
+                RecapBGMEngine.toggleMute();
             }
         }
 
@@ -994,19 +1006,152 @@
             `;
         }
 
+        function getArtistBgmObj(artistObj, tracks) {
+            if (!artistObj) return (tracks || [])[0] || null;
+            if (artistObj.topTrack) return { artist: artistObj.artist, track: artistObj.topTrack, previewUrl: artistObj.previewUrl || '' };
+            const hit = (tracks || []).find(t => (t.artist || '').toLowerCase() === (artistObj.artist || '').toLowerCase());
+            return hit || { artist: artistObj.artist, track: artistObj.artist, previewUrl: artistObj.previewUrl || '' };
+        }
+
         function buildStorySlides(recap) {
+            if (recapArchiveState.style === 'wrapped' && typeof WrappedEngine !== 'undefined') {
+                return WrappedEngine.buildSlides(recap);
+            }
+
             const theme = STORY_THEMES[recapArchiveState.themeIndex % STORY_THEMES.length] || STORY_THEMES[0];
-            const kinds = ['intro', 'time'];
-            if (recap.topTracks && recap.topTracks.length >= 2) kinds.push('quiz');
-            if (recap.topTracks && recap.topTracks.length > 0) kinds.push('top_track_1', 'top_tracks_5');
-            if (recap.topGenres && recap.topGenres.length > 0) kinds.push('genres');
-            kinds.push('awards');
-            kinds.push('personality');
-            if (recap.topArtists && recap.topArtists.length > 0) kinds.push('top_artist_1');
-            if (recap.topArtistCalendar && recap.topArtistCalendar.totalDays > 0) kinds.push('calendar');
-            if (recap.topArtists && recap.topArtists.length > 0) kinds.push('top_artists_5');
-            kinds.push('summary');
-            return kinds.map((kind, i) => ({ kind, bg: theme.bgs[i % theme.bgs.length], pattern: theme.pattern }));
+            const ptype = detectRecapPeriodType(recap);
+            const tracks = recap.topTracks || [];
+            const artists = recap.topArtists || [];
+            const albums = recap.topAlbums || [];
+            const tmItems = recap.monthlyTopTracks || [];
+            const t1 = tracks[0] || null;
+            const t2 = tracks[1] || t1;
+            const t3 = tracks[2] || t2;
+
+            const raw = [];
+            const add = (kind, durMs, bgmTrack, chapterKey, extra = {}) => {
+                raw.push({ kind, durMs, bgmTrack: bgmTrack || t1, chapterKey: chapterKey || kind, ...extra });
+            };
+
+            // 1주 (~1분, 8~9장)
+            if (ptype === 'weekly') {
+                add('intro', 6500, t1, 'yt_open');
+                add('time', 7500, t1, 'yt_open');
+                if (tracks.length >= 2) add('quiz', 8000, t2, 'yt_quiz');
+                if (tracks.length > 0) {
+                    add('top_track_1', 8000, t1, 'yt_t1');
+                    add('top_tracks_5', 7500, t1, 'yt_t1');
+                }
+                add('awards', 7500, t3, 'yt_aw');
+                add('personality', 7000, t2, 'yt_per');
+                if (artists.length > 0) add('top_artist_1', 8000, getArtistBgmObj(artists[0], tracks), 'yt_a1');
+                add('summary', 9000, t1, 'yt_sum');
+            }
+            // 1달 (~2분, 13~14장)
+            else if (ptype === 'monthly') {
+                add('intro', 7000, t1, 'yt_open');
+                if (recap.firstTrack) add('first_track', 8500, recap.firstTrack, 'yt_first');
+                add('time', 8500, t1, 'yt_time');
+                if (tracks.length >= 2) add('quiz', 9000, t2, 'yt_quiz');
+                if (tracks.length > 0) {
+                    add('top_track_1', 9000, t1, 'yt_t1');
+                    add('top_tracks_5', 8500, t1, 'yt_t1');
+                }
+                if (albums.length > 0) add('top_albums', 8500, { artist: albums[0].artist, track: albums[0].topTrack, previewUrl: albums[0].previewUrl }, 'yt_alb', { albumLimit: 3 });
+                if (recap.topGenres && recap.topGenres.length > 0) add('genres', 8500, t2, 'yt_gen');
+                add('awards', 8500, t3, 'yt_aw');
+                add('personality', 8500, t2, 'yt_per');
+                if (artists.length > 0) add('top_artist_1', 9000, getArtistBgmObj(artists[0], tracks), 'yt_a1');
+                if (recap.topArtistCalendar && recap.topArtistCalendar.totalDays > 0) add('calendar', 8500, getArtistBgmObj(artists[0], tracks), 'yt_a1', { maxMonths: 1 });
+                if (artists.length > 0) add('top_artists_5', 8500, getArtistBgmObj(artists[0], tracks), 'yt_a1');
+                add('summary', 10000, t1, 'yt_sum');
+            }
+            // 분기 (~3분, 17~18장)
+            else if (ptype === 'quarterly') {
+                add('intro', 8000, t1, 'yt_open');
+                if (recap.firstTrack) add('first_track', 9500, recap.firstTrack, 'yt_first');
+                add('time', 9500, t1, 'yt_time');
+                if (recap.busiestDay) add('highlight_day', 10000, { artist: recap.busiestDay.topArtist, track: recap.busiestDay.topTrack, previewUrl: recap.busiestDay.previewUrl }, 'yt_hday');
+                add('rhythm_mood', 9500, t2, 'yt_rhythm');
+                if (tracks.length >= 2) add('quiz', 10000, t2, 'yt_quiz');
+                if (tracks.length > 0) {
+                    add('top_track_1', 10500, t1, 'yt_t1');
+                    add('top_tracks_5', 10000, t1, 'yt_t1');
+                }
+                if (albums.length > 0) add('top_albums', 10000, { artist: albums[0].artist, track: albums[0].topTrack, previewUrl: albums[0].previewUrl }, 'yt_alb', { albumLimit: 3 });
+                if (recap.topGenres && recap.topGenres.length > 0) add('genres', 9500, t3, 'yt_gen');
+                add('awards', 10000, t3, 'yt_aw');
+                add('personality', 9500, t2, 'yt_per');
+                if (artists.length >= 2) add('artist_quiz', 10500, getArtistBgmObj(artists[1], tracks), 'yt_aq');
+                if (artists.length > 0) add('top_artist_1', 10500, getArtistBgmObj(artists[0], tracks), 'yt_a1');
+                if (recap.topArtistCalendar && recap.topArtistCalendar.totalDays > 0) add('calendar', 10000, getArtistBgmObj(artists[0], tracks), 'yt_a1', { maxMonths: 3 });
+                if (artists.length > 0) add('top_artists_5', 10000, getArtistBgmObj(artists[0], tracks), 'yt_a1');
+                if (tmItems.length >= 2) add('polaroid_months', Math.max(13500, tmItems.length * 3600), tmItems[0], 'yt_tm');
+                add('summary', 11000, t1, 'yt_sum');
+            }
+            // 반기 (~5분, 22~23장)
+            else if (ptype === 'halfyearly') {
+                add('intro', 9000, t1, 'yt_open');
+                if (recap.firstTrack) add('first_track', 11500, recap.firstTrack, 'yt_first');
+                add('time', 11500, t1, 'yt_time');
+                if (recap.busiestDay) add('highlight_day', 11500, { artist: recap.busiestDay.topArtist, track: recap.busiestDay.topTrack, previewUrl: recap.busiestDay.previewUrl }, 'yt_hday');
+                add('rhythm_mood', 11500, t2, 'yt_rhythm');
+                if (recap.milestones && recap.milestones.length > 0) add('milestone_board', 12000, t2, 'yt_ms');
+                if (tracks.length >= 2) add('quiz', 12000, t2, 'yt_quiz');
+                for (const ri of [4, 3, 2, 1]) {
+                    if (tracks[ri]) add('track_spotlight', 12000, tracks[ri], `yt_ts_${ri}`, { rankIdx: ri });
+                }
+                if (tracks.length > 0) {
+                    add('top_track_1', 13000, t1, 'yt_t1');
+                    add('top_tracks_5', 12000, t1, 'yt_t1');
+                }
+                if (albums.length > 0) add('top_albums', 12000, { artist: albums[0].artist, track: albums[0].topTrack, previewUrl: albums[0].previewUrl }, 'yt_alb', { albumLimit: 5 });
+                if (recap.topGenres && recap.topGenres.length > 0) add('genres', 11500, t3, 'yt_gen');
+                add('awards', 12000, t3, 'yt_aw');
+                add('personality', 11500, t2, 'yt_per');
+                if (artists.length >= 2) add('artist_quiz', 12000, getArtistBgmObj(artists[1], tracks), 'yt_aq');
+                if (artists.length > 0) add('top_artist_1', 12500, getArtistBgmObj(artists[0], tracks), 'yt_a1');
+                if (recap.topArtistCalendar && recap.topArtistCalendar.totalDays > 0) add('calendar', 12000, getArtistBgmObj(artists[0], tracks), 'yt_a1', { maxMonths: 6 });
+                if (artists.length > 0) add('top_artists_5', 11500, getArtistBgmObj(artists[0], tracks), 'yt_a1');
+                if (tmItems.length >= 2) add('polaroid_months', Math.max(19500, tmItems.length * 3200), tmItems[0], 'yt_tm');
+                add('summary', 13000, t1, 'yt_sum');
+            }
+            // 1년 (~6분, 26~27장)
+            else {
+                add('intro', 9500, t1, 'yt_open');
+                if (recap.firstTrack) add('first_track', 12000, recap.firstTrack, 'yt_first');
+                add('time', 12500, t1, 'yt_time');
+                if (recap.busiestDay) add('highlight_day', 12000, { artist: recap.busiestDay.topArtist, track: recap.busiestDay.topTrack, previewUrl: recap.busiestDay.previewUrl }, 'yt_hday');
+                if (recap.busiestWeek) add('hot_week', 12500, { artist: recap.busiestWeek.topArtist, track: recap.busiestWeek.topTrack, previewUrl: recap.busiestWeek.previewUrl }, 'yt_hweek');
+                add('rhythm_mood', 12000, t2, 'yt_rhythm');
+                if (recap.milestones && recap.milestones.length > 0) add('milestone_board', 12500, t2, 'yt_ms');
+                if (tracks.length >= 2) add('quiz', 12500, t2, 'yt_quiz');
+                for (const ri of [4, 3, 2, 1]) {
+                    if (tracks[ri]) add('track_spotlight', 12500, tracks[ri], `yt_ts_${ri}`, { rankIdx: ri });
+                }
+                if (tracks.length > 0) {
+                    add('top_track_1', 13500, t1, 'yt_t1');
+                    add('top_tracks_5', 12500, t1, 'yt_t1');
+                }
+                if (albums.length > 0) add('top_albums', 12500, { artist: albums[0].artist, track: albums[0].topTrack, previewUrl: albums[0].previewUrl }, 'yt_alb', { albumLimit: 5 });
+                if (recap.topGenres && recap.topGenres.length > 0) add('genres', 12000, t3, 'yt_gen');
+                add('awards', 12500, t3, 'yt_aw');
+                add('personality', 12000, t2, 'yt_per');
+                if (artists.length >= 2) add('artist_quiz', 12500, getArtistBgmObj(artists[1], tracks), 'yt_aq');
+                if (artists[2]) add('artist_tribute', 12000, getArtistBgmObj(artists[2], tracks), 'yt_at3', { artistIdx: 2 });
+                if (artists[1]) add('artist_tribute', 12000, getArtistBgmObj(artists[1], tracks), 'yt_at2', { artistIdx: 1 });
+                if (artists.length > 0) add('top_artist_1', 13500, getArtistBgmObj(artists[0], tracks), 'yt_a1');
+                if (recap.topArtistCalendar && recap.topArtistCalendar.totalDays > 0) add('calendar', 12500, getArtistBgmObj(artists[0], tracks), 'yt_a1', { maxMonths: 12 });
+                if (artists.length > 0) add('top_artists_5', 12000, getArtistBgmObj(artists[0], tracks), 'yt_a1');
+                if (tmItems.length >= 2) add('polaroid_months', Math.max(32000, tmItems.length * 2900), tmItems[0], 'yt_tm');
+                add('summary', 14000, t1, 'yt_sum');
+            }
+
+            return raw.map((s, i) => ({
+                ...s,
+                bg: theme.bgs[i % theme.bgs.length],
+                pattern: theme.pattern,
+            }));
         }
 
         function storyArtHTML(url, label, cls = 'w-11 h-11 rounded-xl') {
@@ -1018,13 +1163,14 @@
             return `<div class="${cls} flex items-center justify-center font-black text-white text-sm shrink-0 border border-black/15" style="background:linear-gradient(135deg,${c1},${c2})">${ch}</div>`;
         }
 
-        function renderCalendarMiniMonths(cal) {
+        function renderCalendarMiniMonths(cal, maxMonths = 6) {
             const entries = Object.entries(cal.months || {}).sort((a, b) => {
                 const [ay, am] = a[0].split('-').map(Number);
                 const [by, bm] = b[0].split('-').map(Number);
                 return ay !== by ? ay - by : am - bm;
-            }).slice(-6);
+            }).slice(-Math.max(1, maxMonths));
 
+            const compact = entries.length > 6;
             return entries.map(([ym, daysArr]) => {
                 const [y, m] = ym.split('-').map(Number);
                 const daySet = new Set(daysArr);
@@ -1034,12 +1180,12 @@
                 for (let i = 0; i < firstDow; i++) cells += `<span></span>`;
                 for (let d = 1; d <= daysInMonth; d++) {
                     cells += daySet.has(d)
-                        ? `<span class="text-[10px] leading-none text-black font-black flex items-center justify-center">★</span>`
-                        : `<span class="w-2.5 h-2.5 rounded-full border border-black/20 mx-auto"></span>`;
+                        ? `<span class="${compact ? 'text-[8px]' : 'text-[10px]'} leading-none text-black font-black flex items-center justify-center">★</span>`
+                        : `<span class="${compact ? 'w-1.5 h-1.5' : 'w-2.5 h-2.5'} rounded-full border border-black/20 mx-auto"></span>`;
                 }
                 return `
-                    <div class="space-y-1">
-                        <p class="text-center text-xs font-black text-black">${m}월</p>
+                    <div class="space-y-0.5">
+                        <p class="text-center ${compact ? 'text-[10px]' : 'text-xs'} font-black text-black">${m}월</p>
                         <div class="grid grid-cols-7 gap-0.5 items-center">${cells}</div>
                     </div>
                 `;
@@ -1064,7 +1210,7 @@
                             <div class="flex justify-between font-black border-b border-zinc-300 pb-0.5">
                                 <span>QTY  ITEM</span><span>MIN</span>
                             </div>
-                            ${tracks.map((t, i) => `
+                            ${tracks.map((t) => `
                                 <div class="flex justify-between gap-2">
                                     <span class="truncate">${String(t.plays).padStart(2, '0')}x ${escapeHTML(t.track)}</span>
                                     <span class="shrink-0 font-bold">${t.minutes}m</span>
@@ -1117,7 +1263,6 @@
                 `;
             }
 
-            // 기본 카드
             return `
                 <div class="recap-pop-card rounded-3xl p-4 space-y-3.5">
                     <div class="text-center">
@@ -1148,34 +1293,85 @@
             `;
         }
 
+        function clearPolaroidTimer() {
+            if (recapArchiveState.polaroidTimer) {
+                clearInterval(recapArchiveState.polaroidTimer);
+                recapArchiveState.polaroidTimer = null;
+            }
+        }
+
+        function syncSlideBGMAndPreload(recap, slides, idx) {
+            if (typeof RecapBGMEngine === 'undefined') return;
+            const slide = slides[idx];
+            if (!slide) return;
+            const fallbacks = (recap.topTracks20 && recap.topTracks20.length > 0) ? recap.topTracks20 : (recap.topTracks || []);
+            if (slide.bgmTrack) {
+                RecapBGMEngine.playForTrack(slide.bgmTrack, fallbacks, { chapterKey: slide.chapterKey || slide.kind });
+            }
+            // 다음 2장 BGM 프리로딩 (타임머신/폴라로이드가 다가오면 월별 곡 전체도 미리 프리로드)
+            const upcoming = [];
+            for (let k = 1; k <= 2; k++) {
+                const ns = slides[idx + k];
+                if (!ns) continue;
+                if (ns.bgmTrack) upcoming.push(ns.bgmTrack);
+                if ((ns.kind === 'w_timemachine' || ns.kind === 'polaroid_months') && recap.monthlyTopTracks) {
+                    upcoming.push(...recap.monthlyTopTracks);
+                }
+            }
+            RecapBGMEngine.preloadTracks(upcoming);
+        }
+
         function renderStorySlide() {
+            clearPolaroidTimer();
             const recap = recapArchiveState.activeStory;
             const slides = recapArchiveState.slides;
             const idx = recapArchiveState.slideIndex;
             const copy = recapArchiveState.sessionCopy || generateStorySessionCopy(recap);
             if (!recap || !slides[idx]) return;
 
+            const isWrapped = recapArchiveState.style === 'wrapped';
             const slide = slides[idx];
-            const waitingQuiz = slide.kind === 'quiz' && !recapArchiveState.quizAnswered;
+            const durMs = Number(slide.durMs) || 6000;
+            const waitingQuiz = !isWrapped && (
+                (slide.kind === 'quiz' && !recapArchiveState.quizAnswered) ||
+                (slide.kind === 'artist_quiz' && !recapArchiveState.artistQuizAnswered)
+            );
 
+            // 상단 프로그레스 바 (랩드는 화이트/네온, 리캡은 블랙)
+            const trackBg = isWrapped ? 'bg-white/25' : 'bg-black/25';
+            const fillBg = isWrapped ? 'bg-emerald-400' : 'bg-black';
             const barsEl = document.getElementById('story-progress-bars');
             barsEl.innerHTML = slides.map((_, i) => {
-                let bar = '<div class="h-full rounded-full w-0 bg-black"></div>';
-                if (i < idx) bar = '<div class="h-full rounded-full w-full bg-black"></div>';
-                else if (i === idx) bar = `<div class="h-full rounded-full bg-black story-bar-active ${(recapArchiveState.paused || waitingQuiz) ? 'story-bar-paused' : ''}"></div>`;
-                return `<div class="h-1 flex-1 rounded-full overflow-hidden bg-black/25">${bar}</div>`;
+                let bar = `<div class="h-full rounded-full w-0 ${fillBg}"></div>`;
+                if (i < idx) bar = `<div class="h-full rounded-full w-full ${fillBg}"></div>`;
+                else if (i === idx) bar = `<div class="h-full rounded-full ${fillBg} story-bar-active ${(recapArchiveState.paused || waitingQuiz) ? 'story-bar-paused' : ''}" style="--story-dur:${(durMs / 1000).toFixed(2)}s"></div>`;
+                return `<div class="h-1 flex-1 rounded-full overflow-hidden ${trackBg}">${bar}</div>`;
             }).join('');
 
             const pauseBtn = document.getElementById('btn-story-pause');
             if (pauseBtn) pauseBtn.textContent = recapArchiveState.paused ? '▶' : '⏸';
+            const styleSwitchBtn = document.getElementById('btn-story-style-switch');
+            if (styleSwitchBtn) {
+                styleSwitchBtn.textContent = isWrapped ? '✨ Wrapped ⇄' : '▶ Recap ⇄';
+            }
             document.getElementById('story-period-badge').textContent = recap.label;
 
+            if (waitingQuiz) clearStoryAutoTimer();
+            else restartStoryAutoTimer(durMs);
+
+            // 화면별 30초 BGM 동기화 + 다음 2장 프리로딩
+            syncSlideBGMAndPreload(recap, slides, idx);
+
+            // ✨ Spotify 랩드 엔진으로 위임
+            if (isWrapped && typeof WrappedEngine !== 'undefined') {
+                WrappedEngine.renderSlide(recap, slide, idx, slides.length);
+                return;
+            }
+
+            // ▶ YouTube 리캡 렌더링 (기존 + 5단계 기간 확장)
             const stage = document.getElementById('story-stage');
             stage.className = `relative flex-1 w-full overflow-hidden select-none cursor-pointer ${slide.pattern || ''}`;
             stage.style.background = slide.bg;
-
-            if (waitingQuiz) clearStoryAutoTimer();
-            else restartStoryAutoTimer();
 
             const t1Art = (recap.topTracks && recap.topTracks[0] && recap.topTracks[0].artwork) || '';
             const a1Art = (recap.topArtists && recap.topArtists[0] && recap.topArtists[0].artwork) || t1Art;
@@ -1194,7 +1390,29 @@
                         <div class="recap-pop-card rounded-2xl px-6 py-4 w-full max-w-xs">
                             <p class="text-base font-black leading-snug">${escapeHTML(copy.introHead)}</p>
                         </div>
-                        <p class="text-[11px] font-bold text-black/60">화면을 탭해서 다음 카드로 넘기세요 →</p>
+                        <p class="text-[11px] font-bold text-black/60">총 ${slides.length}장 · 화면을 탭해서 다음 카드로 넘기세요 →</p>
+                    </div>
+                `;
+            } else if (slide.kind === 'first_track') {
+                const ft = recap.firstTrack || (recap.topTracks && recap.topTracks[0]);
+                inner = `
+                    ${buildBlurredArtLayer(ft && ft.artwork)}
+                    <div class="relative z-10 h-full flex flex-col items-center justify-center px-6 pt-14 pb-4 text-center gap-4 story-pop-in">
+                        <h3 class="text-xl font-black text-white recap-outline-text">🎬 ${escapeHTML(recap.label)}의 첫 재생곡</h3>
+                        <div class="ytm-polaroid rounded-3xl p-4 w-full max-w-xs space-y-3">
+                            <div class="flex items-center justify-between text-[11px] font-black text-black/70">
+                                <span>📅 ${escapeHTML((ft && ft.dateLabel) || recap.label)}</span>
+                                <span>${escapeHTML((ft && ft.timeLabel) || '')}</span>
+                            </div>
+                            <div class="w-full aspect-square rounded-2xl overflow-hidden bg-black/10">
+                                ${storyArtHTML(ft && ft.artwork, ft && ft.track, 'w-full h-full rounded-2xl')}
+                            </div>
+                            <div class="space-y-0.5">
+                                <p class="text-lg font-black text-black leading-snug line-clamp-2">${escapeHTML((ft && ft.track) || '-')}</p>
+                                <p class="text-xs font-bold text-black/65 truncate">${escapeHTML((ft && ft.artist) || '')}</p>
+                            </div>
+                            <span class="recap-starburst inline-block px-3.5 py-1 rounded-xl text-[11px] font-black">이 곡으로 이야기가 시작됐어요!</span>
+                        </div>
                     </div>
                 `;
             } else if (slide.kind === 'time') {
@@ -1217,6 +1435,104 @@
                             <div class="pt-2 border-t border-black/15">
                                 <p class="text-xs font-black text-black leading-snug">${escapeHTML(copy.streakLine)}</p>
                             </div>
+                        </div>
+                    </div>
+                `;
+            } else if (slide.kind === 'highlight_day') {
+                const bd = recap.busiestDay;
+                inner = `
+                    ${buildBlurredArtLayer(bd && bd.artwork)}
+                    <div class="relative z-10 h-full flex flex-col items-center justify-center px-6 pt-14 pb-4 text-center gap-4 story-pop-in">
+                        <h3 class="text-xl font-black text-white recap-outline-text">⚡ 귀가 제일 바빴던 하루</h3>
+                        <div class="recap-pop-card rounded-3xl p-5 w-full max-w-xs space-y-3.5">
+                            <span class="recap-starburst inline-block px-4 py-1.5 rounded-2xl text-sm font-black">${escapeHTML(bd.label)}</span>
+                            <p class="text-4xl font-black text-black" data-countup="${bd.plays}" data-suffix="곡">0곡</p>
+                            <p class="text-xs font-extrabold text-black/70">하루 동안 무려 ${bd.minutes}분간 연속 재생!</p>
+                            <div class="flex items-center gap-2.5 bg-black/5 rounded-2xl p-2.5 text-left">
+                                ${storyArtHTML(bd.artwork, bd.topTrack, 'w-12 h-12 rounded-xl')}
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-[10px] font-black text-emerald-700">그날의 1위곡</p>
+                                    <p class="text-xs font-black text-black truncate">${escapeHTML(bd.topTrack)}</p>
+                                    <p class="text-[11px] font-semibold text-black/60 truncate">${escapeHTML(bd.topArtist)}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else if (slide.kind === 'hot_week') {
+                const bw = recap.busiestWeek;
+                inner = `
+                    ${buildBlurredArtLayer(bw && bw.artwork)}
+                    <div class="relative z-10 h-full flex flex-col items-center justify-center px-6 pt-14 pb-4 text-center gap-4 story-pop-in">
+                        <h3 class="text-xl font-black text-white recap-outline-text">📰 올해 가장 뜨거웠던 주간 특보</h3>
+                        <div class="recap-pop-card rounded-3xl p-5 w-full max-w-xs space-y-3.5">
+                            <span class="inline-block px-3.5 py-1 rounded-full bg-black text-white text-xs font-black">${escapeHTML(bw.label)} · ${escapeHTML(bw.subLabel)}</span>
+                            <div class="recap-starburst rounded-2xl py-3 px-4">
+                                <p class="text-3xl font-black text-black">${bw.plays}곡 · ${bw.minutes}분</p>
+                                <p class="text-[11px] font-extrabold text-black/75">연간 최고 텐션 주간!</p>
+                            </div>
+                            <div class="flex items-center gap-2.5 bg-black/5 rounded-2xl p-2.5 text-left">
+                                ${storyArtHTML(bw.artwork, bw.topTrack, 'w-12 h-12 rounded-xl')}
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-[10px] font-black text-rose-700">이 주의 대표곡</p>
+                                    <p class="text-xs font-black text-black truncate">${escapeHTML(bw.topTrack)}</p>
+                                    <p class="text-[11px] font-semibold text-black/60 truncate">${escapeHTML(bw.topArtist)}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else if (slide.kind === 'rhythm_mood') {
+                const hourly = recap.hourly || Array(24).fill(0);
+                const weekday = recap.weekday || Array(7).fill(0);
+                const peakH = hourly.indexOf(Math.max(...hourly));
+                const peakW = weekday.indexOf(Math.max(...weekday));
+                const maxW = Math.max(1, ...weekday);
+                const dNames = ['월', '화', '수', '목', '금', '토', '일'];
+                inner = `
+                    <div class="relative z-10 h-full flex flex-col justify-center px-6 pt-16 pb-4 gap-4 text-center story-pop-in">
+                        <h3 class="text-xl font-black text-white recap-outline-text">⏰ 시간대 · 요일 청취 무드</h3>
+                        <div class="recap-pop-card rounded-3xl p-5 space-y-3.5">
+                            <div class="recap-starburst rounded-2xl py-3 px-3">
+                                <p class="text-xs font-bold text-black/70">최고 몰입 시간대</p>
+                                <p class="text-2xl font-black text-black">${formatHourKR(peakH)}</p>
+                                <p class="text-xs font-extrabold text-black/80">${getPersonaByHour(peakH)}</p>
+                            </div>
+                            <div class="space-y-1.5">
+                                <p class="text-xs font-black text-black">가장 신났던 요일: ${dNames[peakW] || '월'}요일</p>
+                                <div class="grid grid-cols-7 gap-1.5 items-end h-20 pt-2">
+                                    ${weekday.map((v, wi) => {
+                                        const pct = Math.max(12, Math.round((v / maxW) * 100));
+                                        return `
+                                            <div class="flex flex-col items-center justify-end gap-1 h-full">
+                                                <div class="w-full rounded-t-lg border-2 border-black ${wi === peakW ? 'bg-[#e9ff70]' : 'bg-black/20'}" style="height:${v > 0 ? pct : 12}%"></div>
+                                                <span class="text-[10px] font-black text-black">${dNames[wi]}</span>
+                                            </div>
+                                        `;
+                                    }).join('')}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else if (slide.kind === 'milestone_board') {
+                const ms = recap.milestones || [];
+                inner = `
+                    <div class="relative z-10 h-full flex flex-col justify-center px-6 pt-16 pb-4 gap-3.5 story-pop-in">
+                        <h3 class="text-center text-xl font-black text-white recap-outline-text">🏅 청취 마일스톤 도장 깨기</h3>
+                        <div class="space-y-2.5">
+                            ${ms.map(m => `
+                                <div class="recap-pop-card rounded-2xl px-3.5 py-2.5 flex items-center gap-3 text-left">
+                                    <span class="recap-starburst w-11 h-11 rounded-xl flex items-center justify-center text-xs font-black shrink-0">CLEAR</span>
+                                    <div class="min-w-0 flex-1">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <p class="text-sm font-black text-black">${escapeHTML(m.label)}</p>
+                                            <span class="text-[10px] font-extrabold text-black/60 shrink-0">${escapeHTML(m.monthDay || m.date)}</span>
+                                        </div>
+                                        <p class="text-[11px] font-bold text-black/70 truncate">🎵 ${escapeHTML(m.track)} — ${escapeHTML(m.artist)}</p>
+                                    </div>
+                                </div>
+                            `).join('')}
                         </div>
                     </div>
                 `;
@@ -1259,10 +1575,80 @@
                             <div class="pt-1">
                                 <button type="button" id="btn-quiz-continue" data-story-interactive="true"
                                     class="px-5 py-2.5 rounded-full bg-black text-white text-xs font-black shadow-lg active:scale-95 transition">
-                                    1위 곡 상세 보기 →
+                                    다음 카드로 →
                                 </button>
                             </div>
                         ` : ''}
+                    </div>
+                `;
+            } else if (slide.kind === 'artist_quiz') {
+                const opts = copy.artistQuizOptions || [];
+                const answered = recapArchiveState.artistQuizAnswered;
+                const pickedIdx = recapArchiveState.artistQuizPickedIdx;
+                const isCorrect = answered && opts[pickedIdx] && opts[pickedIdx].isAnswer;
+
+                inner = `
+                    <div class="relative z-10 h-full flex flex-col justify-center px-6 pt-16 pb-4 gap-3.5 text-center story-pop-in">
+                        <h3 class="text-xl font-black text-white recap-outline-text">${escapeHTML(copy.artistQuizPrompt)}</h3>
+                        <p class="text-xs font-extrabold text-black/70">${answered ? (isCorrect ? escapeHTML(copy.quizCorrect) : escapeHTML(copy.quizWrong)) : '가장 오래 함께한 가수를 맞혀보세요!'}</p>
+                        <div class="space-y-2.5" data-story-interactive="true">
+                            ${opts.map((opt, oi) => {
+                                let cls = 'bg-white/90 hover:bg-white border-2 border-black text-black';
+                                let mark = '';
+                                if (answered) {
+                                    if (opt.isAnswer) { cls = 'bg-[#e9ff70] border-2 border-black text-black scale-[1.02] shadow-md'; mark = '👑 1위!'; }
+                                    else if (oi === pickedIdx) { cls = 'bg-rose-200 border-2 border-rose-700 text-rose-950 opacity-85'; mark = '✕'; }
+                                    else { cls = 'bg-white/55 border border-black/20 text-black/60'; }
+                                }
+                                return `
+                                    <button type="button" data-aquiz-idx="${oi}" data-story-interactive="true"
+                                        class="story-aquiz-opt w-full rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2.5 text-left transition active:scale-[0.98] ${cls}">
+                                        <div class="flex items-center gap-2.5 min-w-0">
+                                            ${storyArtHTML(opt.artwork, opt.artist, 'w-10 h-10 rounded-full')}
+                                            <div class="min-w-0">
+                                                <p class="text-sm font-black truncate">${escapeHTML(opt.artist)}</p>
+                                                ${answered ? `<p class="text-[11px] font-semibold opacity-70">${opt.plays}회 · ${opt.minutes}분</p>` : ''}
+                                            </div>
+                                        </div>
+                                        <span class="text-xs font-black shrink-0">${mark}</span>
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+                        ${answered ? `
+                            <div class="pt-1">
+                                <button type="button" id="btn-aquiz-continue" data-story-interactive="true"
+                                    class="px-5 py-2.5 rounded-full bg-black text-white text-xs font-black shadow-lg active:scale-95 transition">
+                                    최애 아티스트 공개 →
+                                </button>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            } else if (slide.kind === 'track_spotlight') {
+                const ri = slide.rankIdx || 1;
+                const tr = recap.topTracks[ri] || recap.topTracks[0];
+                const quips = [
+                    '숨은 명곡 포지션 제대로 지킨 트랙!',
+                    '기분 전환할 때마다 손이 먼저 간 노래',
+                    '플레이리스트에서 절대 못 빼는 핵심 멤버',
+                    '1위 자리를 끝까지 위협했던 강력한 준우승 후보!',
+                ];
+                inner = `
+                    ${buildBlurredArtLayer(tr.artwork)}
+                    <div class="relative z-10 h-full flex flex-col items-center justify-center px-6 pt-14 pb-4 text-center gap-4 story-pop-in">
+                        <span class="inline-block px-4 py-1 rounded-full bg-black text-white text-xs font-black">TOP TRACK #${ri + 1}</span>
+                        <div class="relative recap-pop-card rounded-3xl p-4 w-full max-w-xs space-y-3">
+                            <span class="recap-starburst absolute -top-3.5 -right-2.5 px-3 py-1.5 rounded-2xl text-xs font-black rotate-6">${tr.plays}회 · ${tr.minutes}분</span>
+                            <div class="w-full aspect-square rounded-2xl overflow-hidden bg-black/10">
+                                ${storyArtHTML(tr.artwork, tr.track, 'w-full h-full rounded-2xl')}
+                            </div>
+                            <div class="space-y-0.5">
+                                <p class="text-lg font-black text-black leading-snug line-clamp-2">${escapeHTML(tr.track)}</p>
+                                <p class="text-xs font-bold text-black/65 truncate">${escapeHTML(tr.artist)}</p>
+                            </div>
+                            <p class="text-[11px] font-extrabold text-indigo-900 bg-indigo-100 rounded-xl px-3 py-1.5">${escapeHTML(quips[(4 - ri) % quips.length])}</p>
+                        </div>
                     </div>
                 `;
             } else if (slide.kind === 'top_track_1') {
@@ -1309,6 +1695,26 @@
                                         <p class="text-[11px] font-semibold text-black/60 truncate">${escapeHTML(t.artist)}</p>
                                     </div>
                                     <span class="text-[11px] font-black text-black/70 shrink-0">${t.plays}회</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            } else if (slide.kind === 'top_albums') {
+                const als = (recap.topAlbums || []).slice(0, slide.albumLimit || 5);
+                inner = `
+                    <div class="relative z-10 h-full flex flex-col justify-center px-6 pt-16 pb-4 gap-3.5 story-pop-in">
+                        <h3 class="text-center text-xl font-black text-white recap-outline-text">💿 최애 앨범 갤러리</h3>
+                        <div class="space-y-2.5">
+                            ${als.map((al, i) => `
+                                <div class="${i === 0 ? 'recap-pop-card' : 'bg-white/88 border-2 border-black/70'} rounded-2xl p-2.5 flex items-center gap-3 text-left">
+                                    <span class="w-7 h-7 rounded-full ${i === 0 ? 'bg-black text-white' : 'border-2 border-black text-black'} text-xs font-black flex items-center justify-center shrink-0">${i + 1}</span>
+                                    ${storyArtHTML(al.artwork, al.album, i === 0 ? 'w-14 h-14 rounded-xl' : 'w-11 h-11 rounded-lg')}
+                                    <div class="min-w-0 flex-1">
+                                        <p class="text-xs font-black text-black truncate">${escapeHTML(al.album)}</p>
+                                        <p class="text-[11px] font-semibold text-black/60 truncate">${escapeHTML(al.artist)}</p>
+                                    </div>
+                                    <span class="text-xs font-black text-black shrink-0">${al.plays}회</span>
                                 </div>
                             `).join('')}
                         </div>
@@ -1392,6 +1798,26 @@
                         <p class="text-xs font-extrabold text-black/70">곡 다양성 지수 ${p.diversityPct || 50}%</p>
                     </div>
                 `;
+            } else if (slide.kind === 'artist_tribute') {
+                const ai = slide.artistIdx || 1;
+                const a = recap.topArtists[ai] || recap.topArtists[0];
+                inner = `
+                    ${buildBlurredArtLayer(a.artwork)}
+                    <div class="relative z-10 h-full flex flex-col items-center justify-center px-6 pt-14 pb-4 text-center gap-4 story-pop-in">
+                        <span class="inline-block px-4 py-1 rounded-full bg-black text-white text-xs font-black">⭐ 최애 아티스트 TOP ${ai + 1}</span>
+                        <div class="recap-pop-card rounded-3xl p-5 w-full max-w-xs space-y-3">
+                            <p class="text-2xl font-black text-black truncate">${escapeHTML(a.artist)}</p>
+                            <div class="w-32 h-32 mx-auto rounded-full overflow-hidden border-4 border-black/80 shadow-lg">
+                                ${storyArtHTML(a.artwork, a.artist, 'w-full h-full rounded-full')}
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 text-xs">
+                                <div class="bg-black/5 rounded-xl py-2"><p class="text-[10px] text-black/60 font-bold">청취 일수</p><p class="font-black text-black">${a.activeDays || '-'}일</p></div>
+                                <div class="bg-black/5 rounded-xl py-2"><p class="text-[10px] text-black/60 font-bold">감상 트랙</p><p class="font-black text-black">${a.uniqueTracks || '-'}곡</p></div>
+                            </div>
+                            <p class="text-xs font-extrabold text-black/80">대표곡: ${escapeHTML(a.topTrack || '-')} (${a.plays}회)</p>
+                        </div>
+                    </div>
+                `;
             } else if (slide.kind === 'top_artist_1') {
                 const a1 = recap.topArtists[0];
                 inner = `
@@ -1412,14 +1838,16 @@
                 `;
             } else if (slide.kind === 'calendar') {
                 const cal = recap.topArtistCalendar;
+                const maxM = slide.maxMonths || 6;
+                const monthCount = Object.keys(cal.months || {}).length;
                 inner = `
-                    <div class="relative z-10 h-full flex flex-col justify-center px-5 pt-16 pb-4 gap-4 story-pop-in">
+                    <div class="relative z-10 h-full flex flex-col justify-center px-5 pt-16 pb-4 gap-3.5 story-pop-in">
                         <div class="recap-starburst rounded-2xl py-3 px-4 text-center">
                             <p class="text-2xl font-black text-black" data-countup="${cal.totalDays}" data-suffix="일간">0일간</p>
                             <p class="text-xs font-extrabold text-black/80">${escapeHTML(cal.artist)}의 음악을 감상했어요</p>
                         </div>
-                        <div class="bg-white/85 border-2 border-black/15 rounded-3xl p-4 grid grid-cols-2 sm:grid-cols-3 gap-3.5">
-                            ${renderCalendarMiniMonths(cal)}
+                        <div class="bg-white/88 border-2 border-black/15 rounded-3xl p-3.5 grid ${monthCount > 6 ? 'grid-cols-3 gap-2.5' : 'grid-cols-2 sm:grid-cols-3 gap-3.5'}">
+                            ${renderCalendarMiniMonths(cal, maxM)}
                         </div>
                     </div>
                 `;
@@ -1461,6 +1889,36 @@
                         ` : ''}
                     </div>
                 `;
+            } else if (slide.kind === 'polaroid_months') {
+                const tmItems = recap.monthlyTopTracks || [];
+                recapArchiveState.polaroidIndex = Math.min(recapArchiveState.polaroidIndex, Math.max(0, tmItems.length - 1));
+                const cur = tmItems[recapArchiveState.polaroidIndex] || tmItems[0];
+                inner = `
+                    <div class="relative z-10 h-full flex flex-col justify-between px-5 pt-20 pb-4 gap-3 story-pop-in">
+                        <h3 class="text-center text-xl font-black text-white recap-outline-text">📸 ${escapeHTML(recap.label)} 사운드트랙 앨범</h3>
+                        <div class="ytm-polaroid rounded-3xl p-4 w-full max-w-[275px] mx-auto text-center space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span id="ytm-pol-badge" class="recap-starburst px-3 py-0.5 rounded-full text-xs font-black">${escapeHTML(cur.label)} 1위</span>
+                                <span id="ytm-pol-plays" class="text-xs font-extrabold text-black/65">${cur.plays}회 · ${cur.minutes}분</span>
+                            </div>
+                            <div id="ytm-pol-art" class="w-44 h-44 mx-auto rounded-2xl overflow-hidden bg-black/10">
+                                ${storyArtHTML(cur.artwork, cur.track, 'w-full h-full rounded-2xl')}
+                            </div>
+                            <div class="space-y-0.5">
+                                <p id="ytm-pol-track" class="text-base font-black text-black line-clamp-1">${escapeHTML(cur.track)}</p>
+                                <p id="ytm-pol-artist" class="text-xs font-bold text-black/65 truncate">${escapeHTML(cur.artist)}</p>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-center gap-1.5" data-story-interactive="true">
+                            ${tmItems.map((it, mi) => `
+                                <button type="button" data-pol-idx="${mi}" data-story-interactive="true"
+                                    class="ytm-pol-chip px-2.5 py-1 rounded-full text-[11px] font-black border-2 border-black transition ${mi === recapArchiveState.polaroidIndex ? 'bg-[#e9ff70] text-black scale-105 shadow' : 'bg-white/85 text-black/80 hover:bg-white'}">
+                                    ${escapeHTML(it.label)}
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
             } else if (slide.kind === 'summary') {
                 const curStyle = recapArchiveState.summaryStyle || 'card';
                 inner = `
@@ -1478,7 +1936,7 @@
             stage.innerHTML = inner;
             animateStoryCountUps(stage);
 
-            // 퀴즈 버튼 이벤트 바인딩
+            // 1차 퀴즈(곡) 이벤트 바인딩
             stage.querySelectorAll('.story-quiz-opt').forEach(btn => {
                 btn.addEventListener('click', (e) => {
                     e.stopPropagation();
@@ -1492,11 +1950,71 @@
                 });
             });
             const contBtn = document.getElementById('btn-quiz-continue');
-            if (contBtn) {
-                contBtn.addEventListener('click', (e) => {
+            if (contBtn) contBtn.addEventListener('click', (e) => { e.stopPropagation(); stepRecapStory(1); });
+
+            // 2차 퀴즈(아티스트) 이벤트 바인딩
+            stage.querySelectorAll('.story-aquiz-opt').forEach(btn => {
+                btn.addEventListener('click', (e) => {
                     e.stopPropagation();
-                    stepRecapStory(1);
+                    if (recapArchiveState.artistQuizAnswered) return;
+                    const chosen = Number(btn.dataset.aquizIdx);
+                    recapArchiveState.artistQuizAnswered = true;
+                    recapArchiveState.artistQuizPickedIdx = chosen;
+                    const opt = (copy.artistQuizOptions || [])[chosen];
+                    if (opt && opt.isAnswer) fireStoryConfetti();
+                    renderStorySlide();
                 });
+            });
+            const aContBtn = document.getElementById('btn-aquiz-continue');
+            if (aContBtn) aContBtn.addEventListener('click', (e) => { e.stopPropagation(); stepRecapStory(1); });
+
+            // 폴라로이드 월별 대표곡 자동 순회 + 직접 탭 BGM
+            if (slide.kind === 'polaroid_months' && recap.monthlyTopTracks && recap.monthlyTopTracks.length > 0) {
+                const tmItems = recap.monthlyTopTracks;
+                if (typeof RecapBGMEngine !== 'undefined') RecapBGMEngine.preloadTracks(tmItems);
+                const switchPol = (mi, manual = false) => {
+                    recapArchiveState.polaroidIndex = mi;
+                    if (manual) {
+                        recapArchiveState.polaroidAutoPaused = true;
+                        clearPolaroidTimer();
+                        clearStoryAutoTimer();
+                        const bar = document.querySelector('#story-progress-bars .story-bar-active');
+                        if (bar) bar.classList.add('story-bar-paused');
+                    }
+                    const it = tmItems[mi];
+                    if (!it) return;
+                    const bEl = document.getElementById('ytm-pol-badge');
+                    const pEl = document.getElementById('ytm-pol-plays');
+                    const aEl = document.getElementById('ytm-pol-art');
+                    const tEl = document.getElementById('ytm-pol-track');
+                    const arEl = document.getElementById('ytm-pol-artist');
+                    if (bEl) bEl.textContent = `${it.label} 1위`;
+                    if (pEl) pEl.textContent = `${it.plays}회 · ${it.minutes}분`;
+                    if (aEl) aEl.innerHTML = storyArtHTML(it.artwork, it.track, 'w-full h-full rounded-2xl');
+                    if (tEl) tEl.textContent = it.track;
+                    if (arEl) arEl.textContent = it.artist;
+                    stage.querySelectorAll('.ytm-pol-chip').forEach(ch => {
+                        const act = Number(ch.dataset.polIdx) === mi;
+                        ch.className = act
+                            ? 'ytm-pol-chip px-2.5 py-1 rounded-full text-[11px] font-black border-2 border-black transition bg-[#e9ff70] text-black scale-105 shadow'
+                            : 'ytm-pol-chip px-2.5 py-1 rounded-full text-[11px] font-black border-2 border-black transition bg-white/85 text-black/80 hover:bg-white';
+                    });
+                    if (typeof RecapBGMEngine !== 'undefined') {
+                        RecapBGMEngine.playForTrack(it, recap.topTracks || [], { chapterKey: `pol_${mi}`, forceRestart: true });
+                    }
+                };
+                stage.querySelectorAll('.ytm-pol-chip').forEach(ch => {
+                    ch.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        switchPol(Number(ch.dataset.polIdx), true);
+                    });
+                });
+                if (tmItems.length > 1 && !recapArchiveState.polaroidAutoPaused) {
+                    recapArchiveState.polaroidTimer = setInterval(() => {
+                        if (recapArchiveState.paused) return;
+                        switchPol((recapArchiveState.polaroidIndex + 1) % tmItems.length, false);
+                    }, 2800);
+                }
             }
 
             // 요약 스타일 전환 버튼 바인딩
@@ -1512,12 +2030,14 @@
         function clearStoryAutoTimer() {
             if (recapArchiveState.autoTimer) { clearTimeout(recapArchiveState.autoTimer); recapArchiveState.autoTimer = null; }
         }
-        function restartStoryAutoTimer() {
+        function restartStoryAutoTimer(customDurMs) {
             clearStoryAutoTimer();
             if (recapArchiveState.paused) return;
             const modal = document.getElementById('recap-story-modal');
             if (!modal || modal.classList.contains('hidden')) return;
-            recapArchiveState.autoTimer = setTimeout(() => stepRecapStory(1), 6000);
+            const slide = recapArchiveState.slides[recapArchiveState.slideIndex];
+            const ms = Number(customDurMs) || (slide && Number(slide.durMs)) || 6000;
+            recapArchiveState.autoTimer = setTimeout(() => stepRecapStory(1), ms);
         }
         function toggleStoryPause(forceState) {
             recapArchiveState.paused = typeof forceState === 'boolean' ? forceState : !recapArchiveState.paused;
@@ -1527,30 +2047,61 @@
             if (pauseBtn) pauseBtn.textContent = recapArchiveState.paused ? '▶' : '⏸';
             if (recapArchiveState.paused) clearStoryAutoTimer(); else restartStoryAutoTimer();
         }
-        function openRecapStory(recap) {
+        function openRecapStory(recap, forcedStyle) {
+            if (forcedStyle === 'wrapped' || forcedStyle === 'ytm') {
+                recapArchiveState.style = forcedStyle;
+                safeStorage.set('lbkr_recap_style_v1', forcedStyle);
+            }
             recapArchiveState.activeStory = recap;
             recapArchiveState.themeIndex = pickThemeIndexForRecap(recap);
             recapArchiveState.paused = false;
             recapArchiveState.quizAnswered = false;
             recapArchiveState.quizPickedIdx = -1;
+            recapArchiveState.artistQuizAnswered = false;
+            recapArchiveState.artistQuizPickedIdx = -1;
+            recapArchiveState.polaroidIndex = 0;
+            recapArchiveState.polaroidAutoPaused = false;
             recapArchiveState.summaryStyle = recapArchiveState.summaryStyle || 'card';
             recapArchiveState.sessionCopy = generateStorySessionCopy(recap);
+
+            if (typeof WrappedEngine !== 'undefined') WrappedEngine.resetSession(recap);
             recapArchiveState.slides = buildStorySlides(recap);
             recapArchiveState.slideIndex = 0;
+
             const modal = document.getElementById('recap-story-modal');
+            modal.classList.toggle('wrapped-mode', recapArchiveState.style === 'wrapped');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
             document.body.style.overflow = 'hidden';
             renderStorySlide();
-            loadAndPlayStoryBGM(recap);
+        }
+        function switchActiveStoryStyle() {
+            if (!recapArchiveState.activeStory) return;
+            const next = recapArchiveState.style === 'wrapped' ? 'ytm' : 'wrapped';
+            if (typeof RecapBGMEngine !== 'undefined') RecapBGMEngine.stopAll();
+            clearPolaroidTimer();
+            clearStoryAutoTimer();
+            openRecapStory(recapArchiveState.activeStory, next);
+            renderRecapArchivePanel();
+            showToast(next === 'wrapped' ? '✨ Spotify 랩드 스타일로 전환했습니다!' : '▶ YouTube 리캡 스타일로 전환했습니다!', 'info');
         }
         function closeRecapStory() {
             clearStoryAutoTimer();
-            const audio = document.getElementById('story-bgm-audio');
-            if (audio) { audio.pause(); audio.currentTime = 0; }
+            clearPolaroidTimer();
+            if (typeof WrappedEngine !== 'undefined') {
+                WrappedEngine.clearTimers();
+                WrappedEngine.closeBottomSheet(false);
+            }
+            if (typeof RecapBGMEngine !== 'undefined') {
+                RecapBGMEngine.stopAll();
+            } else {
+                const audio = document.getElementById('story-bgm-audio');
+                if (audio) { audio.pause(); audio.currentTime = 0; }
+            }
             const modal = document.getElementById('recap-story-modal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
+            modal.classList.remove('wrapped-mode');
             document.body.style.overflow = '';
         }
 
@@ -1564,12 +2115,17 @@
                 return;
             }
             recapArchiveState.slideIndex = next;
+            recapArchiveState.polaroidAutoPaused = false;
             renderStorySlide();
         }
 
         function exportStorySummaryPNG() {
             const recap = recapArchiveState.activeStory;
             if (!recap) return;
+            if (recapArchiveState.style === 'wrapped' && typeof WrappedEngine !== 'undefined') {
+                WrappedEngine.exportWrappedPNG(recap);
+                return;
+            }
             const canvas = document.getElementById('story-export-canvas');
             const ctx = canvas.getContext('2d');
             const W = canvas.width;
@@ -1579,7 +2135,6 @@
             const p = recap.personality || { title: '올라운더 리스너', desc: '', emoji: '🎧' };
 
             if (style === 'receipt') {
-                // 🧾 편의점 영수증 스타일 PNG
                 ctx.fillStyle = '#e5e7eb';
                 ctx.fillRect(0, 0, W, H);
                 drawRoundedRect(ctx, 70, 70, W - 140, H - 140, 24);
@@ -1662,7 +2217,6 @@
             }
 
             if (style === 'festival') {
-                // 🎪 뮤직 페스티벌 포스터 PNG
                 const bg = ctx.createLinearGradient(0, 0, W, H);
                 bg.addColorStop(0, '#0f172a');
                 bg.addColorStop(0.5, '#1e1b4b');
@@ -1747,7 +2301,6 @@
                 return;
             }
 
-            // 기본 카드 PNG
             const theme = STORY_THEMES[recapArchiveState.themeIndex % STORY_THEMES.length] || STORY_THEMES[0];
             const [ec0, ec1, ec2] = theme.exportColors || ['#7dd3fc', '#f0f9ff', '#fef08a'];
             const bg = ctx.createLinearGradient(0, 0, W, H);

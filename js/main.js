@@ -561,13 +561,25 @@ function switchTab(tabName) {
                 mRefreshEl.addEventListener('click', () => loadMelonYearlyExplorer(true));
             }
 
-            // 리캡 아카이브 탭 전환 / 갱신 / 스토리 뷰어 이벤트
+            // 리캡 / 랩드 스타일 전환 & 5분할 기간 탭 전환 이벤트
+            document.querySelectorAll('.recap-style-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    setRecapStyle(btn.dataset.rstyle);
+                });
+            });
             document.querySelectorAll('.recap-type-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
                     recapArchiveState.type = btn.dataset.rtype;
                     renderRecapArchivePanel();
                 });
             });
+            const btnStoryStyleSwitch = document.getElementById('btn-story-style-switch');
+            if (btnStoryStyleSwitch) {
+                btnStoryStyleSwitch.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    switchActiveStoryStyle();
+                });
+            }
             const btnRefRecap = document.getElementById('btn-refresh-recap-archive');
             if (btnRefRecap) btnRefRecap.addEventListener('click', () => loadRecapArchive(true));
             const btnTrigWf = document.getElementById('btn-trigger-recap-wf');
@@ -577,16 +589,19 @@ function switchTab(tabName) {
             let touchStartX = 0;
             if (storyStage) {
                 storyStage.addEventListener('click', (e) => {
-                    if (e.target.closest('[data-story-interactive], button, a')) return;
+                    if (e.target.closest('[data-story-interactive], .wrapped-bottom-sheet, button, a')) return;
+                    if (typeof WrappedEngine !== 'undefined' && WrappedEngine.isSheetOpen()) return;
                     const rect = storyStage.getBoundingClientRect();
                     const xRatio = (e.clientX - rect.left) / rect.width;
                     stepRecapStory(xRatio < 0.35 ? -1 : 1);
                 });
                 storyStage.addEventListener('touchstart', (e) => {
+                    if (e.target.closest('[data-story-interactive], .wrapped-bottom-sheet')) { touchStartX = 0; return; }
                     if (e.touches && e.touches[0]) touchStartX = e.touches[0].clientX;
                 }, { passive: true });
                 storyStage.addEventListener('touchend', (e) => {
-                    if (!e.changedTouches || !e.changedTouches[0]) return;
+                    if (!touchStartX || !e.changedTouches || !e.changedTouches[0]) return;
+                    if (typeof WrappedEngine !== 'undefined' && WrappedEngine.isSheetOpen()) return;
                     const dx = e.changedTouches[0].clientX - touchStartX;
                     if (Math.abs(dx) > 45) stepRecapStory(dx < 0 ? 1 : -1);
                 }, { passive: true });
@@ -621,7 +636,8 @@ function switchTab(tabName) {
                     const t1 = (r.topTracks && r.topTracks[0]) ? `${r.topTracks[0].track} - ${r.topTracks[0].artist}` : '-';
                     const a1 = (r.topArtists && r.topArtists[0]) ? r.topArtists[0].artist : '-';
                     const p = r.personality ? `${r.personality.emoji} ${r.personality.title}` : '';
-                    const txt = `🎬 [${r.label} Music Recap]
+                    const isW = recapArchiveState.style === 'wrapped';
+                    const txt = `${isW ? '✨' : '🎬'} [${r.label} Music ${isW ? 'Wrapped' : 'Recap'}]
 • 총 감상: ${(r.totalMinutes || 0).toLocaleString()}분 (${r.totalPlays || 0}곡 · 최장 ${r.longestStreak || 0}일 연속)
 • 최애곡: ${t1}
 • 최애 아티스트: ${a1}
@@ -686,10 +702,16 @@ function switchTab(tabName) {
             if (btnStoryTheme) {
                 btnStoryTheme.addEventListener('click', () => {
                     if (!recapArchiveState.activeStory) return;
+                    if (recapArchiveState.style === 'wrapped' && typeof WrappedEngine !== 'undefined') {
+                        const pal = WrappedEngine.cyclePalette();
+                        renderStorySlide();
+                        showToast(`🎨 랩드 오로라 테마: ${pal.name}`, 'info');
+                        return;
+                    }
                     recapArchiveState.themeIndex = (recapArchiveState.themeIndex + 1) % STORY_THEMES.length;
                     recapArchiveState.slides = buildStorySlides(recapArchiveState.activeStory);
                     renderStorySlide();
-                    showToast(`🎨 스토리 테마: ${STORY_THEMES[recapArchiveState.themeIndex].name}`, 'info');
+                    showToast(`🎨 리캡 테마: ${STORY_THEMES[recapArchiveState.themeIndex].name}`, 'info');
                 });
             }
             const btnStoryPause = document.getElementById('btn-story-pause');
