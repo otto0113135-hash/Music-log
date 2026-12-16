@@ -1,20 +1,20 @@
 {
-  "updatedAt": "2026-12-16 05:01 KST",
+  "updatedAt": "2026-12-17 05:03 KST",
   "users": {
     "SaveOurSoul": {
-      "totalListens": 286,
+      "totalListens": 294,
       "yearly": {
         "2026": {
           "key": "2026",
           "periodType": "yearly",
           "label": "2026년",
           "subLabel": "2026.01.01 ~ 2026.12.31",
-          "totalMinutes": 979,
-          "totalPlays": 286,
-          "uniqueTracks": 159,
-          "uniqueArtists": 119,
-          "activeDays": 11,
-          "longestStreak": 11,
+          "totalMinutes": 1007,
+          "totalPlays": 294,
+          "uniqueTracks": 166,
+          "uniqueArtists": 125,
+          "activeDays": 12,
+          "longestStreak": 12,
           "repeatRatePct": 44,
           "firstTrack": {
             "track": "Warak - 끝났다는 것은 다시 시작된다는 것을 (Feat. 강아윤) ··· 산나비 엔딩곡",
@@ -54,7 +54,7 @@
             38,
             30,
             23,
-            37,
+            45,
             2,
             0,
             0,
@@ -76,7 +76,7 @@
           "weekday": [
             77,
             78,
-            51,
+            59,
             3,
             5,
             9,
@@ -99,13 +99,13 @@
               "track": "첫눈이 뭐길래",
               "artist": "남규리",
               "album": "첫눈이 뭐길래",
-              "plays": 18,
-              "minutes": 50,
+              "plays": 19,
+              "minutes": 53,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/bf/a2/df/bfa2dff1-81ef-05f2-0d07-a79132d48971/FrontCoverImage_1.jpg/300x300bb.jpg",
               "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e9/b4/fa/e9b4fa72-7bde-23f0-93e3-d7b0d4bf8537/mzaf_1633830220511288277.plus.aac.p.m4a",
               "maxDayPlays": 6,
               "maxDayDate": "2026-12-13",
-              "longestStreakDays": 6
+              "longestStreakDays": 7
             },
             {
               "track": "체포하겠어",
@@ -161,17 +161,17 @@
               "track": "첫눈이 뭐길래",
               "artist": "남규리",
               "album": "첫눈이 뭐길래",
-              "plays": 18,
-              "minutes": 50,
+              "plays": 19,
+              "minutes": 53,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/bf/a2/df/bfa2dff1-81ef-05f2-0d07-a79132d48971/FrontCoverImage_1.jpg/300x300bb.jpg",
               "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e9/b4/fa/e9b4fa72-7bde-23f0-93e3-d7b0d4bf8537/mzaf_1633830220511288277.plus.aac.p.m4a",
               "maxDayPlays": 6,
               "maxDayDate": "2026-12-13",
-              "longestStreakDays": 6,
+              "longestStreakDays": 7,
               "buckets": [
                 {
                   "label": "12월",
-                  "plays": 18
+                  "plays": 19
                 }
               ]
             },
@@ -522,8 +522,8 @@
             {
               "album": "첫눈이 뭐길래",
               "artist": "남규리",
-              "plays": 18,
-              "minutes": 50,
+              "plays": 19,
+              "minutes": 53,
               "trackCount": 1,
               "topTrack": "첫눈이 뭐길래",
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/bf/a2/df/bfa2dff1-81ef-05f2-0d07-a79132d48971/FrontCoverImage_1.jpg/300x300bb.jpg",
@@ -585,14 +585,14 @@
             },
             {
               "artist": "남규리",
-              "plays": 19,
-              "minutes": 53,
+              "plays": 20,
+              "minutes": 56,
               "sharePct": 7,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/bf/a2/df/bfa2dff1-81ef-05f2-0d07-a79132d48971/FrontCoverImage_1.jpg/300x300bb.jpg",
               "topTrack": "첫눈이 뭐길래",
               "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e9/b4/fa/e9b4fa72-7bde-23f0-93e3-d7b0d4bf8537/mzaf_1633830220511288277.plus.aac.p.m4a",
               "uniqueTracks": 2,
-              "activeDays": 6,
+              "activeDays": 7,
               "firstListenDate": "2026.12.10"
             },
             {
@@ -635,8 +635,8 @@
           "topGenres": [
             {
               "genre": "K-Pop",
-              "plays": 62,
-              "pct": 48
+              "plays": 63,
+              "pct": 49
             },
             {
               "genre": "J-Pop",
@@ -681,8 +681,8 @@
               "label": "12월",
               "track": "첫눈이 뭐길래",
               "artist": "남규리",
-              "plays": 18,
-              "minutes": 50,
+              "plays": 19,
+              "minutes": 53,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/bf/a2/df/bfa2dff1-81ef-05f2-0d07-a79132d48971/FrontCoverImage_1.jpg/300x300bb.jpg",
               "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e9/b4/fa/e9b4fa72-7bde-23f0-93e3-d7b0d4bf8537/mzaf_1633830220511288277.plus.aac.p.m4a"
             }
@@ -706,12 +706,12 @@
           "periodType": "halfyearly",
           "label": "2026년 하반기",
           "subLabel": "2026.07.01 ~ 2026.12.31",
-          "totalMinutes": 979,
-          "totalPlays": 286,
-          "uniqueTracks": 159,
-          "uniqueArtists": 119,
-          "activeDays": 11,
-          "longestStreak": 11,
+          "totalMinutes": 1007,
+          "totalPlays": 294,
+          "uniqueTracks": 166,
+          "uniqueArtists": 125,
+          "activeDays": 12,
+          "longestStreak": 12,
           "repeatRatePct": 44,
           "firstTrack": {
             "track": "Warak - 끝났다는 것은 다시 시작된다는 것을 (Feat. 강아윤) ··· 산나비 엔딩곡",
@@ -751,7 +751,7 @@
             38,
             30,
             23,
-            37,
+            45,
             2,
             0,
             0,
@@ -773,7 +773,7 @@
           "weekday": [
             77,
             78,
-            51,
+            59,
             3,
             5,
             9,
@@ -796,13 +796,13 @@
               "track": "첫눈이 뭐길래",
               "artist": "남규리",
               "album": "첫눈이 뭐길래",
-              "plays": 18,
-              "minutes": 50,
+              "plays": 19,
+              "minutes": 53,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/bf/a2/df/bfa2dff1-81ef-05f2-0d07-a79132d48971/FrontCoverImage_1.jpg/300x300bb.jpg",
               "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e9/b4/fa/e9b4fa72-7bde-23f0-93e3-d7b0d4bf8537/mzaf_1633830220511288277.plus.aac.p.m4a",
               "maxDayPlays": 6,
               "maxDayDate": "2026-12-13",
-              "longestStreakDays": 6
+              "longestStreakDays": 7
             },
             {
               "track": "체포하겠어",
@@ -858,17 +858,17 @@
               "track": "첫눈이 뭐길래",
               "artist": "남규리",
               "album": "첫눈이 뭐길래",
-              "plays": 18,
-              "minutes": 50,
+              "plays": 19,
+              "minutes": 53,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/bf/a2/df/bfa2dff1-81ef-05f2-0d07-a79132d48971/FrontCoverImage_1.jpg/300x300bb.jpg",
               "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e9/b4/fa/e9b4fa72-7bde-23f0-93e3-d7b0d4bf8537/mzaf_1633830220511288277.plus.aac.p.m4a",
               "maxDayPlays": 6,
               "maxDayDate": "2026-12-13",
-              "longestStreakDays": 6,
+              "longestStreakDays": 7,
               "buckets": [
                 {
                   "label": "12월",
-                  "plays": 18
+                  "plays": 19
                 }
               ]
             },
@@ -1219,8 +1219,8 @@
             {
               "album": "첫눈이 뭐길래",
               "artist": "남규리",
-              "plays": 18,
-              "minutes": 50,
+              "plays": 19,
+              "minutes": 53,
               "trackCount": 1,
               "topTrack": "첫눈이 뭐길래",
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/bf/a2/df/bfa2dff1-81ef-05f2-0d07-a79132d48971/FrontCoverImage_1.jpg/300x300bb.jpg",
@@ -1282,14 +1282,14 @@
             },
             {
               "artist": "남규리",
-              "plays": 19,
-              "minutes": 53,
+              "plays": 20,
+              "minutes": 56,
               "sharePct": 7,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/bf/a2/df/bfa2dff1-81ef-05f2-0d07-a79132d48971/FrontCoverImage_1.jpg/300x300bb.jpg",
               "topTrack": "첫눈이 뭐길래",
               "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e9/b4/fa/e9b4fa72-7bde-23f0-93e3-d7b0d4bf8537/mzaf_1633830220511288277.plus.aac.p.m4a",
               "uniqueTracks": 2,
-              "activeDays": 6,
+              "activeDays": 7,
               "firstListenDate": "2026.12.10"
             },
             {
@@ -1332,8 +1332,8 @@
           "topGenres": [
             {
               "genre": "K-Pop",
-              "plays": 62,
-              "pct": 48
+              "plays": 63,
+              "pct": 49
             },
             {
               "genre": "J-Pop",
@@ -1378,8 +1378,8 @@
               "label": "12월",
               "track": "첫눈이 뭐길래",
               "artist": "남규리",
-              "plays": 18,
-              "minutes": 50,
+              "plays": 19,
+              "minutes": 53,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/bf/a2/df/bfa2dff1-81ef-05f2-0d07-a79132d48971/FrontCoverImage_1.jpg/300x300bb.jpg",
               "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e9/b4/fa/e9b4fa72-7bde-23f0-93e3-d7b0d4bf8537/mzaf_1633830220511288277.plus.aac.p.m4a"
             }
@@ -1403,12 +1403,12 @@
           "periodType": "quarterly",
           "label": "2026년 4분기",
           "subLabel": "2026.10.01 ~ 2026.12.31",
-          "totalMinutes": 979,
-          "totalPlays": 286,
-          "uniqueTracks": 159,
-          "uniqueArtists": 119,
-          "activeDays": 11,
-          "longestStreak": 11,
+          "totalMinutes": 1007,
+          "totalPlays": 294,
+          "uniqueTracks": 166,
+          "uniqueArtists": 125,
+          "activeDays": 12,
+          "longestStreak": 12,
           "repeatRatePct": 44,
           "firstTrack": {
             "track": "Warak - 끝났다는 것은 다시 시작된다는 것을 (Feat. 강아윤) ··· 산나비 엔딩곡",
@@ -1448,7 +1448,7 @@
             38,
             30,
             23,
-            37,
+            45,
             2,
             0,
             0,
@@ -1470,7 +1470,7 @@
           "weekday": [
             77,
             78,
-            51,
+            59,
             3,
             5,
             9,
@@ -1493,13 +1493,13 @@
               "track": "첫눈이 뭐길래",
               "artist": "남규리",
               "album": "첫눈이 뭐길래",
-              "plays": 18,
-              "minutes": 50,
+              "plays": 19,
+              "minutes": 53,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/bf/a2/df/bfa2dff1-81ef-05f2-0d07-a79132d48971/FrontCoverImage_1.jpg/300x300bb.jpg",
               "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e9/b4/fa/e9b4fa72-7bde-23f0-93e3-d7b0d4bf8537/mzaf_1633830220511288277.plus.aac.p.m4a",
               "maxDayPlays": 6,
               "maxDayDate": "2026-12-13",
-              "longestStreakDays": 6
+              "longestStreakDays": 7
             },
             {
               "track": "체포하겠어",
@@ -1555,17 +1555,17 @@
               "track": "첫눈이 뭐길래",
               "artist": "남규리",
               "album": "첫눈이 뭐길래",
-              "plays": 18,
-              "minutes": 50,
+              "plays": 19,
+              "minutes": 53,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/bf/a2/df/bfa2dff1-81ef-05f2-0d07-a79132d48971/FrontCoverImage_1.jpg/300x300bb.jpg",
               "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e9/b4/fa/e9b4fa72-7bde-23f0-93e3-d7b0d4bf8537/mzaf_1633830220511288277.plus.aac.p.m4a",
               "maxDayPlays": 6,
               "maxDayDate": "2026-12-13",
-              "longestStreakDays": 6,
+              "longestStreakDays": 7,
               "buckets": [
                 {
                   "label": "12월",
-                  "plays": 18
+                  "plays": 19
                 }
               ]
             },
@@ -1916,8 +1916,8 @@
             {
               "album": "첫눈이 뭐길래",
               "artist": "남규리",
-              "plays": 18,
-              "minutes": 50,
+              "plays": 19,
+              "minutes": 53,
               "trackCount": 1,
               "topTrack": "첫눈이 뭐길래",
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/bf/a2/df/bfa2dff1-81ef-05f2-0d07-a79132d48971/FrontCoverImage_1.jpg/300x300bb.jpg",
@@ -1979,14 +1979,14 @@
             },
             {
               "artist": "남규리",
-              "plays": 19,
-              "minutes": 53,
+              "plays": 20,
+              "minutes": 56,
               "sharePct": 7,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/bf/a2/df/bfa2dff1-81ef-05f2-0d07-a79132d48971/FrontCoverImage_1.jpg/300x300bb.jpg",
               "topTrack": "첫눈이 뭐길래",
               "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e9/b4/fa/e9b4fa72-7bde-23f0-93e3-d7b0d4bf8537/mzaf_1633830220511288277.plus.aac.p.m4a",
               "uniqueTracks": 2,
-              "activeDays": 6,
+              "activeDays": 7,
               "firstListenDate": "2026.12.10"
             },
             {
@@ -2029,8 +2029,8 @@
           "topGenres": [
             {
               "genre": "K-Pop",
-              "plays": 62,
-              "pct": 48
+              "plays": 63,
+              "pct": 49
             },
             {
               "genre": "J-Pop",
@@ -2075,8 +2075,8 @@
               "label": "12월",
               "track": "첫눈이 뭐길래",
               "artist": "남규리",
-              "plays": 18,
-              "minutes": 50,
+              "plays": 19,
+              "minutes": 53,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/bf/a2/df/bfa2dff1-81ef-05f2-0d07-a79132d48971/FrontCoverImage_1.jpg/300x300bb.jpg",
               "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e9/b4/fa/e9b4fa72-7bde-23f0-93e3-d7b0d4bf8537/mzaf_1633830220511288277.plus.aac.p.m4a"
             }
@@ -2100,12 +2100,12 @@
           "periodType": "monthly",
           "label": "2026년 12월",
           "subLabel": "2026.12",
-          "totalMinutes": 979,
-          "totalPlays": 286,
-          "uniqueTracks": 159,
-          "uniqueArtists": 119,
-          "activeDays": 11,
-          "longestStreak": 11,
+          "totalMinutes": 1007,
+          "totalPlays": 294,
+          "uniqueTracks": 166,
+          "uniqueArtists": 125,
+          "activeDays": 12,
+          "longestStreak": 12,
           "repeatRatePct": 44,
           "firstTrack": {
             "track": "Warak - 끝났다는 것은 다시 시작된다는 것을 (Feat. 강아윤) ··· 산나비 엔딩곡",
@@ -2135,7 +2135,7 @@
             38,
             30,
             23,
-            37,
+            45,
             2,
             0,
             0,
@@ -2157,7 +2157,7 @@
           "weekday": [
             77,
             78,
-            51,
+            59,
             3,
             5,
             9,
@@ -2200,13 +2200,13 @@
               "track": "첫눈이 뭐길래",
               "artist": "남규리",
               "album": "첫눈이 뭐길래",
-              "plays": 18,
-              "minutes": 50,
+              "plays": 19,
+              "minutes": 53,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/bf/a2/df/bfa2dff1-81ef-05f2-0d07-a79132d48971/FrontCoverImage_1.jpg/300x300bb.jpg",
               "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e9/b4/fa/e9b4fa72-7bde-23f0-93e3-d7b0d4bf8537/mzaf_1633830220511288277.plus.aac.p.m4a",
               "maxDayPlays": 6,
               "maxDayDate": "2026-12-13",
-              "longestStreakDays": 6
+              "longestStreakDays": 7
             },
             {
               "track": "체포하겠어",
@@ -2262,13 +2262,13 @@
               "track": "첫눈이 뭐길래",
               "artist": "남규리",
               "album": "첫눈이 뭐길래",
-              "plays": 18,
-              "minutes": 50,
+              "plays": 19,
+              "minutes": 53,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/bf/a2/df/bfa2dff1-81ef-05f2-0d07-a79132d48971/FrontCoverImage_1.jpg/300x300bb.jpg",
               "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e9/b4/fa/e9b4fa72-7bde-23f0-93e3-d7b0d4bf8537/mzaf_1633830220511288277.plus.aac.p.m4a",
               "maxDayPlays": 6,
               "maxDayDate": "2026-12-13",
-              "longestStreakDays": 6,
+              "longestStreakDays": 7,
               "buckets": [
                 {
                   "label": "1주",
@@ -2280,7 +2280,7 @@
                 },
                 {
                   "label": "3주",
-                  "plays": 3
+                  "plays": 4
                 },
                 {
                   "label": "4주",
@@ -2773,8 +2773,8 @@
             {
               "album": "첫눈이 뭐길래",
               "artist": "남규리",
-              "plays": 18,
-              "minutes": 50,
+              "plays": 19,
+              "minutes": 53,
               "trackCount": 1,
               "topTrack": "첫눈이 뭐길래",
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/bf/a2/df/bfa2dff1-81ef-05f2-0d07-a79132d48971/FrontCoverImage_1.jpg/300x300bb.jpg",
@@ -2836,14 +2836,14 @@
             },
             {
               "artist": "남규리",
-              "plays": 19,
-              "minutes": 53,
+              "plays": 20,
+              "minutes": 56,
               "sharePct": 7,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/bf/a2/df/bfa2dff1-81ef-05f2-0d07-a79132d48971/FrontCoverImage_1.jpg/300x300bb.jpg",
               "topTrack": "첫눈이 뭐길래",
               "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e9/b4/fa/e9b4fa72-7bde-23f0-93e3-d7b0d4bf8537/mzaf_1633830220511288277.plus.aac.p.m4a",
               "uniqueTracks": 2,
-              "activeDays": 6,
+              "activeDays": 7,
               "firstListenDate": "2026.12.10"
             },
             {
@@ -2886,8 +2886,8 @@
           "topGenres": [
             {
               "genre": "K-Pop",
-              "plays": 62,
-              "pct": 48
+              "plays": 63,
+              "pct": 49
             },
             {
               "genre": "J-Pop",
@@ -2954,8 +2954,8 @@
               "label": "3주차",
               "track": "첫눈이 뭐길래",
               "artist": "남규리",
-              "plays": 3,
-              "minutes": 8,
+              "plays": 4,
+              "minutes": 11,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/bf/a2/df/bfa2dff1-81ef-05f2-0d07-a79132d48971/FrontCoverImage_1.jpg/300x300bb.jpg",
               "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e9/b4/fa/e9b4fa72-7bde-23f0-93e3-d7b0d4bf8537/mzaf_1633830220511288277.plus.aac.p.m4a"
             }
@@ -2979,13 +2979,13 @@
           "periodType": "weekly",
           "label": "2026년 51주차",
           "subLabel": "12.14 ~ 12.20",
-          "totalMinutes": 86,
-          "totalPlays": 27,
-          "uniqueTracks": 13,
-          "uniqueArtists": 12,
-          "activeDays": 2,
-          "longestStreak": 2,
-          "repeatRatePct": 52,
+          "totalMinutes": 114,
+          "totalPlays": 35,
+          "uniqueTracks": 20,
+          "uniqueArtists": 18,
+          "activeDays": 3,
+          "longestStreak": 3,
+          "repeatRatePct": 43,
           "firstTrack": {
             "track": "첫눈이 뭐길래",
             "artist": "남규리",
@@ -3014,7 +3014,7 @@
             0,
             0,
             5,
-            15,
+            23,
             0,
             0,
             0,
@@ -3036,7 +3036,7 @@
           "weekday": [
             13,
             14,
-            0,
+            8,
             0,
             0,
             0,
@@ -3059,13 +3059,13 @@
               "track": "첫눈이 뭐길래",
               "artist": "남규리",
               "album": "첫눈이 뭐길래",
-              "plays": 8,
-              "minutes": 22,
+              "plays": 9,
+              "minutes": 25,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/bf/a2/df/bfa2dff1-81ef-05f2-0d07-a79132d48971/FrontCoverImage_1.jpg/300x300bb.jpg",
               "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e9/b4/fa/e9b4fa72-7bde-23f0-93e3-d7b0d4bf8537/mzaf_1633830220511288277.plus.aac.p.m4a",
               "maxDayPlays": 5,
               "maxDayDate": "2026-12-14",
-              "longestStreakDays": 2
+              "longestStreakDays": 3
             },
             {
               "track": "サクラキミワタシ - SAKURA KIMI WATASHI",
@@ -3121,13 +3121,13 @@
               "track": "첫눈이 뭐길래",
               "artist": "남규리",
               "album": "첫눈이 뭐길래",
-              "plays": 8,
-              "minutes": 22,
+              "plays": 9,
+              "minutes": 25,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/bf/a2/df/bfa2dff1-81ef-05f2-0d07-a79132d48971/FrontCoverImage_1.jpg/300x300bb.jpg",
               "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e9/b4/fa/e9b4fa72-7bde-23f0-93e3-d7b0d4bf8537/mzaf_1633830220511288277.plus.aac.p.m4a",
               "maxDayPlays": 5,
               "maxDayDate": "2026-12-14",
-              "longestStreakDays": 2,
+              "longestStreakDays": 3,
               "buckets": [
                 {
                   "label": "월",
@@ -3139,7 +3139,7 @@
                 },
                 {
                   "label": "수",
-                  "plays": 0
+                  "plays": 1
                 },
                 {
                   "label": "목",
@@ -3370,6 +3370,132 @@
               ]
             },
             {
+              "track": "환상주의 (幻想主義)",
+              "artist": "음율",
+              "album": "환상설화 (幻想說話)",
+              "plays": 1,
+              "minutes": 4,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/a3/5d/ca/a35dca0f-fbc5-2392-9949-dc4a095e440c/888272174809.jpg/300x300bb.jpg",
+              "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ad/00/47/ad0047a2-4043-315e-d74c-67c5e84a63bc/mzaf_10698349223546034373.plus.aac.p.m4a",
+              "maxDayPlays": 1,
+              "maxDayDate": "2026-12-16",
+              "longestStreakDays": 1,
+              "buckets": [
+                {
+                  "label": "월",
+                  "plays": 0
+                },
+                {
+                  "label": "화",
+                  "plays": 0
+                },
+                {
+                  "label": "수",
+                  "plays": 1
+                },
+                {
+                  "label": "목",
+                  "plays": 0
+                },
+                {
+                  "label": "금",
+                  "plays": 0
+                },
+                {
+                  "label": "토",
+                  "plays": 0
+                },
+                {
+                  "label": "일",
+                  "plays": 0
+                }
+              ]
+            },
+            {
+              "track": "좀비 (Walking Dead) (feat. Lyn)",
+              "artist": "JP. 김진표",
+              "album": "",
+              "plays": 1,
+              "minutes": 4,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/38/e2/0e/38e20e47-55d9-0526-c7f0-6cff13a06769/391198.jpg/300x300bb.jpg",
+              "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/90/25/a9/9025a9e2-b264-55e3-c480-933d4f03b528/mzaf_10881762177456315131.plus.aac.p.m4a",
+              "maxDayPlays": 1,
+              "maxDayDate": "2026-12-16",
+              "longestStreakDays": 1,
+              "buckets": [
+                {
+                  "label": "월",
+                  "plays": 0
+                },
+                {
+                  "label": "화",
+                  "plays": 0
+                },
+                {
+                  "label": "수",
+                  "plays": 1
+                },
+                {
+                  "label": "목",
+                  "plays": 0
+                },
+                {
+                  "label": "금",
+                  "plays": 0
+                },
+                {
+                  "label": "토",
+                  "plays": 0
+                },
+                {
+                  "label": "일",
+                  "plays": 0
+                }
+              ]
+            },
+            {
+              "track": "몽환의 숲 (feat. 이루마(Yiruma))",
+              "artist": "키네틱플로우(K-Flow)",
+              "album": "Challenge 4da change",
+              "plays": 1,
+              "minutes": 4,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/f3/fc/0b/f3fc0b10-cf4c-c438-1870-134dfae3eba9/8806384507607_cover.jpg/300x300bb.jpg",
+              "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/70/2c/64/702c6417-5f04-337d-2abc-0d65470d0a06/mzaf_12412150984392599699.plus.aac.p.m4a",
+              "maxDayPlays": 1,
+              "maxDayDate": "2026-12-16",
+              "longestStreakDays": 1,
+              "buckets": [
+                {
+                  "label": "월",
+                  "plays": 0
+                },
+                {
+                  "label": "화",
+                  "plays": 0
+                },
+                {
+                  "label": "수",
+                  "plays": 1
+                },
+                {
+                  "label": "목",
+                  "plays": 0
+                },
+                {
+                  "label": "금",
+                  "plays": 0
+                },
+                {
+                  "label": "토",
+                  "plays": 0
+                },
+                {
+                  "label": "일",
+                  "plays": 0
+                }
+              ]
+            },
+            {
               "track": "젊은날 (feat. 챈슬러)",
               "artist": "MC몽",
               "album": "젊은날",
@@ -3410,140 +3536,14 @@
                   "plays": 0
                 }
               ]
-            },
-            {
-              "track": "사랑이 그렇게 쉬워",
-              "artist": "나몰라패밀리",
-              "album": "사랑이 그렇게 쉬워",
-              "plays": 1,
-              "minutes": 3,
-              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/12/9d/f4/129df409-5e6e-de3a-9612-86923d1e2407/8809522708089.jpg/300x300bb.jpg",
-              "previewUrl": "",
-              "maxDayPlays": 1,
-              "maxDayDate": "2026-12-15",
-              "longestStreakDays": 1,
-              "buckets": [
-                {
-                  "label": "월",
-                  "plays": 0
-                },
-                {
-                  "label": "화",
-                  "plays": 1
-                },
-                {
-                  "label": "수",
-                  "plays": 0
-                },
-                {
-                  "label": "목",
-                  "plays": 0
-                },
-                {
-                  "label": "금",
-                  "plays": 0
-                },
-                {
-                  "label": "토",
-                  "plays": 0
-                },
-                {
-                  "label": "일",
-                  "plays": 0
-                }
-              ]
-            },
-            {
-              "track": "출항 [抜錨(발묘) / 나나호시 관현악단 ナナホシ管弦楽団] ㅣ아카네 리제(Akane Lize) 【COVER】",
-              "artist": "아카네 리제 AKANE LIZE",
-              "album": "",
-              "plays": 1,
-              "minutes": 3,
-              "artwork": "",
-              "previewUrl": "",
-              "maxDayPlays": 1,
-              "maxDayDate": "2026-12-15",
-              "longestStreakDays": 1,
-              "buckets": [
-                {
-                  "label": "월",
-                  "plays": 0
-                },
-                {
-                  "label": "화",
-                  "plays": 1
-                },
-                {
-                  "label": "수",
-                  "plays": 0
-                },
-                {
-                  "label": "목",
-                  "plays": 0
-                },
-                {
-                  "label": "금",
-                  "plays": 0
-                },
-                {
-                  "label": "토",
-                  "plays": 0
-                },
-                {
-                  "label": "일",
-                  "plays": 0
-                }
-              ]
-            },
-            {
-              "track": "bad guy",
-              "artist": "Billie Eilish",
-              "album": "",
-              "plays": 1,
-              "minutes": 3,
-              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/1a/37/d1/1a37d1b1-8508-54f2-f541-bf4e437dda76/19UMGIM05028.rgb.jpg/300x300bb.jpg",
-              "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c3/87/1f/c3871f7e-3260-d615-1c66-5fdca2c3a48f/mzaf_10721331211699880949.plus.aac.p.m4a",
-              "maxDayPlays": 1,
-              "maxDayDate": "2026-12-14",
-              "longestStreakDays": 1,
-              "buckets": [
-                {
-                  "label": "월",
-                  "plays": 1
-                },
-                {
-                  "label": "화",
-                  "plays": 0
-                },
-                {
-                  "label": "수",
-                  "plays": 0
-                },
-                {
-                  "label": "목",
-                  "plays": 0
-                },
-                {
-                  "label": "금",
-                  "plays": 0
-                },
-                {
-                  "label": "토",
-                  "plays": 0
-                },
-                {
-                  "label": "일",
-                  "plays": 0
-                }
-              ]
             }
           ],
           "topAlbums": [
             {
               "album": "첫눈이 뭐길래",
               "artist": "남규리",
-              "plays": 8,
-              "minutes": 22,
+              "plays": 9,
+              "minutes": 25,
               "trackCount": 1,
               "topTrack": "첫눈이 뭐길래",
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/bf/a2/df/bfa2dff1-81ef-05f2-0d07-a79132d48971/FrontCoverImage_1.jpg/300x300bb.jpg",
@@ -3593,21 +3593,21 @@
           "topArtists": [
             {
               "artist": "남규리",
-              "plays": 8,
-              "minutes": 22,
-              "sharePct": 30,
+              "plays": 9,
+              "minutes": 25,
+              "sharePct": 26,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/bf/a2/df/bfa2dff1-81ef-05f2-0d07-a79132d48971/FrontCoverImage_1.jpg/300x300bb.jpg",
               "topTrack": "첫눈이 뭐길래",
               "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e9/b4/fa/e9b4fa72-7bde-23f0-93e3-d7b0d4bf8537/mzaf_1633830220511288277.plus.aac.p.m4a",
               "uniqueTracks": 1,
-              "activeDays": 2,
+              "activeDays": 3,
               "firstListenDate": "2026.12.14"
             },
             {
               "artist": "tuki.",
               "plays": 3,
               "minutes": 10,
-              "sharePct": 11,
+              "sharePct": 9,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/0a/44/96/0a4496be-6d65-0152-795b-b75210463315/4582649101585.jpg/300x300bb.jpg",
               "topTrack": "サクラキミワタシ - SAKURA KIMI WATASHI",
               "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/1e/58/7a/1e587a36-b695-4a1d-120e-c16bfba9a741/mzaf_3892838036706934505.plus.aac.p.m4a",
@@ -3619,7 +3619,7 @@
               "artist": "ILLIT",
               "plays": 3,
               "minutes": 9,
-              "sharePct": 11,
+              "sharePct": 9,
               "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b9/40/bf/b940bf84-9f10-15e6-423f-3cdca2bbdd21/823375411949_Cover.jpg/300x300bb.jpg",
               "topTrack": "체포하겠어",
               "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/99/99/7a/99997a0f-d9eb-bfd4-32fc-1e71cce95c43/mzaf_3667811440805358624.plus.aac.p.m4a",
@@ -3631,7 +3631,7 @@
               "artist": "동네친구 강나미 [Kangnami]",
               "plays": 2,
               "minutes": 8,
-              "sharePct": 7,
+              "sharePct": 6,
               "artwork": "",
               "topTrack": "[MV] YENA (최예나)_사쿠란보 (Sakuranbo) : J-POP REMAKE Vol.5",
               "previewUrl": "",
@@ -3640,53 +3640,54 @@
               "firstListenDate": "2026.12.15"
             },
             {
-              "artist": "Justice, Tame Impala, SZA 및 Grand Theft Auto VI",
+              "artist": "음율",
               "plays": 2,
-              "minutes": 7,
-              "sharePct": 7,
-              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/26/d4/e7/26d4e790-b43a-8ad9-9e1f-4b392e7a2ae5/5056556193326_cover.jpg/300x300bb.jpg",
-              "topTrack": "Flower In A Hurricane [From GTAVI: Original Score] (feat. King Gizzard & The Lizard Wizard)",
-              "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/5a/fa/ee/5afaeef8-19c0-ee84-a424-c19940bd662b/mzaf_17695264061239760056.plus.aac.p.m4a",
-              "uniqueTracks": 1,
+              "minutes": 8,
+              "sharePct": 6,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/de/93/06/de93060d-9cea-4c33-2d5d-65852b23d526/888272194210.jpg/300x300bb.jpg",
+              "topTrack": "노을은 내일도 만나",
+              "previewUrl": "",
+              "uniqueTracks": 2,
               "activeDays": 2,
-              "firstListenDate": "2026.12.14"
+              "firstListenDate": "2026.12.15"
             }
           ],
           "topGenres": [
             {
               "genre": "K-Pop",
-              "plays": 11,
-              "pct": 52
+              "plays": 14,
+              "pct": 48
+            },
+            {
+              "genre": "Rock",
+              "plays": 3,
+              "pct": 10
             },
             {
               "genre": "J-Pop",
               "plays": 3,
-              "pct": 14
-            },
-            {
-              "genre": "Rock",
-              "plays": 2,
-              "pct": 10
-            },
-            {
-              "genre": "Electronic",
-              "plays": 2,
               "pct": 10
             },
             {
               "genre": "Korean Hip-Hop",
-              "plays": 1,
-              "pct": 5
+              "plays": 2,
+              "pct": 7
+            },
+            {
+              "genre": "Hip-Hop/Rap",
+              "plays": 2,
+              "pct": 7
             }
           ],
           "topArtistCalendar": {
             "artist": "남규리",
             "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/bf/a2/df/bfa2dff1-81ef-05f2-0d07-a79132d48971/FrontCoverImage_1.jpg/300x300bb.jpg",
-            "totalDays": 2,
+            "totalDays": 3,
             "months": {
               "2026-12": [
                 14,
-                15
+                15,
+                16
               ]
             }
           },
@@ -3699,7 +3700,7 @@
             "title": "역동적인 밸런스형",
             "desc": "신나는 리듬 위에서 익숙함과 새로움을 함께 즐겨요",
             "emoji": "🐬",
-            "diversityPct": 48
+            "diversityPct": 57
           },
           "prev": {
             "key": "2026-W50",
@@ -5339,18 +5340,18 @@
       }
     },
     "YongYong": {
-      "totalListens": 101,
+      "totalListens": 103,
       "yearly": {
         "2026": {
           "key": "2026",
           "periodType": "yearly",
           "label": "2026년",
           "subLabel": "2026.01.01 ~ 2026.12.31",
-          "totalMinutes": 429,
-          "totalPlays": 101,
-          "uniqueTracks": 87,
-          "uniqueArtists": 75,
-          "activeDays": 5,
+          "totalMinutes": 438,
+          "totalPlays": 103,
+          "uniqueTracks": 89,
+          "uniqueArtists": 77,
+          "activeDays": 6,
           "longestStreak": 5,
           "repeatRatePct": 14,
           "firstTrack": {
@@ -5401,8 +5402,8 @@
             1,
             12,
             4,
-            11,
-            1,
+            12,
+            2,
             9,
             4,
             18,
@@ -5413,7 +5414,7 @@
           "weekday": [
             0,
             0,
-            4,
+            6,
             10,
             12,
             74,
@@ -6040,11 +6041,11 @@
           "periodType": "halfyearly",
           "label": "2026년 하반기",
           "subLabel": "2026.07.01 ~ 2026.12.31",
-          "totalMinutes": 429,
-          "totalPlays": 101,
-          "uniqueTracks": 87,
-          "uniqueArtists": 75,
-          "activeDays": 5,
+          "totalMinutes": 438,
+          "totalPlays": 103,
+          "uniqueTracks": 89,
+          "uniqueArtists": 77,
+          "activeDays": 6,
           "longestStreak": 5,
           "repeatRatePct": 14,
           "firstTrack": {
@@ -6095,8 +6096,8 @@
             1,
             12,
             4,
-            11,
-            1,
+            12,
+            2,
             9,
             4,
             18,
@@ -6107,7 +6108,7 @@
           "weekday": [
             0,
             0,
-            4,
+            6,
             10,
             12,
             74,
@@ -6734,11 +6735,11 @@
           "periodType": "quarterly",
           "label": "2026년 4분기",
           "subLabel": "2026.10.01 ~ 2026.12.31",
-          "totalMinutes": 429,
-          "totalPlays": 101,
-          "uniqueTracks": 87,
-          "uniqueArtists": 75,
-          "activeDays": 5,
+          "totalMinutes": 438,
+          "totalPlays": 103,
+          "uniqueTracks": 89,
+          "uniqueArtists": 77,
+          "activeDays": 6,
           "longestStreak": 5,
           "repeatRatePct": 14,
           "firstTrack": {
@@ -6789,8 +6790,8 @@
             1,
             12,
             4,
-            11,
-            1,
+            12,
+            2,
             9,
             4,
             18,
@@ -6801,7 +6802,7 @@
           "weekday": [
             0,
             0,
-            4,
+            6,
             10,
             12,
             74,
@@ -7428,11 +7429,11 @@
           "periodType": "monthly",
           "label": "2026년 12월",
           "subLabel": "2026.12",
-          "totalMinutes": 429,
-          "totalPlays": 101,
-          "uniqueTracks": 87,
-          "uniqueArtists": 75,
-          "activeDays": 5,
+          "totalMinutes": 438,
+          "totalPlays": 103,
+          "uniqueTracks": 89,
+          "uniqueArtists": 77,
+          "activeDays": 6,
           "longestStreak": 5,
           "repeatRatePct": 14,
           "firstTrack": {
@@ -7473,8 +7474,8 @@
             1,
             12,
             4,
-            11,
-            1,
+            12,
+            2,
             9,
             4,
             18,
@@ -7485,7 +7486,7 @@
           "weekday": [
             0,
             0,
-            4,
+            6,
             10,
             12,
             74,
@@ -8204,18 +8205,18 @@
           "topGenres": [
             {
               "genre": "K-Pop",
-              "plays": 13,
-              "pct": 45
+              "plays": 14,
+              "pct": 47
             },
             {
               "genre": "Trot",
               "plays": 6,
-              "pct": 21
+              "pct": 20
             },
             {
               "genre": "Soundtrack",
               "plays": 4,
-              "pct": 14
+              "pct": 13
             },
             {
               "genre": "R&B/Soul",
@@ -8251,6 +8252,17 @@
               "minutes": 15,
               "artwork": "",
               "previewUrl": ""
+            },
+            {
+              "key": "2026-12-W3",
+              "month": 3,
+              "label": "3주차",
+              "track": "마지막 약속",
+              "artist": "김정민",
+              "plays": 1,
+              "minutes": 4,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/4d/b9/fa/4db9faea-d729-1e45-e92a-05353c136963/cover_KM0020967_1.jpg/300x300bb.jpg",
+              "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/73/30/ed/7330ed1e-6358-3ccb-af1d-03aece300d5e/mzaf_4072055901211184157.plus.aac.p.m4a"
             }
           ],
           "personality": {
@@ -8267,6 +8279,332 @@
         }
       },
       "weekly": {
+        "2026-W51": {
+          "key": "2026-W51",
+          "periodType": "weekly",
+          "label": "2026년 51주차",
+          "subLabel": "12.14 ~ 12.20",
+          "totalMinutes": 8,
+          "totalPlays": 2,
+          "uniqueTracks": 2,
+          "uniqueArtists": 2,
+          "activeDays": 1,
+          "longestStreak": 1,
+          "repeatRatePct": 0,
+          "firstTrack": {
+            "track": "Blue day",
+            "artist": "포지션",
+            "album": "4집 BIUE DAY",
+            "timestamp": 1797406597,
+            "dateLabel": "2026년 12월 16일",
+            "timeLabel": "16:36",
+            "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/90/4f/3b/904f3b03-cff7-e067-5769-2b7123f3f171/8806197916542.jpg/300x300bb.jpg",
+            "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/82/61/62/826162d1-9e0a-4469-6a0a-e9ce6643ef97/mzaf_5486952651419243698.plus.aac.p.m4a"
+          },
+          "busiestDay": {
+            "date": "2026-12-16",
+            "label": "12월 16일 (수)",
+            "plays": 2,
+            "minutes": 8,
+            "topArtist": "포지션",
+            "topTrack": "Blue day",
+            "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/90/4f/3b/904f3b03-cff7-e067-5769-2b7123f3f171/8806197916542.jpg/300x300bb.jpg",
+            "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/82/61/62/826162d1-9e0a-4469-6a0a-e9ce6643ef97/mzaf_5486952651419243698.plus.aac.p.m4a"
+          },
+          "busiestWeek": null,
+          "hourly": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "weekday": [
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0
+          ],
+          "milestones": [],
+          "topTracks": [
+            {
+              "track": "마지막 약속",
+              "artist": "김정민",
+              "album": "4Love",
+              "plays": 1,
+              "minutes": 4,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/4d/b9/fa/4db9faea-d729-1e45-e92a-05353c136963/cover_KM0020967_1.jpg/300x300bb.jpg",
+              "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/73/30/ed/7330ed1e-6358-3ccb-af1d-03aece300d5e/mzaf_4072055901211184157.plus.aac.p.m4a",
+              "maxDayPlays": 1,
+              "maxDayDate": "2026-12-16",
+              "longestStreakDays": 1
+            },
+            {
+              "track": "Blue day",
+              "artist": "포지션",
+              "album": "4집 BIUE DAY",
+              "plays": 1,
+              "minutes": 4,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/90/4f/3b/904f3b03-cff7-e067-5769-2b7123f3f171/8806197916542.jpg/300x300bb.jpg",
+              "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/82/61/62/826162d1-9e0a-4469-6a0a-e9ce6643ef97/mzaf_5486952651419243698.plus.aac.p.m4a",
+              "maxDayPlays": 1,
+              "maxDayDate": "2026-12-16",
+              "longestStreakDays": 1
+            }
+          ],
+          "topTracks20": [
+            {
+              "track": "마지막 약속",
+              "artist": "김정민",
+              "album": "4Love",
+              "plays": 1,
+              "minutes": 4,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/4d/b9/fa/4db9faea-d729-1e45-e92a-05353c136963/cover_KM0020967_1.jpg/300x300bb.jpg",
+              "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/73/30/ed/7330ed1e-6358-3ccb-af1d-03aece300d5e/mzaf_4072055901211184157.plus.aac.p.m4a",
+              "maxDayPlays": 1,
+              "maxDayDate": "2026-12-16",
+              "longestStreakDays": 1,
+              "buckets": [
+                {
+                  "label": "월",
+                  "plays": 0
+                },
+                {
+                  "label": "화",
+                  "plays": 0
+                },
+                {
+                  "label": "수",
+                  "plays": 1
+                },
+                {
+                  "label": "목",
+                  "plays": 0
+                },
+                {
+                  "label": "금",
+                  "plays": 0
+                },
+                {
+                  "label": "토",
+                  "plays": 0
+                },
+                {
+                  "label": "일",
+                  "plays": 0
+                }
+              ]
+            },
+            {
+              "track": "Blue day",
+              "artist": "포지션",
+              "album": "4집 BIUE DAY",
+              "plays": 1,
+              "minutes": 4,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/90/4f/3b/904f3b03-cff7-e067-5769-2b7123f3f171/8806197916542.jpg/300x300bb.jpg",
+              "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/82/61/62/826162d1-9e0a-4469-6a0a-e9ce6643ef97/mzaf_5486952651419243698.plus.aac.p.m4a",
+              "maxDayPlays": 1,
+              "maxDayDate": "2026-12-16",
+              "longestStreakDays": 1,
+              "buckets": [
+                {
+                  "label": "월",
+                  "plays": 0
+                },
+                {
+                  "label": "화",
+                  "plays": 0
+                },
+                {
+                  "label": "수",
+                  "plays": 1
+                },
+                {
+                  "label": "목",
+                  "plays": 0
+                },
+                {
+                  "label": "금",
+                  "plays": 0
+                },
+                {
+                  "label": "토",
+                  "plays": 0
+                },
+                {
+                  "label": "일",
+                  "plays": 0
+                }
+              ]
+            }
+          ],
+          "topAlbums": [
+            {
+              "album": "4Love",
+              "artist": "김정민",
+              "plays": 1,
+              "minutes": 4,
+              "trackCount": 1,
+              "topTrack": "마지막 약속",
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/4d/b9/fa/4db9faea-d729-1e45-e92a-05353c136963/cover_KM0020967_1.jpg/300x300bb.jpg",
+              "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/73/30/ed/7330ed1e-6358-3ccb-af1d-03aece300d5e/mzaf_4072055901211184157.plus.aac.p.m4a"
+            },
+            {
+              "album": "4집 BIUE DAY",
+              "artist": "포지션",
+              "plays": 1,
+              "minutes": 4,
+              "trackCount": 1,
+              "topTrack": "Blue day",
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/90/4f/3b/904f3b03-cff7-e067-5769-2b7123f3f171/8806197916542.jpg/300x300bb.jpg",
+              "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/82/61/62/826162d1-9e0a-4469-6a0a-e9ce6643ef97/mzaf_5486952651419243698.plus.aac.p.m4a"
+            }
+          ],
+          "topArtists": [
+            {
+              "artist": "김정민",
+              "plays": 1,
+              "minutes": 4,
+              "sharePct": 50,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/4d/b9/fa/4db9faea-d729-1e45-e92a-05353c136963/cover_KM0020967_1.jpg/300x300bb.jpg",
+              "topTrack": "마지막 약속",
+              "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/73/30/ed/7330ed1e-6358-3ccb-af1d-03aece300d5e/mzaf_4072055901211184157.plus.aac.p.m4a",
+              "uniqueTracks": 1,
+              "activeDays": 1,
+              "firstListenDate": "2026.12.16"
+            },
+            {
+              "artist": "포지션",
+              "plays": 1,
+              "minutes": 4,
+              "sharePct": 50,
+              "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/90/4f/3b/904f3b03-cff7-e067-5769-2b7123f3f171/8806197916542.jpg/300x300bb.jpg",
+              "topTrack": "Blue day",
+              "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/82/61/62/826162d1-9e0a-4469-6a0a-e9ce6643ef97/mzaf_5486952651419243698.plus.aac.p.m4a",
+              "uniqueTracks": 1,
+              "activeDays": 1,
+              "firstListenDate": "2026.12.16"
+            }
+          ],
+          "topGenres": [
+            {
+              "genre": "K-Pop",
+              "plays": 2,
+              "pct": 100
+            }
+          ],
+          "topArtistCalendar": {
+            "artist": "김정민",
+            "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/4d/b9/fa/4db9faea-d729-1e45-e92a-05353c136963/cover_KM0020967_1.jpg/300x300bb.jpg",
+            "totalDays": 1,
+            "months": {
+              "2026-12": [
+                16
+              ]
+            }
+          },
+          "monthlyTopTracks": [],
+          "personality": {
+            "row": 0,
+            "col": 2,
+            "yLabel": "탐색형",
+            "xLabel": "역동적",
+            "title": "역동적인 탐색형",
+            "desc": "에너지 넘치는 신곡을 누구보다 빠르게 찾아 듣는 트렌드세터",
+            "emoji": "🐉",
+            "diversityPct": 100
+          },
+          "prev": {
+            "key": "2026-W50",
+            "label": "2026년 50주차",
+            "totalMinutes": 429,
+            "totalPlays": 101,
+            "topArtists": [
+              {
+                "artist": "KBS 레전드 케이팝",
+                "plays": 9,
+                "minutes": 40,
+                "sharePct": 9,
+                "artwork": "",
+                "topTrack": "윤항기 - 이 나이에도 [불후의 명곡2 전설을 노래하다/Immortal Songs 2] | KBS 261121 방송",
+                "previewUrl": "",
+                "uniqueTracks": 4,
+                "activeDays": 3,
+                "firstListenDate": "2026.12.10"
+              },
+              {
+                "artist": "임희숙",
+                "plays": 6,
+                "minutes": 19,
+                "sharePct": 6,
+                "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/2c/5c/d9/2c5cd95f-02d2-990e-7f50-ac933bd9f7f5/8806384532043.jpg/300x300bb.jpg",
+                "topTrack": "내 하나의 사람은 가고",
+                "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/f9/38/46/f9384642-54dc-0600-780b-fd6a6a36e0ca/mzaf_3802747393241569376.plus.aac.p.m4a",
+                "uniqueTracks": 6,
+                "activeDays": 1,
+                "firstListenDate": "2026.12.12"
+              },
+              {
+                "artist": "이문세",
+                "plays": 4,
+                "minutes": 15,
+                "sharePct": 4,
+                "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music123/v4/ab/19/9d/ab199df4-ad0e-b2a1-1989-0b3de3cbc869/4441.jpg/300x300bb.jpg",
+                "topTrack": "광화문 연가",
+                "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/dd/cd/78/ddcd7831-5fa8-4a7d-9296-72851ce1dd06/mzaf_1848801768897482647.plus.aac.p.m4a",
+                "uniqueTracks": 2,
+                "activeDays": 3,
+                "firstListenDate": "2026.12.10"
+              },
+              {
+                "artist": "혜은이",
+                "plays": 3,
+                "minutes": 12,
+                "sharePct": 3,
+                "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/2e/a7/1f/2ea71f86-1370-4034-ceef-ef2b44b28e69/8806184705654.jpg/300x300bb.jpg",
+                "topTrack": "비가",
+                "previewUrl": "",
+                "uniqueTracks": 2,
+                "activeDays": 2,
+                "firstListenDate": "2026.12.11"
+              },
+              {
+                "artist": "송가인",
+                "plays": 3,
+                "minutes": 11,
+                "sharePct": 3,
+                "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/28/0f/4a/280f4ad1-4958-5735-c537-b4311ae21f92/cover_KM0024857_1.jpg/300x300bb.jpg",
+                "topTrack": "꽃이 아니면 어떤가",
+                "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b3/fe/07/b3fe0791-59a7-84c6-a018-899d455b5b34/mzaf_15429560466528837268.plus.aac.p.m4a",
+                "uniqueTracks": 1,
+                "activeDays": 2,
+                "firstListenDate": "2026.12.11"
+              }
+            ]
+          }
+        },
         "2026-W50": {
           "key": "2026-W50",
           "periodType": "weekly",
