@@ -117,6 +117,7 @@
             const hourly = new Array(24).fill(0);
             const daily = new Array(7).fill(0);
             const artistMap = new Map();
+            const artistEntries = [];
             const trackMap = new Map();
             const albumMap = new Map();
             const genreMap = new Map();
@@ -135,6 +136,11 @@
                 const caaId = mapping.caa_id || null;
 
                 artistMap.set(artist, (artistMap.get(artist) || 0) + 1);
+                artistEntries.push({
+                    name: artist,
+                    count: 1,
+                    mbids: Array.isArray(mapping.artist_mbids) ? mapping.artist_mbids : []
+                });
 
                 const gKey = makeArtKey(artist, track);
                 if (genreCache[gKey]) {
@@ -178,30 +184,42 @@
             const usingOfficialStats = (modePref === 'server') && hasOfficialData;
 
             // 공식 통계 사용 시에도 서버 갱신(lastUpdated) 이후 새로 들은 곡을 실시간 합산
+            const mergedLiveArtists = typeof mergeArtistStats === 'function'
+                ? mergeArtistStats(artistEntries)
+                : Array.from(artistMap.entries())
+                    .sort((a, b) => b[1] - a[1])
+                    .map(([name, count]) => ({ name, count }));
+
             let topArtists;
             if (usingOfficialStats && official.artists && official.artists.length > 0) {
-                const mergedA = new Map();
-                official.artists.forEach(a => {
-                    mergedA.set(a.artist_name.toLowerCase(), { name: a.artist_name, count: a.listen_count });
-                });
+                const officialEntries = official.artists.map(a => ({
+                    name: a.artist_name,
+                    count: a.listen_count,
+                    mbids: Array.isArray(a.artist_mbids)
+                        ? a.artist_mbids
+                        : (a.artist_mbid ? [a.artist_mbid] : [])
+                }));
                 if (official.lastUpdated > 0) {
                     periodListens.forEach(item => {
                         if ((item.listened_at || 0) > official.lastUpdated) {
-                            const name = (item.track_metadata && item.track_metadata.artist_name) || '';
+                            const m = item.track_metadata || {};
+                            const map = m.mbid_mapping || {};
+                            const name = m.artist_name || '';
                             if (!name) return;
-                            const k = name.toLowerCase();
-                            const prev = mergedA.get(k) || { name, count: 0 };
-                            prev.count += 1;
-                            mergedA.set(k, prev);
+                            officialEntries.push({
+                                name,
+                                count: 1,
+                                mbids: Array.isArray(map.artist_mbids) ? map.artist_mbids : []
+                            });
                         }
                     });
                 }
-                topArtists = Array.from(mergedA.values()).sort((a, b) => b.count - a.count).slice(0, 10);
+                const mergedOfficial = typeof mergeArtistStats === 'function'
+                    ? mergeArtistStats(officialEntries)
+                    : officialEntries.sort((a, b) => b.count - a.count);
+                topArtists = mergedOfficial.slice(0, 10);
             } else {
-                topArtists = Array.from(artistMap.entries())
-                    .sort((a, b) => b[1] - a[1])
-                    .slice(0, 10)
-                    .map(([name, count]) => ({ name, count }));
+                topArtists = mergedLiveArtists.slice(0, 10);
             }
 
             let topTracks;
@@ -328,7 +346,7 @@
 
             const uniqueArtists = (usingOfficialStats && official.totalArtistCount > 0)
                 ? official.totalArtistCount
-                : artistMap.size;
+                : mergedLiveArtists.length;
 
             return {
                 usingOfficialStats,
