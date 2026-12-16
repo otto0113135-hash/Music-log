@@ -183,9 +183,24 @@
             // 기본은 서버연동(공식 통계 + 이후 새 기록 합산), '실시간' 선택 시 해당 기간 로그 전체 집계
             const usingOfficialStats = (modePref === 'server') && hasOfficialData;
 
+            // 전체 로드 기록의 아티스트명·단독 MBID를 count=0 힌트로 추출 (실시간/서버연동 공통 매핑 보조)
+            const artistHintSeen = new Set();
+            const artistHintEntries = [];
+            rawListens.forEach(item => {
+                const m = item.track_metadata || {};
+                const map = m.mbid_mapping || {};
+                const name = (m.artist_name || '').trim();
+                if (!name) return;
+                const mbids = Array.isArray(map.artist_mbids) ? map.artist_mbids : [];
+                const hKey = `${name}|||${mbids.join(',')}`;
+                if (artistHintSeen.has(hKey)) return;
+                artistHintSeen.add(hKey);
+                artistHintEntries.push({ name, count: 0, mbids });
+            });
+
             // 공식 통계 사용 시에도 서버 갱신(lastUpdated) 이후 새로 들은 곡을 실시간 합산
             const mergedLiveArtists = typeof mergeArtistStats === 'function'
-                ? mergeArtistStats(artistEntries)
+                ? mergeArtistStats(artistEntries, { hints: artistHintEntries })
                 : Array.from(artistMap.entries())
                     .sort((a, b) => b[1] - a[1])
                     .map(([name, count]) => ({ name, count }));
@@ -194,7 +209,7 @@
             if (usingOfficialStats && official.artists && official.artists.length > 0) {
                 const officialEntries = official.artists.map(a => ({
                     name: a.artist_name,
-                    count: a.listen_count,
+                    count: Number(a.listen_count) || 0,
                     mbids: Array.isArray(a.artist_mbids)
                         ? a.artist_mbids
                         : (a.artist_mbid ? [a.artist_mbid] : [])
@@ -215,7 +230,7 @@
                     });
                 }
                 const mergedOfficial = typeof mergeArtistStats === 'function'
-                    ? mergeArtistStats(officialEntries)
+                    ? mergeArtistStats(officialEntries, { hints: artistHintEntries })
                     : officialEntries.sort((a, b) => b.count - a.count);
                 topArtists = mergedOfficial.slice(0, 10);
             } else {

@@ -556,6 +556,376 @@
                 .trim();
         }
 
+        // ====================================================================
+        // 아티스트 표기 통합 (3대 규칙)
+        // 1. 괄호 병기 자동 매핑: 한글(영문) / 영문(한글) (공백 유무 무관, feat/cover/커버/ai/& 제외)
+        // 2. 대소문자·공백·특수문자 정규화 + 한/영 별칭 사전
+        // 3. ListenBrainz 단독 artist_mbids 병합 (협업곡 다중 MBID 제외)
+        // ====================================================================
+        const ARTIST_ALIAS_MAP = {
+            'gavynj': '가비엔제이',
+            '가비엔제이': '가비엔제이',
+            'iu': '아이유',
+            '아이유': '아이유',
+            'bts': '방탄소년단',
+            'bangtansonyeondan': '방탄소년단',
+            '방탄소년단': '방탄소년단',
+            'blackpink': '블랙핑크',
+            '블랙핑크': '블랙핑크',
+            'newjeans': '뉴진스',
+            '뉴진스': '뉴진스',
+            'aespa': '에스파',
+            '에스파': '에스파',
+            'ive': '아이브',
+            '아이브': '아이브',
+            'lesserafim': '르세라핌',
+            '르세라핌': '르세라핌',
+            'twice': '트와이스',
+            '트와이스': '트와이스',
+            'seventeen': '세븐틴',
+            '세븐틴': '세븐틴',
+            'day6': '데이식스',
+            '데이식스': '데이식스',
+            'bigbang': '빅뱅',
+            '빅뱅': '빅뱅',
+            'gdragon': '지드래곤',
+            '지드래곤': '지드래곤',
+            'taeyeon': '태연',
+            '태연': '태연',
+            'akmu': '악뮤',
+            'akdongmusician': '악뮤',
+            '악동뮤지션': '악뮤',
+            '악뮤': '악뮤',
+            'bol4': '볼빨간사춘기',
+            'bolbbalgan4': '볼빨간사춘기',
+            '볼빨간사춘기': '볼빨간사춘기',
+            'davichi': '다비치',
+            '다비치': '다비치',
+            'sgwannabe': 'SG워너비',
+            'sg워너비': 'SG워너비',
+            'mcthemax': '엠씨더맥스',
+            'mc더맥스': '엠씨더맥스',
+            '엠씨더맥스': '엠씨더맥스',
+            'melomance': '멜로망스',
+            '멜로망스': '멜로망스',
+            'jannabi': '잔나비',
+            '잔나비': '잔나비',
+            '10cm': '10CM',
+            '십센치': '10CM',
+            'parkhyoshin': '박효신',
+            '박효신': '박효신',
+            'sungshikyung': '성시경',
+            'sungsikyung': '성시경',
+            '성시경': '성시경',
+            'limyoungwoong': '임영웅',
+            '임영웅': '임영웅',
+            'younha': '윤하',
+            '윤하': '윤하',
+            'heize': '헤이즈',
+            '헤이즈': '헤이즈',
+            'zico': '지코',
+            '지코': '지코',
+            'epikhigh': '에픽하이',
+            '에픽하이': '에픽하이',
+            'dynamicduo': '다이나믹듀오',
+            '다이나믹듀오': '다이나믹듀오',
+            'browneyedsoul': '브라운아이드소울',
+            '브라운아이드소울': '브라운아이드소울',
+            'browneyedgirls': '브라운아이드걸스',
+            '브라운아이드걸스': '브라운아이드걸스',
+            'girlsgeneration': '소녀시대',
+            'snsd': '소녀시대',
+            '소녀시대': '소녀시대',
+            'redvelvet': '레드벨벳',
+            '레드벨벳': '레드벨벳',
+            'mamamoo': '마마무',
+            '마마무': '마마무',
+            'gidle': '(여자)아이들',
+            '여자아이들': '(여자)아이들',
+            'illit': '아일릿',
+            '아일릿': '아일릿',
+            'namgyuri': '남규리',
+            '남규리': '남규리',
+            'seeya': '씨야',
+            '씨야': '씨야',
+            'tara': '티아라',
+            '티아라': '티아라',
+            '2ne1': '2NE1',
+            '투애니원': '2NE1',
+            'wondergirls': '원더걸스',
+            '원더걸스': '원더걸스',
+            'kara': '카라',
+            '카라': '카라',
+            'shinee': '샤이니',
+            '샤이니': '샤이니',
+            'exo': '엑소',
+            '엑소': '엑소',
+            'straykids': '스트레이 키즈',
+            '스트레이키즈': '스트레이 키즈',
+            'tomorrowxtogether': '투모로우바이투게더',
+            '투모로우바이투게더': '투모로우바이투게더',
+            'enhypen': '엔하이픈',
+            '엔하이픈': '엔하이픈',
+            'itzy': 'ITZY',
+            '있지': 'ITZY',
+            'nmixx': 'NMIXX',
+            '엔믹스': 'NMIXX',
+            'stayc': 'STAYC',
+            '스테이씨': 'STAYC',
+            'leemujin': '이무진',
+            '이무진': '이무진',
+            'leehi': '이하이',
+            '이하이': '이하이',
+            'baekyerin': '백예린',
+            'yerinbaek': '백예린',
+            '백예린': '백예린',
+            'paulkim': '폴킴',
+            '폴킴': '폴킴',
+            'roykim': '로이킴',
+            '로이킴': '로이킴',
+            'kyuhyun': '규현',
+            '규현': '규현',
+            'kimbumsoo': '김범수',
+            '김범수': '김범수',
+            'naul': '나얼',
+            '나얼': '나얼',
+            'leesungchul': '이승철',
+            '이승철': '이승철',
+            'yoonjongshin': '윤종신',
+            '윤종신': '윤종신',
+            'kimdongryul': '김동률',
+            '김동률': '김동률',
+            'yoasobi': 'YOASOBI',
+            '요아소비': 'YOASOBI',
+            'kenshiyonezu': '요네즈 켄시',
+            'yonezukenshi': '요네즈 켄시',
+            '요네즈켄시': '요네즈 켄시',
+            'officialhigedandism': 'Official髭男dism',
+            'billieeilish': 'Billie Eilish',
+            '빌리아일리시': 'Billie Eilish',
+            'taylorswift': 'Taylor Swift',
+            '테일러스위프트': 'Taylor Swift',
+            'brunomars': 'Bruno Mars',
+            '브루노마스': 'Bruno Mars',
+            'coldplay': 'Coldplay',
+            '콜드플레이': 'Coldplay',
+            'maroon5': 'Maroon 5',
+            '마룬5': 'Maroon 5',
+            'charlieputh': 'Charlie Puth',
+            '찰리푸스': 'Charlie Puth',
+        };
+
+        const ARTIST_PAREN_EXCLUDE_RE = /(?:^|[\s/·•\-])(?:feat\.?|ft\.?|cover|remix|ver\.?|version|live|inst\.?|instrumental|ost|mr|prod\.?)(?:$|[\s/·•\-])|(?:^|[\s/·•\-])ai(?=$|[\s/·•\-가-힣])|커버|&|＆/i;
+
+        function normalizeArtistKey(name) {
+            return String(name || '')
+                .normalize('NFC')
+                .toLowerCase()
+                .replace(/[\s ​·•・\-_.'’`~!?,]/g, '')
+                .trim();
+        }
+
+        function parseParenthesizedArtist(rawName) {
+            const text = String(rawName || '').normalize('NFC').trim();
+            if (!text) return null;
+            // 괄호 앞 공백 유무 무관 ('가비엔제이(Gavy NJ)', '가비엔제이 (Gavy NJ)', 전각 괄호 포함)
+            const m = text.match(/^(.+?)\s*[\(（]\s*([^()（）]+?)\s*[\)）]\s*$/);
+            if (!m) return null;
+            const outer = m[1].trim();
+            const inner = m[2].trim();
+            if (!outer || !inner) return null;
+            if (ARTIST_PAREN_EXCLUDE_RE.test(inner)) return null;
+
+            const hasKr = (s) => /[가-힣]/.test(s);
+            const hasEn = (s) => /[a-zA-Z]/.test(s);
+            const hasJp = (s) => /[ぁ-ゔァ-ヴー一-龥]/.test(s);
+            const isBilingual =
+                (hasKr(outer) && (hasEn(inner) || hasJp(inner))) ||
+                ((hasEn(outer) || hasJp(outer)) && hasKr(inner)) ||
+                (hasJp(outer) && hasEn(inner)) ||
+                (hasEn(outer) && hasJp(inner));
+            if (!isBilingual) return null;
+
+            return { outer, inner };
+        }
+
+        function mergeArtistStats(entries, options = {}) {
+            if (!Array.isArray(entries) || entries.length === 0) return [];
+            const hints = Array.isArray(options.hints) ? options.hints : [];
+
+            const parent = new Map();
+            const find = (k) => {
+                if (!parent.has(k)) parent.set(k, k);
+                let cur = k;
+                while (parent.get(cur) !== cur) cur = parent.get(cur);
+                let walk = k;
+                while (parent.get(walk) !== cur) {
+                    const nxt = parent.get(walk);
+                    parent.set(walk, cur);
+                    walk = nxt;
+                }
+                return cur;
+            };
+            const union = (a, b) => {
+                if (!a || !b) return;
+                const ra = find(a);
+                const rb = find(b);
+                if (ra !== rb) parent.set(rb, ra);
+            };
+
+            const keyStats = new Map();
+            const ensureKey = (k) => {
+                find(k);
+                if (!keyStats.has(k)) {
+                    keyStats.set(k, {
+                        count: 0,
+                        rawCounts: new Map(),
+                        cleanCandidates: new Set(),
+                        canonicalAlias: null,
+                    });
+                }
+                return keyStats.get(k);
+            };
+
+            const applyAliasForKey = (k) => {
+                const alias = ARTIST_ALIAS_MAP[k];
+                if (!alias) return;
+                const aliasKey = normalizeArtistKey(alias);
+                if (!aliasKey) return;
+                const st = ensureKey(aliasKey);
+                st.canonicalAlias = alias;
+                st.cleanCandidates.add(alias);
+                union(k, aliasKey);
+            };
+
+            const mbidOwner = new Map();
+
+            const ingestEntry = (entry, isHint = false) => {
+                if (!entry || !entry.name) return;
+                const rawName = String(entry.name).normalize('NFC').trim();
+                if (!rawName) return;
+                const rawKey = normalizeArtistKey(rawName);
+                if (!rawKey) return;
+
+                const cnt = isHint ? 0 : (Number(entry.count) || 0);
+                const st = ensureKey(rawKey);
+                if (cnt > 0) {
+                    st.count += cnt;
+                    st.rawCounts.set(rawName, (st.rawCounts.get(rawName) || 0) + cnt);
+                }
+
+                // 규칙 2: 별칭 사전 매핑
+                applyAliasForKey(rawKey);
+
+                // 규칙 1: 괄호 병기 자동 매핑 (공백 유무 무관, 원본·외부·내부 모두 동일 그룹으로 병합)
+                const parsed = parseParenthesizedArtist(rawName);
+                if (parsed) {
+                    const outerKey = normalizeArtistKey(parsed.outer);
+                    const innerKey = normalizeArtistKey(parsed.inner);
+                    if (outerKey) {
+                        const ost = ensureKey(outerKey);
+                        ost.cleanCandidates.add(parsed.outer);
+                        union(rawKey, outerKey);
+                        applyAliasForKey(outerKey);
+                    }
+                    if (innerKey) {
+                        const ist = ensureKey(innerKey);
+                        ist.cleanCandidates.add(parsed.inner);
+                        union(rawKey, innerKey);
+                        applyAliasForKey(innerKey);
+                    }
+                } else {
+                    st.cleanCandidates.add(rawName);
+                }
+
+                // 규칙 3: ListenBrainz 단독 artist_mbids 병합 (다중 MBID 협업곡 제외)
+                if (Array.isArray(entry.mbids)) {
+                    const validMbids = Array.from(new Set(
+                        entry.mbids
+                            .map(m => String(m || '').trim().toLowerCase())
+                            .filter(Boolean)
+                    ));
+                    if (validMbids.length === 1) {
+                        const mbid = validMbids[0];
+                        if (mbidOwner.has(mbid)) {
+                            union(rawKey, mbidOwner.get(mbid));
+                        } else {
+                            mbidOwner.set(mbid, rawKey);
+                        }
+                    }
+                }
+            };
+
+            entries.forEach(e => ingestEntry(e, false));
+            hints.forEach(h => ingestEntry(h, true));
+
+            const groups = new Map();
+            for (const [k, st] of keyStats.entries()) {
+                const root = find(k);
+                let g = groups.get(root);
+                if (!g) {
+                    g = {
+                        count: 0,
+                        canonicalAlias: null,
+                        rawCounts: new Map(),
+                        cleanCandidates: new Set(),
+                    };
+                    groups.set(root, g);
+                }
+                g.count += st.count;
+                if (st.canonicalAlias && !g.canonicalAlias) {
+                    g.canonicalAlias = st.canonicalAlias;
+                }
+                for (const [rn, rc] of st.rawCounts.entries()) {
+                    g.rawCounts.set(rn, (g.rawCounts.get(rn) || 0) + rc);
+                }
+                for (const cc of st.cleanCandidates.values()) {
+                    g.cleanCandidates.add(cc);
+                }
+            }
+
+            const hasKr = (s) => /[가-힣]/.test(s);
+            const results = [];
+            for (const g of groups.values()) {
+                if (g.count <= 0) continue;
+
+                let displayName = g.canonicalAlias;
+                if (!displayName) {
+                    // 괄호 병기가 아닌 깔끔한 후보들 수집 (실제 카운트 우선 + 한글 우선)
+                    const candidateCounts = new Map();
+                    for (const cc of g.cleanCandidates.values()) {
+                        if (!parseParenthesizedArtist(cc)) {
+                            candidateCounts.set(cc, g.rawCounts.get(cc) || 0);
+                        }
+                    }
+                    for (const [rn, rc] of g.rawCounts.entries()) {
+                        if (!parseParenthesizedArtist(rn)) {
+                            candidateCounts.set(rn, Math.max(candidateCounts.get(rn) || 0, rc));
+                        }
+                    }
+
+                    const cleanList = Array.from(candidateCounts.entries());
+                    const krClean = cleanList.filter(([n]) => hasKr(n));
+                    if (krClean.length > 0) {
+                        krClean.sort((a, b) => b[1] - a[1] || a[0].length - b[0].length || a[0].localeCompare(b[0], 'ko'));
+                        displayName = krClean[0][0];
+                    } else if (cleanList.length > 0) {
+                        cleanList.sort((a, b) => b[1] - a[1] || a[0].length - b[0].length || a[0].localeCompare(b[0], 'ko'));
+                        displayName = cleanList[0][0];
+                    } else {
+                        const rawList = Array.from(g.rawCounts.entries())
+                            .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko'));
+                        displayName = rawList.length > 0 ? rawList[0][0] : '알 수 없는 아티스트';
+                    }
+                }
+
+                results.push({ name: displayName, count: g.count });
+            }
+
+            return results.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'ko'));
+        }
+
+
         function getGradientBySeed(seed) {
             const palettes = [
                 ['#7c5cff', '#1ed760'],
@@ -943,8 +1313,8 @@
             };
 
             const [artistsJson, recordingsJson, releasesJson] = await Promise.all([
-                safeFetchJson(`${base}/artists?range=${period}&count=10`),
-                safeFetchJson(`${base}/recordings?range=${period}&count=10`),
+                safeFetchJson(`${base}/artists?range=${period}&count=100`),
+                safeFetchJson(`${base}/recordings?range=${period}&count=50`),
                 safeFetchJson(`${base}/releases?range=${period}&count=9`),
             ]);
 
