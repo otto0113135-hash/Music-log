@@ -5,6 +5,7 @@ import os
 import re
 import sqlite3
 import time
+import unicodedata
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 import requests
@@ -30,6 +31,296 @@ WEATHER_LAT = 37.2006
 WEATHER_LON = 127.0736
 
 SHIFT_KEYWORDS = ["데이", "오피스", "스윙", "GY"]
+
+# =====================================================================
+# 🎤 가수 이름 표기 통합 엔진 (프론트엔드 core.js / home.js 3대 규칙 동기화)
+#   1) 괄호 병기(한글(영문) / 영문(한글)) 자동 매핑 (feat, cover, 커버, ai, & 등 제외)
+#   2) 대소문자/공백 정규화 + 한/영 별칭 사전(Alias Map)
+#   3) ListenBrainz 단독 artist_mbids 기준 병합 (합작 다중 MBID 제외)
+# =====================================================================
+PAREN_BILINGUAL_RE = re.compile(r"^(.+?)\s*[\(（]([^()（）]+)[\)）]\s*$")
+PAREN_INNER_EXCLUDE_RE = re.compile(
+    r"(?:\b(?:feat|ft|featuring|cover|ai|with|prod|ver|version|remix|live|inst|instrumental|mr|ost|vs)\b"
+    r"|커버|피처링|버전|리믹스|라이브|연주|반주|[&,/+×])",
+    re.IGNORECASE,
+)
+ARTIST_COLLAB_EXCLUDE_RE = re.compile(
+    r"(?:\b(?:feat|ft|featuring|cover|ai|with|prod)\b|커버|피처링|[&/+×])",
+    re.IGNORECASE,
+)
+HAS_NON_LATIN_RE = re.compile(r"[가-힣ぁ-んァ-ヶ一-龥]")
+HAS_LATIN_RE = re.compile(r"[a-zA-Z]")
+
+ARTIST_ALIAS_GROUPS = [
+    ("가비엔제이", ["가비엔제이", "Gavy NJ", "GavyNJ"]),
+    ("아이유", ["아이유", "IU"]),
+    ("방탄소년단", ["방탄소년단", "BTS"]),
+    ("블랙핑크", ["블랙핑크", "BLACKPINK"]),
+    ("트와이스", ["트와이스", "TWICE"]),
+    ("뉴진스", ["뉴진스", "NewJeans"]),
+    ("에스파", ["에스파", "aespa"]),
+    ("아이브", ["아이브", "IVE"]),
+    ("르세라핌", ["르세라핌", "LE SSERAFIM"]),
+    ("데이식스", ["데이식스", "DAY6"]),
+    ("AKMU", ["AKMU", "악뮤", "악동뮤지션"]),
+    ("태연", ["태연", "TAEYEON"]),
+    ("빅뱅", ["빅뱅", "BIGBANG"]),
+    ("엑소", ["엑소", "EXO"]),
+    ("세븐틴", ["세븐틴", "SEVENTEEN"]),
+    ("레드벨벳", ["레드벨벳", "Red Velvet"]),
+    ("볼빨간사춘기", ["볼빨간사춘기", "BOL4"]),
+    ("다비치", ["다비치", "DAVICHI"]),
+    ("SG워너비", ["SG워너비", "SG Wannabe"]),
+    ("바이브", ["바이브", "VIBE"]),
+    ("엠씨더맥스", ["엠씨더맥스", "M.C the MAX", "MC The Max"]),
+    ("버즈", ["버즈", "BUZZ"]),
+    ("넬", ["넬", "NELL"]),
+    ("잔나비", ["잔나비", "JANNABI"]),
+    ("10CM", ["10CM", "십센치"]),
+    ("헤이즈", ["헤이즈", "Heize"]),
+    ("크러쉬", ["크러쉬", "Crush"]),
+    ("딘", ["딘", "DEAN"]),
+    ("지코", ["지코", "ZICO"]),
+    ("싸이", ["싸이", "PSY"]),
+    ("에픽하이", ["에픽하이", "Epik High"]),
+    ("성시경", ["성시경", "Sung Si Kyung"]),
+    ("박효신", ["박효신", "Park Hyo Shin"]),
+    ("임영웅", ["임영웅", "Lim Young Woong"]),
+    ("폴킴", ["폴킴", "Paul Kim"]),
+    ("이무진", ["이무진", "Lee Mujin"]),
+    ("남규리", ["남규리", "Nam Gyuri", "Nam Gyu Ri"]),
+    ("씨야", ["씨야", "SeeYa"]),
+    ("윤하", ["윤하", "YOUNHA"]),
+    ("에일리", ["에일리", "Ailee"]),
+    ("백예린", ["백예린", "Yerin Baek", "Baek Yerin"]),
+    ("백지영", ["백지영", "Baek Z Young", "Baek Ji Young"]),
+    ("거미", ["거미", "Gummy"]),
+    ("린", ["린", "LYn"]),
+    ("케이윌", ["케이윌", "K.will"]),
+    ("이하이", ["이하이", "LeeHi", "Lee Hi"]),
+    ("선미", ["선미", "SUNMI"]),
+    ("청하", ["청하", "CHUNG HA", "Chungha"]),
+    ("화사", ["화사", "HWASA"]),
+    ("제니", ["제니", "JENNIE"]),
+    ("로제", ["로제", "ROSÉ", "ROSE"]),
+    ("리사", ["리사", "LISA"]),
+    ("지수", ["지수", "JISOO"]),
+    ("정국", ["정국", "Jung Kook", "Jungkook"]),
+    ("지민", ["지민", "Jimin"]),
+    ("지드래곤", ["지드래곤", "G-DRAGON", "GD"]),
+    ("태양", ["태양", "TAEYANG"]),
+    ("박재범", ["박재범", "Jay Park"]),
+    ("다이나믹듀오", ["다이나믹듀오", "Dynamicduo", "Dynamic Duo"]),
+    ("리쌍", ["리쌍", "Leessang"]),
+    ("멜로망스", ["멜로망스", "MeloMance"]),
+    ("어반자카파", ["어반자카파", "Urban Zakapa"]),
+    ("브라운아이드소울", ["브라운아이드소울", "Brown Eyed Soul"]),
+    ("브라운아이드걸스", ["브라운아이드걸스", "Brown Eyed Girls"]),
+    ("노을", ["노을", "Noel"]),
+    ("소녀시대", ["소녀시대", "Girls' Generation", "SNSD"]),
+    ("샤이니", ["샤이니", "SHINee"]),
+    ("슈퍼주니어", ["슈퍼주니어", "SUPER JUNIOR"]),
+    ("동방신기", ["동방신기", "TVXQ!"]),
+    ("마마무", ["마마무", "MAMAMOO"]),
+    ("오마이걸", ["오마이걸", "OH MY GIRL"]),
+    ("여자친구", ["여자친구", "GFRIEND"]),
+    ("프로미스나인", ["프로미스나인", "fromis_9"]),
+    ("비투비", ["비투비", "BTOB"]),
+    ("위너", ["위너", "WINNER"]),
+    ("몬스타엑스", ["몬스타엑스", "MONSTA X"]),
+    ("있지", ["있지", "ITZY"]),
+    ("엔믹스", ["엔믹스", "NMIXX"]),
+    ("스트레이키즈", ["스트레이키즈", "Stray Kids"]),
+    ("투모로우바이투게더", ["투모로우바이투게더", "TOMORROW X TOGETHER"]),
+    ("엔하이픈", ["엔하이픈", "ENHYPEN"]),
+    ("아일릿", ["아일릿", "ILLIT"]),
+    ("베이비몬스터", ["베이비몬스터", "BABYMONSTER"]),
+    ("키스오브라이프", ["키스오브라이프", "KISS OF LIFE"]),
+    ("라이즈", ["라이즈", "RIIZE"]),
+    ("투어스", ["투어스", "TWS"]),
+    ("보이넥스트도어", ["보이넥스트도어", "BOYNEXTDOOR"]),
+    ("제로베이스원", ["제로베이스원", "ZEROBASEONE", "ZB1"]),
+    ("플레이브", ["플레이브", "PLAVE"]),
+    ("실리카겔", ["실리카겔", "Silica Gel"]),
+    ("혁오", ["혁오", "HYUKOH"]),
+    ("카더가든", ["카더가든", "Car, the garden", "Car the garden"]),
+    ("비비", ["비비", "BIBI"]),
+    ("창모", ["창모", "CHANGMO"]),
+    ("기리보이", ["기리보이", "Giriboy"]),
+    ("로꼬", ["로꼬", "Loco"]),
+    ("아카네 리제", ["아카네 리제", "아카네리제", "AKANE LIZE", "아카네 리제 AKANE LIZE"]),
+    ("Billie Eilish", ["Billie Eilish", "빌리 아일리시", "빌리아일리시"]),
+    ("YOASOBI", ["YOASOBI", "요아소비"]),
+    ("Kenshi Yonezu", ["Kenshi Yonezu", "요네즈 켄시", "요네즈켄시", "米津玄師"]),
+    ("Official HIGE DANdism", ["Official HIGE DANdism", "오피셜히게단디즘", "Official髭男dism"]),
+    ("Aimyon", ["Aimyon", "아이묭", "あいみょん"]),
+    ("Ado", ["Ado", "아도"]),
+    ("Mrs. GREEN APPLE", ["Mrs. GREEN APPLE", "미세스 그린 애플", "미세스그린애플"]),
+    ("Vaundy", ["Vaundy", "바운디"]),
+    ("King Gnu", ["King Gnu", "킹누"]),
+    ("back number", ["back number", "백넘버"]),
+    ("RADWIMPS", ["RADWIMPS", "래드윔프스"]),
+]
+
+
+def artist_norm_key(name):
+    if not name:
+        return ""
+    s = unicodedata.normalize("NFKC", str(name)).strip().lower()
+    cleaned = re.sub(r"[^a-z0-9가-힣ぁ-んァ-ヶ一-龥]", "", s)
+    return cleaned if cleaned else s
+
+
+def parse_bilingual_paren(name):
+    """규칙 1: 괄호 병기(한글(영문) / 영문(한글)) 파싱. feat/cover/커버/ai/& 등 제외."""
+    if not name:
+        return None
+    s = str(name).strip()
+    m = PAREN_BILINGUAL_RE.match(s)
+    if not m:
+        return None
+    outer = m.group(1).strip()
+    inner = m.group(2).strip()
+    if not outer or not inner:
+        return None
+    if ARTIST_COLLAB_EXCLUDE_RE.search(outer) or PAREN_INNER_EXCLUDE_RE.search(inner):
+        return None
+    outer_nl, outer_lat = bool(HAS_NON_LATIN_RE.search(outer)), bool(HAS_LATIN_RE.search(outer))
+    inner_nl, inner_lat = bool(HAS_NON_LATIN_RE.search(inner)), bool(HAS_LATIN_RE.search(inner))
+    if (outer_nl and inner_lat) or (outer_lat and inner_nl):
+        return outer, inner
+    return None
+
+
+def extract_solo_artist_mbid(mbids_raw):
+    """규칙 3: ListenBrainz artist_mbids가 단독(1개)일 때만 반환, 합작 다중 MBID 제외."""
+    if isinstance(mbids_raw, str):
+        s = mbids_raw.strip()
+        return s if s else ""
+    if isinstance(mbids_raw, (list, tuple)):
+        valid = [str(x).strip() for x in mbids_raw if str(x or "").strip()]
+        if len(valid) == 1:
+            return valid[0]
+    return ""
+
+
+class ArtistUnifier:
+    def __init__(self):
+        self.parent = {}
+        self.clean_candidates = defaultdict(lambda: defaultdict(int))
+        self.mbid_keys = defaultdict(set)
+        self.canonical_by_root = {}
+        self._finalized = False
+
+        # 규칙 2: 한/영 별칭 사전 등록
+        for _, aliases in ARTIST_ALIAS_GROUPS:
+            keys = [artist_norm_key(a) for a in aliases if artist_norm_key(a)]
+            for k in keys:
+                self._ensure(k)
+            for k in keys[1:]:
+                self._union(keys[0], k)
+
+    def _ensure(self, k):
+        if k not in self.parent:
+            self.parent[k] = k
+
+    def _find(self, k):
+        self._ensure(k)
+        root = k
+        while self.parent[root] != root:
+            root = self.parent[root]
+        while self.parent[k] != root:
+            nxt = self.parent[k]
+            self.parent[k] = root
+            k = nxt
+        return root
+
+    def _union(self, a, b):
+        if not a or not b:
+            return
+        ra, rb = self._find(a), self._find(b)
+        if ra != rb:
+            self.parent[rb] = ra
+
+    def add(self, artist_name, artist_mbid=""):
+        name = str(artist_name or "").strip()
+        if not name:
+            return
+        self._finalized = False
+        k_full = artist_norm_key(name)
+        if not k_full:
+            return
+        self._ensure(k_full)
+
+        # 규칙 1: 괄호 병기(한글(영문)) 자동 매핑
+        parsed = parse_bilingual_paren(name)
+        if parsed:
+            outer, inner = parsed
+            k_outer = artist_norm_key(outer)
+            k_inner = artist_norm_key(inner)
+            if k_outer:
+                self._union(k_full, k_outer)
+            if k_inner:
+                self._union(k_full, k_inner)
+            self.clean_candidates[k_full][outer] += 1
+        else:
+            self.clean_candidates[k_full][name] += 1
+
+        # 규칙 3: 단독 artist_mbids 기준 병합 (합작 다중 MBID 및 콜라보/커버 표기 제외)
+        solo_mbid = extract_solo_artist_mbid(artist_mbid)
+        if solo_mbid and not ARTIST_COLLAB_EXCLUDE_RE.search(name):
+            self.mbid_keys[solo_mbid].add(k_full)
+
+    def finalize(self):
+        for _, keys in self.mbid_keys.items():
+            k_list = list(keys)
+            for k in k_list[1:]:
+                self._union(k_list[0], k)
+
+        cluster_cands = defaultdict(lambda: defaultdict(int))
+        for k, cand_map in self.clean_candidates.items():
+            root = self._find(k)
+            for disp, cnt in cand_map.items():
+                cluster_cands[root][disp] += cnt
+
+        self.canonical_by_root = {}
+        for root, cand_map in cluster_cands.items():
+            best_disp = max(
+                cand_map.items(),
+                key=lambda kv: (
+                    0 if PAREN_BILINGUAL_RE.match(kv[0]) else 1,
+                    kv[1],
+                    1 if HAS_NON_LATIN_RE.search(kv[0]) else 0,
+                    -len(kv[0]),
+                ),
+            )[0]
+            self.canonical_by_root[root] = best_disp
+        self._finalized = True
+        return self
+
+    def resolve(self, artist_name):
+        name = str(artist_name or "").strip()
+        if not name:
+            return name
+        if not self._finalized:
+            self.finalize()
+        k_full = artist_norm_key(name)
+        if k_full in self.parent:
+            root = self._find(k_full)
+            if root in self.canonical_by_root:
+                return self.canonical_by_root[root]
+        parsed = parse_bilingual_paren(name)
+        if parsed:
+            outer, inner = parsed
+            for part in (outer, inner):
+                kp = artist_norm_key(part)
+                if kp in self.parent:
+                    root = self._find(kp)
+                    if root in self.canonical_by_root:
+                        return self.canonical_by_root[root]
+            return outer
+        return name
+
 
 
 def load_json(path, default):
@@ -75,7 +366,7 @@ def extract_listen_record(item):
         track = str(item[2] or "").strip()
         album = str(item[3] or "").strip() if len(item) >= 4 else ""
         if ts > 0 and artist and track:
-            return {"ts": ts, "artist": artist, "track": track, "album": album}
+            return {"ts": ts, "artist": artist, "track": track, "album": album, "artist_mbid": ""}
         return None
 
     if not isinstance(item, dict):
@@ -97,10 +388,16 @@ def extract_listen_record(item):
         return None
 
     meta = item.get("track_metadata")
+    artist_mbid = ""
     if isinstance(meta, dict):
         artist = (meta.get("artist_name") or meta.get("artist") or "").strip()
         track = (meta.get("track_name") or meta.get("track") or "").strip()
         album = (meta.get("release_name") or meta.get("album") or "").strip()
+        mapping = meta.get("mbid_mapping") or {}
+        add_info = meta.get("additional_info") or {}
+        artist_mbid = extract_solo_artist_mbid(
+            mapping.get("artist_mbids") or add_info.get("artist_mbids")
+        )
     else:
         artist = str(item.get("artist") or item.get("artist_name") or item.get("a") or "").strip()
         track_val = (
@@ -115,10 +412,13 @@ def extract_listen_record(item):
         )
         track = str(track_val).strip()
         album = str(item.get("album") or item.get("release_name") or item.get("al") or "").strip()
+        artist_mbid = extract_solo_artist_mbid(
+            item.get("am") or item.get("artist_mbid") or item.get("artist_mbids")
+        )
 
     if not artist or not track:
         return None
-    return {"ts": ts, "artist": artist, "track": track, "album": album}
+    return {"ts": ts, "artist": artist, "track": track, "album": album, "artist_mbid": artist_mbid}
 
 
 def fetch_listenbrainz_fallback(username, max_listens=1500):
@@ -303,9 +603,12 @@ def update_shifts_diary(diary):
 # =====================================================================
 # 연도 매칭 & iTunes 자동 보강
 # =====================================================================
-def build_year_lookup(melon_data, meta_cache):
+def build_year_lookup(melon_data, meta_cache, unifier=None):
     track_year = {}
     artist_years = defaultdict(list)
+
+    def _norm_a(a_raw):
+        return norm_text(unifier.resolve(a_raw) if unifier else a_raw)
 
     years_obj = (melon_data or {}).get("years") or {}
     for y_str, tracks in years_obj.items():
@@ -314,7 +617,7 @@ def build_year_lookup(melon_data, meta_cache):
         except Exception:
             continue
         for t in (tracks or []):
-            na = norm_text(t.get("artist"))
+            na = _norm_a(t.get("artist"))
             nt = norm_text(t.get("track"))
             if not na or not nt:
                 continue
@@ -334,10 +637,10 @@ def build_year_lookup(melon_data, meta_cache):
             y = int(m.group(1))
             if "|||" in str(k):
                 parts = str(k).split("|||", 1)
-                nk = f"{norm_text(parts[0])}|||{norm_text(parts[1])}"
+                na = _norm_a(parts[0])
+                nk = f"{na}|||{norm_text(parts[1])}"
                 if nk not in track_year:
                     track_year[nk] = y
-                na = norm_text(parts[0])
                 if na:
                     artist_years[na].append(y)
 
@@ -794,7 +1097,7 @@ def classify_commute_record(rec, shifts_map):
     return None, None, None
 
 
-def update_and_compute_commute_insights(diary, username, records, shifts_map):
+def update_and_compute_commute_insights(diary, username, records, shifts_map, unifier=None):
     """출퇴근 음악 로그를 music-diary.json에 영구 누적하고 출근 vs 퇴근 / 근무별 인사이트 산출"""
     commute_root = diary.setdefault("commuteLogs", {})
     stored = commute_root.get(username)
@@ -810,6 +1113,10 @@ def update_and_compute_commute_insights(diary, username, records, shifts_map):
                 if not s_name:
                     continue
                 item = {**item, "shift": s_name, "dir": direction, "date": shift_date}
+            if unifier:
+                uni_a = unifier.resolve(item["artist"])
+                if uni_a != item["artist"]:
+                    item = {**item, "artist": uni_a}
             key = (int(item["ts"]), item["artist"], item["track"])
             merged[key] = item
 
@@ -1003,7 +1310,7 @@ def update_and_compute_commute_insights(diary, username, records, shifts_map):
     }
 
 
-def compute_life_and_shift_rhythm(records, shifts_map, include_shifts=False, diary=None, username=""):
+def compute_life_and_shift_rhythm(records, shifts_map, include_shifts=False, diary=None, username="", unifier=None):
     now_kst = datetime.now(KST)
     cutoff_30 = int((now_kst - timedelta(days=30)).timestamp())
     by_day = defaultdict(list)
@@ -1034,7 +1341,7 @@ def compute_life_and_shift_rhythm(records, shifts_map, include_shifts=False, dia
     commute_insights = None
     if include_shifts:
         if diary is not None:
-            commute_insights = update_and_compute_commute_insights(diary, username, records, shifts_map or {})
+            commute_insights = update_and_compute_commute_insights(diary, username, records, shifts_map or {}, unifier=unifier)
         if shifts_map:
             shift_buckets = defaultdict(list)
             shift_days = defaultdict(set)
@@ -1102,11 +1409,19 @@ def compute_time_capsule(records):
 # 10번: 🎮 이상형 월드컵 후보 32곡
 def compute_worldcup_pool(records, meta_cache):
     pair_cnt = Counter((r["artist"], r["track"]) for r in records)
+    raw_artist_by_pair = {}
+    for r in records:
+        pk = (r["artist"], r["track"])
+        if pk not in raw_artist_by_pair and r.get("raw_artist"):
+            raw_artist_by_pair[pk] = r["raw_artist"]
     pool = []
     for (artist, track), count in pair_cnt.most_common(32):
         raw_key = f"{artist.lower().strip()}|||{track.lower().strip()}"
         m = meta_cache.get(raw_key) if isinstance(meta_cache, dict) else None
-        art = (m.get("artwork") or m.get("artworkUrl") or "") if isinstance(m, dict) else ""
+        if not isinstance(m, dict) and (artist, track) in raw_artist_by_pair and isinstance(meta_cache, dict):
+            fb_key = f"{raw_artist_by_pair[(artist, track)].lower().strip()}|||{track.lower().strip()}"
+            m = meta_cache.get(fb_key)
+        art = (m.get("artwork") or m.get("artworkUrl") or m.get("art") or "") if isinstance(m, dict) else ""
         pool.append({"artist": artist, "track": track, "count": count, "artwork": art})
     return pool
 
@@ -1158,7 +1473,7 @@ def update_rank_history(diary, username, records):
     return [{"week": w, **u_hist[w]} for w in weeks]
 
 
-def compute_chart_trends(chart_stats):
+def compute_chart_trends(chart_stats, unifier=None):
     all_meta = {}
     all_days = {}
     for path in sorted(glob.glob(os.path.join(HISTORY_DIR, "*.json"))):
@@ -1202,7 +1517,7 @@ def compute_chart_trends(chart_stats):
         rankings = ((countries_obj.get(code) or {}).get("daily") or {}).get("rankings") or []
         for it in rankings:
             vid, artist, track, rank = it.get("videoId") or "", it.get("artist") or "", it.get("track") or "", it.get("rank") or 999
-            na, nt = norm_text(artist), norm_text(track)
+            na, nt = norm_text(unifier.resolve(artist) if unifier else artist), norm_text(track)
             if na and nt:
                 chart_track_keys.add(f"{na}|||{nt}")
             if len(nt) >= 3:
@@ -1258,7 +1573,7 @@ def load_named_sql_queries(path):
     return queries
 
 
-def extract_yearly_rows(country_code, data):
+def extract_yearly_rows(country_code, data, unifier=None):
     rows = []
     if not isinstance(data, dict):
         return rows
@@ -1272,7 +1587,8 @@ def extract_yearly_rows(country_code, data):
                 continue
             artist = str(t.get("artist") or t.get("artist_name") or "").strip()
             track = str(t.get("track") or t.get("title") or t.get("song") or "").strip()
-            na, nt = norm_text(artist), norm_text(track)
+            na = norm_text(unifier.resolve(artist) if unifier else artist)
+            nt = norm_text(track)
             if not na or not nt:
                 continue
             try:
@@ -1283,7 +1599,7 @@ def extract_yearly_rows(country_code, data):
     return rows
 
 
-def extract_chart_first_seen_rows(history_dir=HISTORY_DIR):
+def extract_chart_first_seen_rows(history_dir=HISTORY_DIR, unifier=None):
     first_seen = {}
     all_meta = {}
     all_days = {}
@@ -1299,7 +1615,8 @@ def extract_chart_first_seen_rows(history_dir=HISTORY_DIR):
                 info = all_meta.get(vid) or {}
                 artist = str(info.get("a") or "").strip()
                 track = str(info.get("t") or "").strip()
-                na, nt = norm_text(artist), norm_text(track)
+                na = norm_text(unifier.resolve(artist) if unifier else artist)
+                nt = norm_text(track)
                 if not na or not nt:
                     continue
                 key = (na, nt)
@@ -1308,7 +1625,7 @@ def extract_chart_first_seen_rows(history_dir=HISTORY_DIR):
     return list(first_seen.values())
 
 
-def compute_all_sql_analytics(user_records_map, melon_data, us_data=None, jp_data=None, sql_path=SQL_QUERIES_FILE, history_dir=HISTORY_DIR):
+def compute_all_sql_analytics(user_records_map, melon_data, us_data=None, jp_data=None, sql_path=SQL_QUERIES_FILE, history_dir=HISTORY_DIR, unifier=None):
     queries = load_named_sql_queries(sql_path)
     if not queries or not user_records_map:
         return {}
@@ -1374,13 +1691,13 @@ def compute_all_sql_analytics(user_records_map, melon_data, us_data=None, jp_dat
             cur.executemany("INSERT INTO listens VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", listen_rows)
 
         yearly_rows = []
-        yearly_rows.extend(extract_yearly_rows("kr", melon_data))
-        yearly_rows.extend(extract_yearly_rows("us", us_data))
-        yearly_rows.extend(extract_yearly_rows("jp", jp_data))
+        yearly_rows.extend(extract_yearly_rows("kr", melon_data, unifier=unifier))
+        yearly_rows.extend(extract_yearly_rows("us", us_data, unifier=unifier))
+        yearly_rows.extend(extract_yearly_rows("jp", jp_data, unifier=unifier))
         if yearly_rows:
             cur.executemany("INSERT INTO yearly_charts VALUES (?, ?, ?, ?, ?, ?, ?)", yearly_rows)
 
-        chart_first_rows = extract_chart_first_seen_rows(history_dir)
+        chart_first_rows = extract_chart_first_seen_rows(history_dir, unifier=unifier)
         if chart_first_rows:
             cur.executemany("INSERT INTO chart_first_seen VALUES (?, ?, ?, ?, ?, ?)", chart_first_rows)
 
@@ -1580,9 +1897,25 @@ def main():
     update_weather_diary(diary)
     update_shifts_diary(diary)
 
-    track_year, artist_median = build_year_lookup(melon_data, meta_cache)
+    # 전체 유저 기록 로드 후 가수 이름 통합기(3대 규칙) 구축 및 적용
+    user_records_map = {user: load_user_listens(user, raw_cache) for user in users}
+    unifier = ArtistUnifier()
+    for records in user_records_map.values():
+        for rec in records:
+            unifier.add(rec["artist"], rec.get("artist_mbid") or "")
+    unifier.finalize()
+
+    for user, records in user_records_map.items():
+        for rec in records:
+            raw_a = rec["artist"]
+            uni_a = unifier.resolve(raw_a) or raw_a
+            if uni_a != raw_a:
+                rec["raw_artist"] = raw_a
+                rec["artist"] = uni_a
+
+    track_year, artist_median = build_year_lookup(melon_data, meta_cache, unifier=unifier)
     melon_track_keys = set(track_year.keys())
-    chart_trends, chart_track_keys = compute_chart_trends(chart_stats)
+    chart_trends, chart_track_keys = compute_chart_trends(chart_stats, unifier=unifier)
 
     today_str = datetime.now(KST).strftime("%Y-%m-%d")
     out = {
@@ -1592,8 +1925,7 @@ def main():
         "users": {},
     }
 
-    user_records_map = {user: load_user_listens(user, raw_cache) for user in users}
-    sql_analytics_map = compute_all_sql_analytics(user_records_map, melon_data, us_data, jp_data)
+    sql_analytics_map = compute_all_sql_analytics(user_records_map, melon_data, us_data, jp_data, unifier=unifier)
 
     meta_updated = False
     for user in users:
@@ -1611,6 +1943,7 @@ def main():
             include_shifts=(user.lower() == shift_owner),
             diary=diary,
             username=user,
+            unifier=unifier,
         )
         rank_hist = update_rank_history(diary, user, records)
 

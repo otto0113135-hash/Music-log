@@ -1,6 +1,8 @@
 import json
 import os
+import re
 import time
+import unicodedata
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 import requests
@@ -25,6 +27,296 @@ SESSION = requests.Session()
 SESSION.headers.update({"User-Agent": "Music-log-Recap-Archiver/2.0"})
 
 WEEKDAY_KR = ["월", "화", "수", "목", "금", "토", "일"]
+
+# =====================================================================
+# 🎤 가수 이름 표기 통합 엔진 (프론트엔드 core.js / home.js 3대 규칙 동기화)
+#   1) 괄호 병기(한글(영문) / 영문(한글)) 자동 매핑 (feat, cover, 커버, ai, & 등 제외)
+#   2) 대소문자/공백 정규화 + 한/영 별칭 사전(Alias Map)
+#   3) ListenBrainz 단독 artist_mbids 기준 병합 (합작 다중 MBID 제외)
+# =====================================================================
+PAREN_BILINGUAL_RE = re.compile(r"^(.+?)\s*[\(（]([^()（）]+)[\)）]\s*$")
+PAREN_INNER_EXCLUDE_RE = re.compile(
+    r"(?:\b(?:feat|ft|featuring|cover|ai|with|prod|ver|version|remix|live|inst|instrumental|mr|ost|vs)\b"
+    r"|커버|피처링|버전|리믹스|라이브|연주|반주|[&,/+×])",
+    re.IGNORECASE,
+)
+ARTIST_COLLAB_EXCLUDE_RE = re.compile(
+    r"(?:\b(?:feat|ft|featuring|cover|ai|with|prod)\b|커버|피처링|[&/+×])",
+    re.IGNORECASE,
+)
+HAS_NON_LATIN_RE = re.compile(r"[가-힣ぁ-んァ-ヶ一-龥]")
+HAS_LATIN_RE = re.compile(r"[a-zA-Z]")
+
+ARTIST_ALIAS_GROUPS = [
+    ("가비엔제이", ["가비엔제이", "Gavy NJ", "GavyNJ"]),
+    ("아이유", ["아이유", "IU"]),
+    ("방탄소년단", ["방탄소년단", "BTS"]),
+    ("블랙핑크", ["블랙핑크", "BLACKPINK"]),
+    ("트와이스", ["트와이스", "TWICE"]),
+    ("뉴진스", ["뉴진스", "NewJeans"]),
+    ("에스파", ["에스파", "aespa"]),
+    ("아이브", ["아이브", "IVE"]),
+    ("르세라핌", ["르세라핌", "LE SSERAFIM"]),
+    ("데이식스", ["데이식스", "DAY6"]),
+    ("AKMU", ["AKMU", "악뮤", "악동뮤지션"]),
+    ("태연", ["태연", "TAEYEON"]),
+    ("빅뱅", ["빅뱅", "BIGBANG"]),
+    ("엑소", ["엑소", "EXO"]),
+    ("세븐틴", ["세븐틴", "SEVENTEEN"]),
+    ("레드벨벳", ["레드벨벳", "Red Velvet"]),
+    ("볼빨간사춘기", ["볼빨간사춘기", "BOL4"]),
+    ("다비치", ["다비치", "DAVICHI"]),
+    ("SG워너비", ["SG워너비", "SG Wannabe"]),
+    ("바이브", ["바이브", "VIBE"]),
+    ("엠씨더맥스", ["엠씨더맥스", "M.C the MAX", "MC The Max"]),
+    ("버즈", ["버즈", "BUZZ"]),
+    ("넬", ["넬", "NELL"]),
+    ("잔나비", ["잔나비", "JANNABI"]),
+    ("10CM", ["10CM", "십센치"]),
+    ("헤이즈", ["헤이즈", "Heize"]),
+    ("크러쉬", ["크러쉬", "Crush"]),
+    ("딘", ["딘", "DEAN"]),
+    ("지코", ["지코", "ZICO"]),
+    ("싸이", ["싸이", "PSY"]),
+    ("에픽하이", ["에픽하이", "Epik High"]),
+    ("성시경", ["성시경", "Sung Si Kyung"]),
+    ("박효신", ["박효신", "Park Hyo Shin"]),
+    ("임영웅", ["임영웅", "Lim Young Woong"]),
+    ("폴킴", ["폴킴", "Paul Kim"]),
+    ("이무진", ["이무진", "Lee Mujin"]),
+    ("남규리", ["남규리", "Nam Gyuri", "Nam Gyu Ri"]),
+    ("씨야", ["씨야", "SeeYa"]),
+    ("윤하", ["윤하", "YOUNHA"]),
+    ("에일리", ["에일리", "Ailee"]),
+    ("백예린", ["백예린", "Yerin Baek", "Baek Yerin"]),
+    ("백지영", ["백지영", "Baek Z Young", "Baek Ji Young"]),
+    ("거미", ["거미", "Gummy"]),
+    ("린", ["린", "LYn"]),
+    ("케이윌", ["케이윌", "K.will"]),
+    ("이하이", ["이하이", "LeeHi", "Lee Hi"]),
+    ("선미", ["선미", "SUNMI"]),
+    ("청하", ["청하", "CHUNG HA", "Chungha"]),
+    ("화사", ["화사", "HWASA"]),
+    ("제니", ["제니", "JENNIE"]),
+    ("로제", ["로제", "ROSÉ", "ROSE"]),
+    ("리사", ["리사", "LISA"]),
+    ("지수", ["지수", "JISOO"]),
+    ("정국", ["정국", "Jung Kook", "Jungkook"]),
+    ("지민", ["지민", "Jimin"]),
+    ("지드래곤", ["지드래곤", "G-DRAGON", "GD"]),
+    ("태양", ["태양", "TAEYANG"]),
+    ("박재범", ["박재범", "Jay Park"]),
+    ("다이나믹듀오", ["다이나믹듀오", "Dynamicduo", "Dynamic Duo"]),
+    ("리쌍", ["리쌍", "Leessang"]),
+    ("멜로망스", ["멜로망스", "MeloMance"]),
+    ("어반자카파", ["어반자카파", "Urban Zakapa"]),
+    ("브라운아이드소울", ["브라운아이드소울", "Brown Eyed Soul"]),
+    ("브라운아이드걸스", ["브라운아이드걸스", "Brown Eyed Girls"]),
+    ("노을", ["노을", "Noel"]),
+    ("소녀시대", ["소녀시대", "Girls' Generation", "SNSD"]),
+    ("샤이니", ["샤이니", "SHINee"]),
+    ("슈퍼주니어", ["슈퍼주니어", "SUPER JUNIOR"]),
+    ("동방신기", ["동방신기", "TVXQ!"]),
+    ("마마무", ["마마무", "MAMAMOO"]),
+    ("오마이걸", ["오마이걸", "OH MY GIRL"]),
+    ("여자친구", ["여자친구", "GFRIEND"]),
+    ("프로미스나인", ["프로미스나인", "fromis_9"]),
+    ("비투비", ["비투비", "BTOB"]),
+    ("위너", ["위너", "WINNER"]),
+    ("몬스타엑스", ["몬스타엑스", "MONSTA X"]),
+    ("있지", ["있지", "ITZY"]),
+    ("엔믹스", ["엔믹스", "NMIXX"]),
+    ("스트레이키즈", ["스트레이키즈", "Stray Kids"]),
+    ("투모로우바이투게더", ["투모로우바이투게더", "TOMORROW X TOGETHER"]),
+    ("엔하이픈", ["엔하이픈", "ENHYPEN"]),
+    ("아일릿", ["아일릿", "ILLIT"]),
+    ("베이비몬스터", ["베이비몬스터", "BABYMONSTER"]),
+    ("키스오브라이프", ["키스오브라이프", "KISS OF LIFE"]),
+    ("라이즈", ["라이즈", "RIIZE"]),
+    ("투어스", ["투어스", "TWS"]),
+    ("보이넥스트도어", ["보이넥스트도어", "BOYNEXTDOOR"]),
+    ("제로베이스원", ["제로베이스원", "ZEROBASEONE", "ZB1"]),
+    ("플레이브", ["플레이브", "PLAVE"]),
+    ("실리카겔", ["실리카겔", "Silica Gel"]),
+    ("혁오", ["혁오", "HYUKOH"]),
+    ("카더가든", ["카더가든", "Car, the garden", "Car the garden"]),
+    ("비비", ["비비", "BIBI"]),
+    ("창모", ["창모", "CHANGMO"]),
+    ("기리보이", ["기리보이", "Giriboy"]),
+    ("로꼬", ["로꼬", "Loco"]),
+    ("아카네 리제", ["아카네 리제", "아카네리제", "AKANE LIZE", "아카네 리제 AKANE LIZE"]),
+    ("Billie Eilish", ["Billie Eilish", "빌리 아일리시", "빌리아일리시"]),
+    ("YOASOBI", ["YOASOBI", "요아소비"]),
+    ("Kenshi Yonezu", ["Kenshi Yonezu", "요네즈 켄시", "요네즈켄시", "米津玄師"]),
+    ("Official HIGE DANdism", ["Official HIGE DANdism", "오피셜히게단디즘", "Official髭男dism"]),
+    ("Aimyon", ["Aimyon", "아이묭", "あいみょん"]),
+    ("Ado", ["Ado", "아도"]),
+    ("Mrs. GREEN APPLE", ["Mrs. GREEN APPLE", "미세스 그린 애플", "미세스그린애플"]),
+    ("Vaundy", ["Vaundy", "바운디"]),
+    ("King Gnu", ["King Gnu", "킹누"]),
+    ("back number", ["back number", "백넘버"]),
+    ("RADWIMPS", ["RADWIMPS", "래드윔프스"]),
+]
+
+
+def artist_norm_key(name):
+    if not name:
+        return ""
+    s = unicodedata.normalize("NFKC", str(name)).strip().lower()
+    cleaned = re.sub(r"[^a-z0-9가-힣ぁ-んァ-ヶ一-龥]", "", s)
+    return cleaned if cleaned else s
+
+
+def parse_bilingual_paren(name):
+    """규칙 1: 괄호 병기(한글(영문) / 영문(한글)) 파싱. feat/cover/커버/ai/& 등 제외."""
+    if not name:
+        return None
+    s = str(name).strip()
+    m = PAREN_BILINGUAL_RE.match(s)
+    if not m:
+        return None
+    outer = m.group(1).strip()
+    inner = m.group(2).strip()
+    if not outer or not inner:
+        return None
+    if ARTIST_COLLAB_EXCLUDE_RE.search(outer) or PAREN_INNER_EXCLUDE_RE.search(inner):
+        return None
+    outer_nl, outer_lat = bool(HAS_NON_LATIN_RE.search(outer)), bool(HAS_LATIN_RE.search(outer))
+    inner_nl, inner_lat = bool(HAS_NON_LATIN_RE.search(inner)), bool(HAS_LATIN_RE.search(inner))
+    if (outer_nl and inner_lat) or (outer_lat and inner_nl):
+        return outer, inner
+    return None
+
+
+def extract_solo_artist_mbid(mbids_raw):
+    """규칙 3: ListenBrainz artist_mbids가 단독(1개)일 때만 반환, 합작 다중 MBID 제외."""
+    if isinstance(mbids_raw, str):
+        s = mbids_raw.strip()
+        return s if s else ""
+    if isinstance(mbids_raw, (list, tuple)):
+        valid = [str(x).strip() for x in mbids_raw if str(x or "").strip()]
+        if len(valid) == 1:
+            return valid[0]
+    return ""
+
+
+class ArtistUnifier:
+    def __init__(self):
+        self.parent = {}
+        self.clean_candidates = defaultdict(lambda: defaultdict(int))
+        self.mbid_keys = defaultdict(set)
+        self.canonical_by_root = {}
+        self._finalized = False
+
+        # 규칙 2: 한/영 별칭 사전 등록
+        for _, aliases in ARTIST_ALIAS_GROUPS:
+            keys = [artist_norm_key(a) for a in aliases if artist_norm_key(a)]
+            for k in keys:
+                self._ensure(k)
+            for k in keys[1:]:
+                self._union(keys[0], k)
+
+    def _ensure(self, k):
+        if k not in self.parent:
+            self.parent[k] = k
+
+    def _find(self, k):
+        self._ensure(k)
+        root = k
+        while self.parent[root] != root:
+            root = self.parent[root]
+        while self.parent[k] != root:
+            nxt = self.parent[k]
+            self.parent[k] = root
+            k = nxt
+        return root
+
+    def _union(self, a, b):
+        if not a or not b:
+            return
+        ra, rb = self._find(a), self._find(b)
+        if ra != rb:
+            self.parent[rb] = ra
+
+    def add(self, artist_name, artist_mbid=""):
+        name = str(artist_name or "").strip()
+        if not name:
+            return
+        self._finalized = False
+        k_full = artist_norm_key(name)
+        if not k_full:
+            return
+        self._ensure(k_full)
+
+        # 규칙 1: 괄호 병기(한글(영문)) 자동 매핑
+        parsed = parse_bilingual_paren(name)
+        if parsed:
+            outer, inner = parsed
+            k_outer = artist_norm_key(outer)
+            k_inner = artist_norm_key(inner)
+            if k_outer:
+                self._union(k_full, k_outer)
+            if k_inner:
+                self._union(k_full, k_inner)
+            self.clean_candidates[k_full][outer] += 1
+        else:
+            self.clean_candidates[k_full][name] += 1
+
+        # 규칙 3: 단독 artist_mbids 기준 병합 (합작 다중 MBID 및 콜라보/커버 표기 제외)
+        solo_mbid = extract_solo_artist_mbid(artist_mbid)
+        if solo_mbid and not ARTIST_COLLAB_EXCLUDE_RE.search(name):
+            self.mbid_keys[solo_mbid].add(k_full)
+
+    def finalize(self):
+        for _, keys in self.mbid_keys.items():
+            k_list = list(keys)
+            for k in k_list[1:]:
+                self._union(k_list[0], k)
+
+        cluster_cands = defaultdict(lambda: defaultdict(int))
+        for k, cand_map in self.clean_candidates.items():
+            root = self._find(k)
+            for disp, cnt in cand_map.items():
+                cluster_cands[root][disp] += cnt
+
+        self.canonical_by_root = {}
+        for root, cand_map in cluster_cands.items():
+            best_disp = max(
+                cand_map.items(),
+                key=lambda kv: (
+                    0 if PAREN_BILINGUAL_RE.match(kv[0]) else 1,
+                    kv[1],
+                    1 if HAS_NON_LATIN_RE.search(kv[0]) else 0,
+                    -len(kv[0]),
+                ),
+            )[0]
+            self.canonical_by_root[root] = best_disp
+        self._finalized = True
+        return self
+
+    def resolve(self, artist_name):
+        name = str(artist_name or "").strip()
+        if not name:
+            return name
+        if not self._finalized:
+            self.finalize()
+        k_full = artist_norm_key(name)
+        if k_full in self.parent:
+            root = self._find(k_full)
+            if root in self.canonical_by_root:
+                return self.canonical_by_root[root]
+        parsed = parse_bilingual_paren(name)
+        if parsed:
+            outer, inner = parsed
+            for part in (outer, inner):
+                kp = artist_norm_key(part)
+                if kp in self.parent:
+                    root = self._find(kp)
+                    if root in self.canonical_by_root:
+                        return self.canonical_by_root[root]
+            return outer
+        return name
+
 
 
 def load_json(path, default):
@@ -59,6 +351,7 @@ def compact_listen(item):
             dur_ms = 210000
     if not dur_ms or dur_ms <= 0 or dur_ms > 1800000:
         dur_ms = 210000
+    solo_mbid = extract_solo_artist_mbid(mapping.get("artist_mbids") or info.get("artist_mbids"))
     return {
         "ts": int(item.get("listened_at") or 0),
         "a": (meta.get("artist_name") or "알 수 없음").strip(),
@@ -67,6 +360,7 @@ def compact_listen(item):
         "d": int(dur_ms),
         "cm": mapping.get("caa_release_mbid") or "",
         "ci": mapping.get("caa_id") or "",
+        "am": solo_mbid,
     }
 
 
@@ -626,6 +920,9 @@ def build_period_summary(key, label, sub_label, listens, meta_cache, budget_box,
     for row in listens:
         mk = f"{row['a'].lower().strip()}|||{row['t'].lower().strip()}"
         g = (meta_cache.get(mk) or {}).get("genre") or ""
+        if not g and row.get("raw_a") and row["raw_a"] != row["a"]:
+            mk_raw = f"{row['raw_a'].lower().strip()}|||{row['t'].lower().strip()}"
+            g = (meta_cache.get(mk_raw) or {}).get("genre") or ""
         if g:
             genre_counts[g] += 1
             total_genre_plays += 1
@@ -720,6 +1017,22 @@ HALF_RANGES = {
 
 
 def build_user_recaps(listens, meta_cache, budget_box):
+    # 가수 이름 통합기 구축 (원본 raw_cache는 변경하지 않고 집계용 사본에만 적용)
+    unifier = ArtistUnifier()
+    for row in listens:
+        unifier.add(row.get("a"), row.get("am") or "")
+    unifier.finalize()
+
+    unified_listens = []
+    for row in listens:
+        raw_a = row.get("a") or "알 수 없음"
+        uni_a = unifier.resolve(raw_a) or raw_a
+        if uni_a != raw_a:
+            unified_listens.append({**row, "a": uni_a, "raw_a": raw_a})
+        else:
+            unified_listens.append(row)
+    listens = unified_listens
+
     by_year = defaultdict(list)
     by_half = defaultdict(list)
     by_quarter = defaultdict(list)
