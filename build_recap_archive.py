@@ -10,15 +10,21 @@ KST = timezone(timedelta(hours=9))
 # ==============================================================================
 # ▼▼▼ [사용자 설정] 리캡을 아카이빙할 ListenBrainz 아이디 (쉼표로 여러 명 가능) ▼▼▼
 # ==============================================================================
-RAW_USERS = os.environ.get("LB_USERS") or os.environ.get("LB_USER") or "SaveOurSoul"
-USERS = [u.strip() for u in RAW_USERS.split(",") if u.strip()]
+DEFAULT_USERS = ["SaveOurSoul", "YongYong", "Nimu"]
+RAW_USERS = os.environ.get("LB_USERS") or os.environ.get("LB_USER") or ""
+USERS = []
+_seen_users = set()
+for _u in DEFAULT_USERS + [u.strip() for u in RAW_USERS.split(",") if u.strip()]:
+    if _u and _u.lower() not in _seen_users:
+        USERS.append(_u)
+        _seen_users.add(_u.lower())
 # ==============================================================================
 
 ARCHIVE_FILE = "recap-archive.json"
 RAW_CACHE_FILE = "recap-raw-cache.json"
 META_CACHE_FILE = "recap-meta-cache.json"
 
-MAX_NEW_META_LOOKUPS = int(os.environ.get("MAX_NEW_META_LOOKUPS", "160"))
+MAX_NEW_META_LOOKUPS = int(os.environ.get("MAX_NEW_META_LOOKUPS", "300"))
 MAX_LISTENS_PER_USER = int(os.environ.get("MAX_LISTENS_PER_USER", "50000"))
 
 SESSION = requests.Session()
@@ -94,7 +100,11 @@ def fetch_user_listens_incremental(username, existing_listens):
             params = {"count": 100, "min_ts": latest_ts}
             if max_ts:
                 params["max_ts"] = max_ts
-            r = SESSION.get(base_url, params=params, timeout=20)
+            try:
+                r = SESSION.get(base_url, params=params, timeout=20)
+            except Exception as e:
+                print(f"  [경고] {username} 증분 조회 네트워크 오류 ({e})")
+                break
             if r.status_code != 200:
                 print(f"  [경고] {username} 증분 조회 실패 ({r.status_code})")
                 break
@@ -114,7 +124,11 @@ def fetch_user_listens_incremental(username, existing_listens):
             params = {"count": 100}
             if max_ts:
                 params["max_ts"] = max_ts
-            r = SESSION.get(base_url, params=params, timeout=20)
+            try:
+                r = SESSION.get(base_url, params=params, timeout=20)
+            except Exception as e:
+                print(f"  [경고] {username} 전체 조회 네트워크 오류 ({e})")
+                break
             if r.status_code != 200:
                 print(f"  [경고] {username} 전체 조회 중단 ({r.status_code})")
                 break
@@ -1130,29 +1144,40 @@ def build_user_recaps(listens, meta_cache, budget_box):
 def main():
     raw_cache = load_json(RAW_CACHE_FILE, {})
     meta_cache = load_json(META_CACHE_FILE, {})
-    budget_box = [MAX_NEW_META_LOOKUPS]
+    remaining_total_budget = MAX_NEW_META_LOOKUPS
 
     archive = {
         "updatedAt": datetime.now(KST).strftime("%Y-%m-%d %H:%M KST"),
         "users": {},
     }
 
-    for user in USERS:
-        print(f"\n=== [{user}] 리캡/랩드 아카이브 갱신 시작 ===")
+    print(f"=== 리캡 아카이브 대상 사용자 ({len(USERS)}명): {', '.join(USERS)} ===")
+
+    for idx, user in enumerate(USERS):
+        remaining_users = len(USERS) - idx
+        user_budget = max(1, remaining_total_budget // remaining_users) if remaining_total_budget > 0 else 0
+        budget_box = [user_budget]
+
+        print(f"\n=== [{user}] 리캡/랩드 아카이브 갱신 시작 (메타 조회 할당: {user_budget}) ===")
         existing = raw_cache.get(user) or []
         merged = fetch_user_listens_incremental(user, existing)
         raw_cache[user] = merged
         archive["users"][user] = build_user_recaps(merged, meta_cache, budget_box)
+
+        used_budget = user_budget - budget_box[0]
+        remaining_total_budget = max(0, remaining_total_budget - used_budget)
+
         u_data = archive["users"][user]
         print(
-            f"  -> 완료: 연간 {len(u_data['yearly'])}개 / 반기 {len(u_data['halfyearly'])}개 / "
-            f"분기 {len(u_data['quarterly'])}개 / 월간 {len(u_data['monthly'])}개 / 주간 {len(u_data['weekly'])}개"
+            f"  -> 완료: 총 {u_data['totalListens']}곡 | 연간 {len(u_data['yearly'])}개 / 반기 {len(u_data['halfyearly'])}개 / "
+            f"분기 {len(u_data['quarterly'])}개 / 월간 {len(u_data['monthly'])}개 / 주간 {len(u_data['weekly'])}개 "
+            f"(메타 {used_budget}건 조회)"
         )
 
     save_json(RAW_CACHE_FILE, raw_cache)
     save_json(META_CACHE_FILE, meta_cache)
     save_json_pretty(ARCHIVE_FILE, archive)
-    print(f"\n=== 저장 완료: {ARCHIVE_FILE} (남은 메타 조회 예산: {budget_box[0]}) ===")
+    print(f"\n=== 저장 완료: {ARCHIVE_FILE} (남은 메타 조회 예산: {remaining_total_budget}) ===")
 
 
 if __name__ == "__main__":
