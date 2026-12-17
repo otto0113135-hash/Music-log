@@ -422,14 +422,21 @@ const WrappedEngine = (() => {
         'from-amber-400 to-orange-400',
         'from-violet-400 to-fuchsia-400',
     ];
-    const RACE_GLOW_HEX = [
-        'rgba(163, 230, 53, 0.55)',
-        'rgba(56, 189, 248, 0.55)',
-        'rgba(244, 63, 94, 0.55)',
-        'rgba(251, 191, 36, 0.55)',
-        'rgba(192, 132, 252, 0.55)',
+    const RACE_BAR_GRADIENTS = [
+        'linear-gradient(90deg, #84cc16 0%, #34d399 100%)',
+        'linear-gradient(90deg, #06b6d4 0%, #38bdf8 100%)',
+        'linear-gradient(90deg, #ec4899 0%, #fb7185 100%)',
+        'linear-gradient(90deg, #f59e0b 0%, #fb923c 100%)',
+        'linear-gradient(90deg, #8b5cf6 0%, #e879f9 100%)',
     ];
-    const RACE_ROW_HEIGHT = 48;
+    const RACE_GLOW_HEX = [
+        'rgba(163, 230, 53, 0.62)',
+        'rgba(56, 189, 248, 0.62)',
+        'rgba(244, 63, 94, 0.62)',
+        'rgba(251, 191, 36, 0.62)',
+        'rgba(192, 132, 252, 0.62)',
+    ];
+    const RACE_ROW_HEIGHT = 44;
 
     const localState = {
         paletteIndex: 0,
@@ -937,7 +944,7 @@ const WrappedEngine = (() => {
             if (tracks.length > 0) push('w_top5_tracks', 9000, tracks[0], 'ch_t5', { topLimit: Math.min(10, tracks.length) });
             push('w_repeat_obsession', 8000, t1, 'ch_rep');
             push('w_tmi_lab', 8000, t2, 'ch_tmi');
-            if (race) push('w_monthly_race', 9500, getRaceInitialBgmTrack(race, artists, tracks), 'ch_race');
+            if (race) push('w_monthly_race', 14000, getRaceInitialBgmTrack(race, artists, tracks), 'ch_race');
             if (artists.length > 0) push('w_artist_card_deck', 9500, getArtistTrackFallback(artists[artists.length - 1], tracks), 'ch_adeck', { cardLimit: Math.min(3, artists.length) });
             push('w_summary', 9500, t1, 'ch_end');
             return slides;
@@ -956,7 +963,7 @@ const WrappedEngine = (() => {
             if (tracks.length > 0) push('w_top5_tracks', 10500, tracks[0], 'ch_t5', { topLimit: Math.min(15, tracks.length) });
             if (albums.length > 0) push('w_album_deck', 10000, { artist: albums[albums.length - 1].artist, track: albums[albums.length - 1].topTrack, previewUrl: albums[albums.length - 1].previewUrl }, 'ch_alb', { albumLimit: Math.min(3, albums.length) });
             push('w_roast_awards', 9500, t3, 'ch_aw');
-            if (race) push('w_monthly_race', 11500, getRaceInitialBgmTrack(race, artists, tracks), 'ch_race');
+            if (race) push('w_monthly_race', 24000, getRaceInitialBgmTrack(race, artists, tracks), 'ch_race');
             if (artists.length > 0) push('w_artist_card_deck', 11000, getArtistTrackFallback(artists[Math.min(2, artists.length - 1)], tracks), 'ch_adeck', { cardLimit: Math.min(3, artists.length) });
             push('w_summary', 10500, t1, 'ch_end');
             return slides;
@@ -979,7 +986,7 @@ const WrappedEngine = (() => {
             if (albums.length > 0) push('w_album_deck', 12000, { artist: albums[Math.min(2, albums.length - 1)].artist, track: albums[Math.min(2, albums.length - 1)].topTrack, previewUrl: albums[Math.min(2, albums.length - 1)].previewUrl }, 'ch_alb', { albumLimit: Math.min(3, albums.length) });
             push('w_roast_awards', 10500, t3, 'ch_aw');
             if (artists.length >= 2) push('w_quiz_artist', 10500, getArtistTrackFallback(artists[1], tracks), 'ch_q2');
-            if (race) push('w_monthly_race', 13500, getRaceInitialBgmTrack(race, artists, tracks), 'ch_race');
+            if (race) push('w_monthly_race', 20500, getRaceInitialBgmTrack(race, artists, tracks), 'ch_race');
             if (artists.length > 0) push('w_artist_pack', 9000, getArtistTrackFallback(artists[0], tracks), 'ch_apack');
             if (artists.length > 0) push('w_artist_card_deck', 14000, getArtistTrackFallback(artists[Math.min(4, artists.length - 1)], tracks), 'ch_adeck', { cardLimit: Math.min(5, artists.length) });
             push('w_summary', 11500, t1, 'ch_end');
@@ -1028,7 +1035,7 @@ const WrappedEngine = (() => {
         if (tracks.length > 0) push('w_top5_tracks', 16500, tracks[0], 'ch_t5', { topLimit: Math.min(20, tracks.length) });
         if (albums.length > 0) push('w_album_deck', 17500, { artist: albums[Math.min(4, albums.length - 1)].artist, track: albums[Math.min(4, albums.length - 1)].topTrack, previewUrl: albums[Math.min(4, albums.length - 1)].previewUrl }, 'ch_alb', { albumLimit: Math.min(5, albums.length) });
         if (artists.length >= 2) push('w_quiz_artist', 14000, getArtistTrackFallback(artists[1], tracks), 'ch_q2');
-        if (race) push('w_monthly_race', 22000, getRaceInitialBgmTrack(race, artists, tracks), 'ch_race');
+        if (race) push('w_monthly_race', 28000, getRaceInitialBgmTrack(race, artists, tracks), 'ch_race');
         if (artists.length > 0) push('w_artist_pack', 12000, getArtistTrackFallback(artists[0], tracks), 'ch_apack');
         if (artists.length > 0) push('w_artist_card_deck', 22000, getArtistTrackFallback(artists[Math.min(4, artists.length - 1)], tracks), 'ch_adeck', { cardLimit: Math.min(5, artists.length) });
         if (artists.length > 0) push('w_artist_bubbles', 15500, getArtistTrackFallback(artists[0], tracks), 'ch_abub');
@@ -1268,8 +1275,8 @@ const WrappedEngine = (() => {
             const rank = rankOfIdx.get(idx) ?? idx;
             const val = Number((step0.cumulative && step0.cumulative[idx]) || 0);
             const pct = val > 0 ? Math.max(14, Math.min(100, (val / maxVal) * 100)) : 12;
-            const cIdx = (c.colorIdx !== undefined ? c.colorIdx : idx) % RACE_BAR_COLORS.length;
-            const grad = RACE_BAR_COLORS[cIdx];
+            const cIdx = (c.colorIdx !== undefined ? c.colorIdx : idx) % RACE_BAR_GRADIENTS.length;
+            const gradCss = RACE_BAR_GRADIENTS[cIdx];
             const glow = RACE_GLOW_HEX[cIdx];
             const isLead = rank === 0 && val > 0;
             const shadowCss = isLead ? ('0 0 14px ' + glow) : 'none';
@@ -1294,13 +1301,13 @@ const WrappedEngine = (() => {
                             <span data-role="count" class="font-black tabular-nums ${isLead ? 'text-lime-300' : 'text-slate-200'}">${val}회</span>
                         </div>
                     </div>
-                    <div class="relative w-full h-5 rounded-full bg-white/[0.09] border border-white/[0.07] overflow-hidden">
-                        <div data-role="bar" class="wrapped-race-trail relative h-full rounded-full bg-gradient-to-r ${grad}"
-                            style="width:${pct.toFixed(2)}%; box-shadow:${shadowCss};">
+                    <div class="relative w-full h-[18px] rounded-full bg-white/[0.11] border border-white/[0.12] overflow-hidden">
+                        <div data-role="bar" class="wrapped-race-trail relative h-full rounded-full"
+                            style="width:${pct.toFixed(2)}%; background:${gradCss}; box-shadow:${shadowCss};">
                             <div class="wrapped-race-sheen"></div>
-                            <div class="wrapped-race-avatar absolute right-[2px] top-1/2 -translate-y-1/2 w-[18px] h-[18px] rounded-full overflow-hidden ring-2 ${isLead ? 'ring-white' : 'ring-black/70'} flex items-center justify-center shrink-0"
+                            <div class="wrapped-race-avatar absolute right-[1px] top-1/2 -translate-y-1/2 w-[16px] h-[16px] rounded-full overflow-hidden ring-2 ${isLead ? 'ring-white' : 'ring-black/70'} flex items-center justify-center shrink-0"
                                 style="background:linear-gradient(135deg,${gc1},${gc2});">
-                                <span class="text-[10px] font-black keep-white text-white">${initialCh}</span>
+                                <span class="text-[9px] font-black keep-white text-white">${initialCh}</span>
                                 ${imgTag}
                             </div>
                         </div>
@@ -1308,6 +1315,49 @@ const WrappedEngine = (() => {
                 </div>
             `;
         }).join('');
+    }
+
+    function renderRaceXAxisHTML(race) {
+        const steps = (race && race.steps) || [];
+        if (steps.length < 2) return '';
+        const lastIdx = steps.length - 1;
+        // 화면 폭에 맞춰 3~5개 대표 시간 눈금 자동 선택
+        const tickSet = new Set([0, lastIdx]);
+        if (steps.length <= 5) {
+            for (let i = 0; i <= lastIdx; i++) tickSet.add(i);
+        } else {
+            tickSet.add(Math.round(lastIdx * 0.25));
+            tickSet.add(Math.round(lastIdx * 0.5));
+            tickSet.add(Math.round(lastIdx * 0.75));
+        }
+        const ticks = Array.from(tickSet).sort((a, b) => a - b);
+
+        return `
+            <div class="pt-1.5 space-y-1.5 select-none" data-story-interactive="true">
+                <div id="wrapped-race-xaxis" data-story-interactive="true"
+                    class="relative w-full h-5 flex items-center cursor-pointer touch-none">
+                    <div class="w-full h-[4px] rounded-full bg-white/15 overflow-hidden">
+                        <div id="wrapped-race-fill" class="h-full rounded-full"
+                            style="width:0%; background:linear-gradient(90deg,#38bdf8 0%,#bef264 100%);"></div>
+                    </div>
+                    ${steps.map((_, si) => {
+                        const leftPct = (si / lastIdx) * 100;
+                        return `<span class="pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-[2px] h-2 bg-white/30 rounded-full" style="left:${leftPct.toFixed(2)}%;"></span>`;
+                    }).join('')}
+                    <div id="wrapped-race-cursor" class="wrapped-xaxis-cursor pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-lime-300 ring-2 ring-white"
+                        style="left:0%;"></div>
+                </div>
+                <div class="relative w-full h-3.5 text-[9px] font-bold text-slate-400">
+                    ${ticks.map((ti) => {
+                        const leftPct = (ti / lastIdx) * 100;
+                        const st = steps[ti];
+                        const txt = (st && (st.shortLabel || st.label)) || '';
+                        const alignCls = ti === 0 ? 'translate-x-0 text-left' : (ti === lastIdx ? '-translate-x-full text-right' : '-translate-x-1/2 text-center');
+                        return `<span class="absolute top-0 whitespace-nowrap ${alignCls}" style="left:${leftPct.toFixed(2)}%;">${escapeHTML(txt)}</span>`;
+                    }).join('')}
+                </div>
+            </div>
+        `;
     }
 
     function renderSlide(recap, slide, slideIdx, totalSlides) {
@@ -1840,22 +1890,24 @@ const WrappedEngine = (() => {
             localState.raceProgress = 0;
             const curStep = race.steps[0];
             const trackBoxHeight = Math.max(RACE_ROW_HEIGHT * 2, (race.contenders || []).length * RACE_ROW_HEIGHT);
-            const headline = race.comebackArtist
-                ? `🔥 대역전극! ${race.comebackArtist} 최종 1위 (선두 교체 ${race.leadChanges}회)`
-                : (race.leadChanges > 0
-                    ? `🏁 치열한 접전 속 선두 교체 ${race.leadChanges}회!`
-                    : `👑 ${race.dominantWinner}, 처음부터 끝까지 압도적 독주!`);
+            const isManyChips = race.steps.length > 6;
+            const headline = race.isFallback
+                ? '⚠️ 추정 곡선 · 아카이브 워크플로우 실행 시 실제 날짜 반영'
+                : (race.comebackArtist
+                    ? `🔥 대역전극! ${race.comebackArtist} 최종 1위 (선두 교체 ${race.leadChanges}회)`
+                    : (race.leadChanges > 0
+                        ? `🏁 치열한 접전 속 선두 교체 ${race.leadChanges}회!`
+                        : `👑 ${race.dominantWinner}, 처음부터 끝까지 압도적 독주!`));
             bodyHTML = `
-                <div class="relative z-10 h-full flex flex-col justify-between px-4 sm:px-5 pt-20 pb-3 gap-2 wrapped-zoom-in">
+                <div class="relative z-10 h-full flex flex-col justify-between px-4 sm:px-5 pt-[108px] pb-2.5 gap-1.5 wrapped-zoom-in">
                     <div class="text-center space-y-0.5">
-                        <p class="text-[10px] font-black tracking-[0.2em] text-lime-300">LIVE SPRINT BAR RACE</p>
-                        <h3 class="text-lg sm:text-xl font-black keep-white text-white">🏁 아티스트 1위 쟁탈 레이스</h3>
-                        <p class="text-[11px] font-bold text-amber-300 truncate">${escapeHTML(headline)}</p>
+                        <h3 class="text-base sm:text-lg font-black keep-white text-white leading-tight">🏁 아티스트 1위 쟁탈 레이스</h3>
+                        <p class="text-[11px] font-bold ${race.isFallback ? 'text-rose-300' : 'text-amber-300'} truncate">${escapeHTML(headline)}</p>
                     </div>
-                    <div class="wrapped-glass rounded-3xl p-3.5 space-y-2.5 border border-lime-300/35">
-                        <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-2">
+                    <div class="wrapped-glass rounded-3xl p-3 space-y-2 border border-lime-300/35">
+                        <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-1.5">
                             <div class="flex items-center gap-1.5 min-w-0">
-                                <span id="wrapped-race-step-badge" class="px-2.5 py-0.5 rounded-full bg-lime-300 text-black text-xs font-black shrink-0">${escapeHTML(curStep.label)}</span>
+                                <span id="wrapped-race-step-badge" class="px-2.5 py-0.5 rounded-full bg-lime-300 text-black text-[11px] font-black shrink-0">${escapeHTML(curStep.label)}</span>
                                 <span id="wrapped-race-alert" class="hidden px-2 py-0.5 rounded-full text-[10px] font-black shrink-0"></span>
                             </div>
                             <span id="wrapped-race-leader" class="text-[11px] font-black text-amber-300 truncate">👑 ${escapeHTML(curStep.leader)}</span>
@@ -1863,13 +1915,14 @@ const WrappedEngine = (() => {
                         <div id="wrapped-race-bars" class="relative w-full" style="height:${trackBoxHeight}px;">
                             ${renderRaceBarsHTML(race)}
                         </div>
-                        <div class="rounded-2xl bg-black/55 border border-white/10 px-3 py-2 flex items-center gap-2">
+                        ${renderRaceXAxisHTML(race)}
+                        <div class="rounded-2xl bg-black/55 border border-white/10 px-3 py-1.5 flex items-center gap-2">
                             <span id="wrapped-race-live-dot" class="w-2 h-2 rounded-full bg-rose-500 shrink-0 wrapped-live-dot"></span>
                             <p id="wrapped-race-commentary" class="text-[11px] font-extrabold keep-white text-white leading-snug line-clamp-2 text-left flex-1">
                                 🎙️ ${escapeHTML(curStep.label)} 출발선 정렬 중...
                             </p>
                         </div>
-                        <p id="wrapped-race-track" class="text-[10px] text-slate-400 truncate px-0.5">${curStep.topTrack ? `🎵 이 구간 1위곡: ${escapeHTML(curStep.topTrack)}` : '아티스트 막대를 탭하면 대표곡 미리듣기가 재생됩니다'}</p>
+                        <p id="wrapped-race-track" class="text-[10px] text-slate-400 truncate px-0.5">${curStep.topTrack ? `🎵 이 구간 1위곡: ${escapeHTML(curStep.topTrack)}` : '아티스트 막대 탭 → 대표곡 30초 미리듣기'}</p>
                     </div>
                     <div class="space-y-1.5" data-story-interactive="true">
                         <div class="flex items-center justify-center gap-1.5">
@@ -1880,11 +1933,11 @@ const WrappedEngine = (() => {
                             <button type="button" id="btn-race-speed" data-story-interactive="true"
                                 class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-cyan-200 text-[11px] font-black transition active:scale-95">${localState.raceSpeed}×</button>
                         </div>
-                        <div id="wrapped-race-chips" class="flex flex-wrap items-center justify-center gap-1">
+                        <div id="wrapped-race-chips" class="${isManyChips ? 'flex items-center gap-1 overflow-x-auto no-scrollbar px-1 py-0.5' : 'flex flex-wrap items-center justify-center gap-1'}">
                             ${race.steps.map((st, si) => `
                                 <button type="button" data-race-idx="${si}" data-story-interactive="true"
-                                    class="wrapped-race-chip px-2 py-0.5 rounded-full text-[10px] font-black transition ${si === 0 ? 'bg-lime-300 text-black scale-105' : 'bg-white/10 text-slate-300 hover:bg-white/20'}">
-                                    ${escapeHTML(st.label)}
+                                    class="wrapped-race-chip shrink-0 px-2 py-0.5 rounded-full text-[10px] font-black transition ${si === 0 ? 'bg-lime-300 text-black scale-105' : 'bg-white/10 text-slate-300 hover:bg-white/20'}">
+                                    ${escapeHTML(st.shortLabel || st.label)}
                                 </button>
                             `).join('')}
                         </div>
@@ -2230,6 +2283,9 @@ const WrappedEngine = (() => {
                 const commEl = document.getElementById('wrapped-race-commentary');
                 const trEl = document.getElementById('wrapped-race-track');
                 const liveDotEl = document.getElementById('wrapped-race-live-dot');
+                const xAxisEl = document.getElementById('wrapped-race-xaxis');
+                const xFillEl = document.getElementById('wrapped-race-fill');
+                const xCursorEl = document.getElementById('wrapped-race-cursor');
                 const chipEls = Array.from(stage.querySelectorAll('.wrapped-race-chip'));
 
                 // 아티스트별 고정 DOM 레인 캐싱 (translateY 부드러운 추월용)
@@ -2315,11 +2371,21 @@ const WrappedEngine = (() => {
                 let overtakeText = '';
                 let finishConfettiFired = false;
 
-                // 전체 레이스 주행 시간 (슬라이드 종료 약 2초 전에 결승선 통과하도록 자동 배분)
+                // 전체 레이스 주행 시간 (최소 9.5초 확보, 슬라이드 종료 3초 전 결승 통과)
                 const baseTotalRaceMs = Math.max(
-                    3600,
-                    Math.min(Number(slide.durMs || 14000) - 2200, Math.max(1, lastIdx) * 1450)
+                    9500,
+                    Math.min(Number(slide.durMs || 20000) - 3200, Math.max(1, lastIdx) * 2100)
                 );
+
+                const getExactRankedRowsForStep = (stepIdx) => {
+                    const st = race.steps[stepIdx] || race.steps[0];
+                    return contenders.map((c, idx) => ({
+                        ...c,
+                        idx,
+                        val: Number((st.cumulative && st.cumulative[idx]) || 0),
+                        delta: Number((st.stepPlays && st.stepPlays[idx]) || 0),
+                    })).sort((a, b) => b.val - a.val || b.finalPlays - a.finalPlays || a.idx - b.idx);
+                };
 
                 const renderRaceFrame = (progress, nowMs = performance.now(), allowOvertakeFx = true) => {
                     const clamped = Math.max(0, Math.min(lastIdx, progress));
@@ -2440,6 +2506,11 @@ const WrappedEngine = (() => {
                         }
                     });
 
+                    // X축 타임라인 진행 바 & 커서 60fps 동기화
+                    const xPct = lastIdx > 0 ? Math.max(0, Math.min(100, (clamped / lastIdx) * 100)) : 100;
+                    if (xFillEl) xFillEl.style.width = `${xPct.toFixed(2)}%`;
+                    if (xCursorEl) xCursorEl.style.left = `${xPct.toFixed(2)}%`;
+
                     // 상단 배지 / 역전·초접전 경고 / 중계 자막 갱신
                     if (badgeEl) badgeEl.textContent = activeObj.label;
                     if (leadEl && topRow) leadEl.textContent = `👑 ${topRow.artist} (${Math.round(topRow.val)}회)`;
@@ -2459,29 +2530,34 @@ const WrappedEngine = (() => {
                         }
                     }
 
-                    // 스텝 전환 시 칩 & 중계 자막 & 1위곡 텍스트 갱신
+                    // 스텝 전환 시 칩 & 중계 자막 & 1위곡 텍스트 갱신 (정확한 스텝 수치 사용)
                     if (activeStep !== lastActiveStep || isFinish) {
                         const prevForStep = lastActiveStep >= 0 ? prevStepLeaderIdx : null;
                         if (activeStep !== lastActiveStep) {
                             localState.raceStepIndex = activeStep;
                             lastActiveStep = activeStep;
+                            const exactRows = getExactRankedRowsForStep(activeStep);
                             chipEls.forEach(ch => {
                                 const act = Number(ch.dataset.raceIdx) === activeStep;
                                 ch.className = act
-                                    ? 'wrapped-race-chip px-2 py-0.5 rounded-full text-[10px] font-black transition bg-lime-300 text-black scale-105'
-                                    : 'wrapped-race-chip px-2 py-0.5 rounded-full text-[10px] font-black transition bg-white/10 text-slate-300 hover:bg-white/20';
+                                    ? 'wrapped-race-chip shrink-0 px-2 py-0.5 rounded-full text-[10px] font-black transition bg-lime-300 text-black scale-105'
+                                    : 'wrapped-race-chip shrink-0 px-2 py-0.5 rounded-full text-[10px] font-black transition bg-white/10 text-slate-300 hover:bg-white/20';
+                                if (act && race.steps.length > 6 && typeof ch.scrollIntoView === 'function') {
+                                    ch.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+                                }
                             });
                             if (trEl) {
                                 trEl.textContent = activeObj.topTrack
                                     ? `🎵 ${activeObj.label} 1위곡: ${activeObj.topTrack}${activeObj.topTrackArtist ? ' — ' + activeObj.topTrackArtist : ''}`
-                                    : '아티스트 막대를 탭하면 대표곡 미리듣기가 재생됩니다';
+                                    : '아티스트 막대 탭 → 대표곡 30초 미리듣기';
                             }
                             if (commEl && nowMs >= overtakeUntil) {
-                                commEl.textContent = `🎙️ ${buildRaceCommentary(race, activeStep, interpRows, prevForStep, isFinish, recap.label)}`;
+                                commEl.textContent = `🎙️ ${buildRaceCommentary(race, activeStep, exactRows, prevForStep, isFinish, recap.label)}`;
                             }
-                            prevStepLeaderIdx = topRow ? topRow.idx : prevStepLeaderIdx;
+                            prevStepLeaderIdx = exactRows[0] ? exactRows[0].idx : prevStepLeaderIdx;
                         } else if (isFinish && commEl) {
-                            commEl.textContent = `🎙️ ${buildRaceCommentary(race, lastIdx, interpRows, prevForStep, true, recap.label)}`;
+                            const finalRows = getExactRankedRowsForStep(lastIdx);
+                            commEl.textContent = `🎙️ ${buildRaceCommentary(race, lastIdx, finalRows, prevForStep, true, recap.label)}`;
                         }
                     }
 
@@ -2570,10 +2646,59 @@ const WrappedEngine = (() => {
                             localState.raceRaf = requestAnimationFrame(stepAnim);
                         } else {
                             localState.raceRaf = null;
+                            if (commEl) {
+                                const exactRows = getExactRankedRowsForStep(endVal);
+                                const prevIdx = endVal > 0 && race.steps[endVal - 1] ? Number(race.steps[endVal - 1].leaderIdx) : null;
+                                commEl.textContent = `🎙️ ${buildRaceCommentary(race, endVal, exactRows, prevIdx, endVal === lastIdx, recap.label)}`;
+                            }
                         }
                     };
                     localState.raceRaf = requestAnimationFrame(stepAnim);
                 };
+
+                // X축 타임라인 클릭/드래그 스크럽 지원
+                if (xAxisEl && lastIdx > 0) {
+                    let scrubbing = false;
+                    const scrubFromClientX = (clientX, syncBgm = false) => {
+                        const rect = xAxisEl.getBoundingClientRect();
+                        if (!rect.width) return;
+                        const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+                        const prog = ratio * lastIdx;
+                        stopRaceRaf();
+                        localState.racePaused = true;
+                        manualBgmLocked = false;
+                        const tglBtn = document.getElementById('btn-race-toggle');
+                        if (tglBtn) tglBtn.textContent = '▶ 이어서 뛰기';
+                        renderRaceFrame(prog, performance.now(), false);
+                        if (syncBgm) {
+                            const snapStep = Math.round(prog);
+                            const stObj = race.steps[snapStep];
+                            if (stObj && Number(stObj.leaderPlays || 0) > 0 && Number.isInteger(Number(stObj.leaderIdx))) {
+                                switchRaceBgmTo(Number(stObj.leaderIdx), performance.now(), { force: true });
+                            }
+                        }
+                    };
+                    xAxisEl.addEventListener('pointerdown', (e) => {
+                        e.stopPropagation();
+                        scrubbing = true;
+                        try { xAxisEl.setPointerCapture(e.pointerId); } catch {}
+                        scrubFromClientX(e.clientX, false);
+                    });
+                    xAxisEl.addEventListener('pointermove', (e) => {
+                        if (!scrubbing) return;
+                        e.stopPropagation();
+                        scrubFromClientX(e.clientX, false);
+                    });
+                    const endScrub = (e) => {
+                        if (!scrubbing) return;
+                        e.stopPropagation();
+                        scrubbing = false;
+                        scrubFromClientX(e.clientX, true);
+                    };
+                    xAxisEl.addEventListener('pointerup', endScrub);
+                    xAxisEl.addEventListener('pointercancel', endScrub);
+                    xAxisEl.addEventListener('click', (e) => e.stopPropagation());
+                }
 
                 chipEls.forEach(ch => {
                     ch.addEventListener('click', (e) => {
@@ -2625,7 +2750,7 @@ const WrappedEngine = (() => {
 
                 const speedBtn = document.getElementById('btn-race-speed');
                 if (speedBtn) {
-                    const speeds = [1, 1.5, 0.7];
+                    const speeds = [1, 0.6, 1.5];
                     speedBtn.addEventListener('click', (e) => {
                         e.stopPropagation();
                         const curIdx = speeds.indexOf(Number(localState.raceSpeed));
