@@ -197,6 +197,45 @@
         .wrapped-flip-back {
             transform: rotateY(180deg);
         }
+        /* 60fps 실시간 바 차트 레이스 + 트랙 스프린트 + 중계 연출 */
+        .wrapped-race-lane {
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 0;
+            will-change: transform;
+            transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+        }
+        @keyframes wrappedRaceOvertakeFlash {
+            0% { background: rgba(190, 242, 100, 0.28); }
+            100% { background: transparent; }
+        }
+        .wrapped-race-lane.is-overtake {
+            animation: wrappedRaceOvertakeFlash 0.9s ease-out;
+        }
+        .wrapped-race-trail {
+            overflow: hidden;
+        }
+        .wrapped-race-sheen {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.28) 82%, rgba(255,255,255,0.55) 100%);
+            pointer-events: none;
+        }
+        @keyframes wrappedClosePulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.06); opacity: 0.78; }
+        }
+        .wrapped-close-pulse {
+            animation: wrappedClosePulse 1.05s ease-in-out infinite;
+        }
+        @keyframes wrappedLiveDotPulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.7); }
+            50% { transform: scale(1.15); box-shadow: 0 0 0 5px rgba(244, 63, 94, 0); }
+        }
+        .wrapped-live-dot {
+            animation: wrappedLiveDotPulse 1.3s ease-in-out infinite;
+        }
     </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-lb-purple/40 selection:text-white overflow-x-hidden">
@@ -1499,7 +1538,7 @@
     <script src="./js/home.js" defer></script>
     <script src="./js/melon.js" defer></script>
     <script src="./js/recap.js?v=20261217v2" defer></script>
-    <script src="./js/wrapped.js?v=20261217v2" defer></script>
+    <script src="./js/wrapped.js?v=20261218v1" defer></script>
     <script src="./js/insights.js" defer></script>
     <script src="./js/main.js" defer></script>
 
