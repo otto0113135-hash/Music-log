@@ -1,8 +1,6 @@
 import json
 import os
-import re
 import time
-import unicodedata
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 import requests
@@ -24,299 +22,16 @@ MAX_NEW_META_LOOKUPS = int(os.environ.get("MAX_NEW_META_LOOKUPS", "160"))
 MAX_LISTENS_PER_USER = int(os.environ.get("MAX_LISTENS_PER_USER", "50000"))
 
 SESSION = requests.Session()
-SESSION.headers.update({"User-Agent": "Music-log-Recap-Archiver/2.0"})
+SESSION.headers.update({"User-Agent": "Music-log-Recap-Archiver/3.1"})
 
 WEEKDAY_KR = ["월", "화", "수", "목", "금", "토", "일"]
 
-# =====================================================================
-# 🎤 가수 이름 표기 통합 엔진 (프론트엔드 core.js / home.js 3대 규칙 동기화)
-#   1) 괄호 병기(한글(영문) / 영문(한글)) 자동 매핑 (feat, cover, 커버, ai, & 등 제외)
-#   2) 대소문자/공백 정규화 + 한/영 별칭 사전(Alias Map)
-#   3) ListenBrainz 단독 artist_mbids 기준 병합 (합작 다중 MBID 제외)
-# =====================================================================
-PAREN_BILINGUAL_RE = re.compile(r"^(.+?)\s*[\(（]([^()（）]+)[\)）]\s*$")
-PAREN_INNER_EXCLUDE_RE = re.compile(
-    r"(?:\b(?:feat|ft|featuring|cover|ai|with|prod|ver|version|remix|live|inst|instrumental|mr|ost|vs)\b"
-    r"|커버|피처링|버전|리믹스|라이브|연주|반주|[&,/+×])",
-    re.IGNORECASE,
-)
-ARTIST_COLLAB_EXCLUDE_RE = re.compile(
-    r"(?:\b(?:feat|ft|featuring|cover|ai|with|prod)\b|커버|피처링|[&/+×])",
-    re.IGNORECASE,
-)
-HAS_NON_LATIN_RE = re.compile(r"[가-힣ぁ-んァ-ヶ一-龥]")
-HAS_LATIN_RE = re.compile(r"[a-zA-Z]")
-
-ARTIST_ALIAS_GROUPS = [
-    ("가비엔제이", ["가비엔제이", "Gavy NJ", "GavyNJ"]),
-    ("아이유", ["아이유", "IU"]),
-    ("방탄소년단", ["방탄소년단", "BTS"]),
-    ("블랙핑크", ["블랙핑크", "BLACKPINK"]),
-    ("트와이스", ["트와이스", "TWICE"]),
-    ("뉴진스", ["뉴진스", "NewJeans"]),
-    ("에스파", ["에스파", "aespa"]),
-    ("아이브", ["아이브", "IVE"]),
-    ("르세라핌", ["르세라핌", "LE SSERAFIM"]),
-    ("데이식스", ["데이식스", "DAY6"]),
-    ("AKMU", ["AKMU", "악뮤", "악동뮤지션"]),
-    ("태연", ["태연", "TAEYEON"]),
-    ("빅뱅", ["빅뱅", "BIGBANG"]),
-    ("엑소", ["엑소", "EXO"]),
-    ("세븐틴", ["세븐틴", "SEVENTEEN"]),
-    ("레드벨벳", ["레드벨벳", "Red Velvet"]),
-    ("볼빨간사춘기", ["볼빨간사춘기", "BOL4"]),
-    ("다비치", ["다비치", "DAVICHI"]),
-    ("SG워너비", ["SG워너비", "SG Wannabe"]),
-    ("바이브", ["바이브", "VIBE"]),
-    ("엠씨더맥스", ["엠씨더맥스", "M.C the MAX", "MC The Max"]),
-    ("버즈", ["버즈", "BUZZ"]),
-    ("넬", ["넬", "NELL"]),
-    ("잔나비", ["잔나비", "JANNABI"]),
-    ("10CM", ["10CM", "십센치"]),
-    ("헤이즈", ["헤이즈", "Heize"]),
-    ("크러쉬", ["크러쉬", "Crush"]),
-    ("딘", ["딘", "DEAN"]),
-    ("지코", ["지코", "ZICO"]),
-    ("싸이", ["싸이", "PSY"]),
-    ("에픽하이", ["에픽하이", "Epik High"]),
-    ("성시경", ["성시경", "Sung Si Kyung"]),
-    ("박효신", ["박효신", "Park Hyo Shin"]),
-    ("임영웅", ["임영웅", "Lim Young Woong"]),
-    ("폴킴", ["폴킴", "Paul Kim"]),
-    ("이무진", ["이무진", "Lee Mujin"]),
-    ("남규리", ["남규리", "Nam Gyuri", "Nam Gyu Ri"]),
-    ("씨야", ["씨야", "SeeYa"]),
-    ("윤하", ["윤하", "YOUNHA"]),
-    ("에일리", ["에일리", "Ailee"]),
-    ("백예린", ["백예린", "Yerin Baek", "Baek Yerin"]),
-    ("백지영", ["백지영", "Baek Z Young", "Baek Ji Young"]),
-    ("거미", ["거미", "Gummy"]),
-    ("린", ["린", "LYn"]),
-    ("케이윌", ["케이윌", "K.will"]),
-    ("이하이", ["이하이", "LeeHi", "Lee Hi"]),
-    ("선미", ["선미", "SUNMI"]),
-    ("청하", ["청하", "CHUNG HA", "Chungha"]),
-    ("화사", ["화사", "HWASA"]),
-    ("제니", ["제니", "JENNIE"]),
-    ("로제", ["로제", "ROSÉ", "ROSE"]),
-    ("리사", ["리사", "LISA"]),
-    ("지수", ["지수", "JISOO"]),
-    ("정국", ["정국", "Jung Kook", "Jungkook"]),
-    ("지민", ["지민", "Jimin"]),
-    ("지드래곤", ["지드래곤", "G-DRAGON", "GD"]),
-    ("태양", ["태양", "TAEYANG"]),
-    ("박재범", ["박재범", "Jay Park"]),
-    ("다이나믹듀오", ["다이나믹듀오", "Dynamicduo", "Dynamic Duo"]),
-    ("리쌍", ["리쌍", "Leessang"]),
-    ("멜로망스", ["멜로망스", "MeloMance"]),
-    ("어반자카파", ["어반자카파", "Urban Zakapa"]),
-    ("브라운아이드소울", ["브라운아이드소울", "Brown Eyed Soul"]),
-    ("브라운아이드걸스", ["브라운아이드걸스", "Brown Eyed Girls"]),
-    ("노을", ["노을", "Noel"]),
-    ("소녀시대", ["소녀시대", "Girls' Generation", "SNSD"]),
-    ("샤이니", ["샤이니", "SHINee"]),
-    ("슈퍼주니어", ["슈퍼주니어", "SUPER JUNIOR"]),
-    ("동방신기", ["동방신기", "TVXQ!"]),
-    ("마마무", ["마마무", "MAMAMOO"]),
-    ("오마이걸", ["오마이걸", "OH MY GIRL"]),
-    ("여자친구", ["여자친구", "GFRIEND"]),
-    ("프로미스나인", ["프로미스나인", "fromis_9"]),
-    ("비투비", ["비투비", "BTOB"]),
-    ("위너", ["위너", "WINNER"]),
-    ("몬스타엑스", ["몬스타엑스", "MONSTA X"]),
-    ("있지", ["있지", "ITZY"]),
-    ("엔믹스", ["엔믹스", "NMIXX"]),
-    ("스트레이키즈", ["스트레이키즈", "Stray Kids"]),
-    ("투모로우바이투게더", ["투모로우바이투게더", "TOMORROW X TOGETHER"]),
-    ("엔하이픈", ["엔하이픈", "ENHYPEN"]),
-    ("아일릿", ["아일릿", "ILLIT"]),
-    ("베이비몬스터", ["베이비몬스터", "BABYMONSTER"]),
-    ("키스오브라이프", ["키스오브라이프", "KISS OF LIFE"]),
-    ("라이즈", ["라이즈", "RIIZE"]),
-    ("투어스", ["투어스", "TWS"]),
-    ("보이넥스트도어", ["보이넥스트도어", "BOYNEXTDOOR"]),
-    ("제로베이스원", ["제로베이스원", "ZEROBASEONE", "ZB1"]),
-    ("플레이브", ["플레이브", "PLAVE"]),
-    ("실리카겔", ["실리카겔", "Silica Gel"]),
-    ("혁오", ["혁오", "HYUKOH"]),
-    ("카더가든", ["카더가든", "Car, the garden", "Car the garden"]),
-    ("비비", ["비비", "BIBI"]),
-    ("창모", ["창모", "CHANGMO"]),
-    ("기리보이", ["기리보이", "Giriboy"]),
-    ("로꼬", ["로꼬", "Loco"]),
-    ("아카네 리제", ["아카네 리제", "아카네리제", "AKANE LIZE", "아카네 리제 AKANE LIZE"]),
-    ("Billie Eilish", ["Billie Eilish", "빌리 아일리시", "빌리아일리시"]),
-    ("YOASOBI", ["YOASOBI", "요아소비"]),
-    ("Kenshi Yonezu", ["Kenshi Yonezu", "요네즈 켄시", "요네즈켄시", "米津玄師"]),
-    ("Official HIGE DANdism", ["Official HIGE DANdism", "오피셜히게단디즘", "Official髭男dism"]),
-    ("Aimyon", ["Aimyon", "아이묭", "あいみょん"]),
-    ("Ado", ["Ado", "아도"]),
-    ("Mrs. GREEN APPLE", ["Mrs. GREEN APPLE", "미세스 그린 애플", "미세스그린애플"]),
-    ("Vaundy", ["Vaundy", "바운디"]),
-    ("King Gnu", ["King Gnu", "킹누"]),
-    ("back number", ["back number", "백넘버"]),
-    ("RADWIMPS", ["RADWIMPS", "래드윔프스"]),
+TIME_MOOD_ZONES = [
+    ("dawn", "새벽", "00~05시", range(0, 6), "🌙 새벽 감성 수집가", "모두가 잠든 고요한 새벽, 음악이 가장 깊은 위로가 되어준 시간"),
+    ("morning", "아침", "06~11시", range(6, 12), "🌅 모닝 리듬 메이커", "하루의 시작을 깨우는 첫 비트, 상쾌하게 에너지를 채워준 아침"),
+    ("afternoon", "오후", "12~17시", range(12, 18), "☀️ 데이타임 크루저", "분주한 오후의 공기를 나만의 템포로 바꿔준 낮의 플레이리스트"),
+    ("night", "저녁·밤", "18~23시", range(18, 24), "🌃 나이트 무드 드리머", "하루의 피로를 내려놓고 내 취향에 온전히 몰입한 밤의 기록"),
 ]
-
-
-def artist_norm_key(name):
-    if not name:
-        return ""
-    s = unicodedata.normalize("NFKC", str(name)).strip().lower()
-    cleaned = re.sub(r"[^a-z0-9가-힣ぁ-んァ-ヶ一-龥]", "", s)
-    return cleaned if cleaned else s
-
-
-def parse_bilingual_paren(name):
-    """규칙 1: 괄호 병기(한글(영문) / 영문(한글)) 파싱. feat/cover/커버/ai/& 등 제외."""
-    if not name:
-        return None
-    s = str(name).strip()
-    m = PAREN_BILINGUAL_RE.match(s)
-    if not m:
-        return None
-    outer = m.group(1).strip()
-    inner = m.group(2).strip()
-    if not outer or not inner:
-        return None
-    if ARTIST_COLLAB_EXCLUDE_RE.search(outer) or PAREN_INNER_EXCLUDE_RE.search(inner):
-        return None
-    outer_nl, outer_lat = bool(HAS_NON_LATIN_RE.search(outer)), bool(HAS_LATIN_RE.search(outer))
-    inner_nl, inner_lat = bool(HAS_NON_LATIN_RE.search(inner)), bool(HAS_LATIN_RE.search(inner))
-    if (outer_nl and inner_lat) or (outer_lat and inner_nl):
-        return outer, inner
-    return None
-
-
-def extract_solo_artist_mbid(mbids_raw):
-    """규칙 3: ListenBrainz artist_mbids가 단독(1개)일 때만 반환, 합작 다중 MBID 제외."""
-    if isinstance(mbids_raw, str):
-        s = mbids_raw.strip()
-        return s if s else ""
-    if isinstance(mbids_raw, (list, tuple)):
-        valid = [str(x).strip() for x in mbids_raw if str(x or "").strip()]
-        if len(valid) == 1:
-            return valid[0]
-    return ""
-
-
-class ArtistUnifier:
-    def __init__(self):
-        self.parent = {}
-        self.clean_candidates = defaultdict(lambda: defaultdict(int))
-        self.mbid_keys = defaultdict(set)
-        self.canonical_by_root = {}
-        self._finalized = False
-
-        # 규칙 2: 한/영 별칭 사전 등록
-        for _, aliases in ARTIST_ALIAS_GROUPS:
-            keys = [artist_norm_key(a) for a in aliases if artist_norm_key(a)]
-            for k in keys:
-                self._ensure(k)
-            for k in keys[1:]:
-                self._union(keys[0], k)
-
-    def _ensure(self, k):
-        if k not in self.parent:
-            self.parent[k] = k
-
-    def _find(self, k):
-        self._ensure(k)
-        root = k
-        while self.parent[root] != root:
-            root = self.parent[root]
-        while self.parent[k] != root:
-            nxt = self.parent[k]
-            self.parent[k] = root
-            k = nxt
-        return root
-
-    def _union(self, a, b):
-        if not a or not b:
-            return
-        ra, rb = self._find(a), self._find(b)
-        if ra != rb:
-            self.parent[rb] = ra
-
-    def add(self, artist_name, artist_mbid=""):
-        name = str(artist_name or "").strip()
-        if not name:
-            return
-        self._finalized = False
-        k_full = artist_norm_key(name)
-        if not k_full:
-            return
-        self._ensure(k_full)
-
-        # 규칙 1: 괄호 병기(한글(영문)) 자동 매핑
-        parsed = parse_bilingual_paren(name)
-        if parsed:
-            outer, inner = parsed
-            k_outer = artist_norm_key(outer)
-            k_inner = artist_norm_key(inner)
-            if k_outer:
-                self._union(k_full, k_outer)
-            if k_inner:
-                self._union(k_full, k_inner)
-            self.clean_candidates[k_full][outer] += 1
-        else:
-            self.clean_candidates[k_full][name] += 1
-
-        # 규칙 3: 단독 artist_mbids 기준 병합 (합작 다중 MBID 및 콜라보/커버 표기 제외)
-        solo_mbid = extract_solo_artist_mbid(artist_mbid)
-        if solo_mbid and not ARTIST_COLLAB_EXCLUDE_RE.search(name):
-            self.mbid_keys[solo_mbid].add(k_full)
-
-    def finalize(self):
-        for _, keys in self.mbid_keys.items():
-            k_list = list(keys)
-            for k in k_list[1:]:
-                self._union(k_list[0], k)
-
-        cluster_cands = defaultdict(lambda: defaultdict(int))
-        for k, cand_map in self.clean_candidates.items():
-            root = self._find(k)
-            for disp, cnt in cand_map.items():
-                cluster_cands[root][disp] += cnt
-
-        self.canonical_by_root = {}
-        for root, cand_map in cluster_cands.items():
-            best_disp = max(
-                cand_map.items(),
-                key=lambda kv: (
-                    0 if PAREN_BILINGUAL_RE.match(kv[0]) else 1,
-                    kv[1],
-                    1 if HAS_NON_LATIN_RE.search(kv[0]) else 0,
-                    -len(kv[0]),
-                ),
-            )[0]
-            self.canonical_by_root[root] = best_disp
-        self._finalized = True
-        return self
-
-    def resolve(self, artist_name):
-        name = str(artist_name or "").strip()
-        if not name:
-            return name
-        if not self._finalized:
-            self.finalize()
-        k_full = artist_norm_key(name)
-        if k_full in self.parent:
-            root = self._find(k_full)
-            if root in self.canonical_by_root:
-                return self.canonical_by_root[root]
-        parsed = parse_bilingual_paren(name)
-        if parsed:
-            outer, inner = parsed
-            for part in (outer, inner):
-                kp = artist_norm_key(part)
-                if kp in self.parent:
-                    root = self._find(kp)
-                    if root in self.canonical_by_root:
-                        return self.canonical_by_root[root]
-            return outer
-        return name
-
 
 
 def load_json(path, default):
@@ -351,7 +66,6 @@ def compact_listen(item):
             dur_ms = 210000
     if not dur_ms or dur_ms <= 0 or dur_ms > 1800000:
         dur_ms = 210000
-    solo_mbid = extract_solo_artist_mbid(mapping.get("artist_mbids") or info.get("artist_mbids"))
     return {
         "ts": int(item.get("listened_at") or 0),
         "a": (meta.get("artist_name") or "알 수 없음").strip(),
@@ -360,7 +74,6 @@ def compact_listen(item):
         "d": int(dur_ms),
         "cm": mapping.get("caa_release_mbid") or "",
         "ci": mapping.get("caa_id") or "",
-        "am": solo_mbid,
     }
 
 
@@ -376,7 +89,6 @@ def fetch_user_listens_incremental(username, existing_listens):
 
     fetched = []
     if latest_ts > 0:
-        # 증분 수집: 마지막 기록 이후 새 곡만 가져오기
         max_ts = None
         for _ in range(30):
             params = {"count": 100, "min_ts": latest_ts}
@@ -397,7 +109,6 @@ def fetch_user_listens_incremental(username, existing_listens):
             time.sleep(0.35)
         print(f"  -> {username}: 증분 수집 {len(fetched)}곡 추가 확인")
     else:
-        # 최초 전체 수집
         max_ts = None
         while len(fetched) < MAX_LISTENS_PER_USER:
             params = {"count": 100}
@@ -431,7 +142,6 @@ def lookup_itunes_meta(meta_cache, artist, track, remaining_budget, want_preview
     key = f"{artist.lower().strip()}|||{track.lower().strip()}"
     cached = meta_cache.get(key)
     if cached is not None:
-        # 기존 캐시에 preview 키가 없으면 want_preview일 때만 예산 내에서 보강
         if not want_preview or "preview" in cached or remaining_budget <= 0:
             return cached, remaining_budget
 
@@ -595,12 +305,153 @@ def compute_period_milestones(sorted_asc_listens, period_type):
     return out[-5:]
 
 
+def format_duration_mmss(ms):
+    sec = max(1, round(ms / 1000))
+    m, s = divmod(sec, 60)
+    return f"{m}분 {s:02d}초" if m > 0 else f"{s}초"
+
+
+def compute_consecutive_repeat(asc_listens):
+    if len(asc_listens) < 2:
+        return None
+    best = None
+    cur_key = None
+    cur_count = 0
+    cur_start_idx = 0
+    cur_ms = 0
+
+    for idx, row in enumerate(asc_listens):
+        k = (row["a"].lower().strip(), row["t"].lower().strip())
+        if k == cur_key:
+            cur_count += 1
+            cur_ms += row["d"]
+        else:
+            if cur_count >= 2:
+                if best is None or cur_count > best["count"] or (cur_count == best["count"] and cur_ms > best["ms"]):
+                    best = {
+                        "count": cur_count,
+                        "ms": cur_ms,
+                        "start_row": asc_listens[cur_start_idx],
+                        "end_row": asc_listens[idx - 1],
+                    }
+            cur_key = k
+            cur_count = 1
+            cur_start_idx = idx
+            cur_ms = row["d"]
+
+    if cur_count >= 2:
+        if best is None or cur_count > best["count"] or (cur_count == best["count"] and cur_ms > best["ms"]):
+            best = {
+                "count": cur_count,
+                "ms": cur_ms,
+                "start_row": asc_listens[cur_start_idx],
+                "end_row": asc_listens[-1],
+            }
+    return best
+
+
+def build_monthly_race(asc_listens, top_artists, period_type):
+    if not asc_listens or not top_artists:
+        return None
+
+    contenders = top_artists[:5]
+    contender_names = [a["artist"] for a in contenders]
+    name_to_idx = {name.lower(): idx for idx, name in enumerate(contender_names)}
+
+    if period_type == "weekly":
+        unit = "day"
+    elif period_type == "monthly":
+        unit = "week"
+    else:
+        unit = "month"
+
+    step_counts = defaultdict(lambda: [0] * len(contenders))
+    step_tracks = defaultdict(lambda: defaultdict(int))
+    step_order_labels = {}
+
+    for row in asc_listens:
+        dt = datetime.fromtimestamp(row["ts"], tz=KST)
+        if unit == "day":
+            sk = f"{dt.weekday():02d}"
+            slbl = f"{WEEKDAY_KR[dt.weekday()]}요일"
+        elif unit == "week":
+            w_idx = min(5, (dt.day - 1) // 7 + 1)
+            sk = f"{w_idx:02d}"
+            slbl = f"{w_idx}주차"
+        else:
+            sk = f"{dt.year}-{dt.month:02d}"
+            slbl = f"{dt.month}월"
+
+        step_order_labels[sk] = slbl
+        idx = name_to_idx.get(row["a"].lower())
+        if idx is not None:
+            step_counts[sk][idx] += 1
+        step_tracks[sk][(row["a"], row["t"])] += 1
+
+    ordered_keys = sorted(step_order_labels.keys())
+    if len(ordered_keys) < 2:
+        return None
+
+    cum = [0] * len(contenders)
+    steps = []
+    prev_leader = None
+    lead_changes = 0
+    leader_step_counts = defaultdict(int)
+
+    for sk in ordered_keys:
+        sc = step_counts[sk]
+        for i in range(len(contenders)):
+            cum[i] += sc[i]
+        best_val = max(cum)
+        best_i = cum.index(best_val) if best_val > 0 else 0
+        leader_name = contender_names[best_i]
+        if prev_leader is not None and leader_name != prev_leader and best_val > 0:
+            lead_changes += 1
+        if best_val > 0:
+            prev_leader = leader_name
+            leader_step_counts[leader_name] += 1
+
+        top_tk = max(step_tracks[sk].items(), key=lambda kv: kv[1])[0] if step_tracks[sk] else ("", "")
+        steps.append({
+            "key": sk,
+            "label": step_order_labels[sk],
+            "leader": leader_name,
+            "leaderIdx": best_i,
+            "leaderPlays": best_val,
+            "topTrack": top_tk[1],
+            "topTrackArtist": top_tk[0],
+            "cumulative": list(cum),
+            "stepPlays": list(sc),
+        })
+
+    final_winner = contender_names[0]
+    first_leader = steps[0]["leader"]
+    comeback_artist = final_winner if (first_leader != final_winner and lead_changes > 0) else ""
+
+    return {
+        "unit": unit,
+        "contenders": [
+            {
+                "artist": a["artist"],
+                "artwork": a.get("artwork") or "",
+                "finalPlays": a["plays"],
+                "colorIdx": idx,
+            }
+            for idx, a in enumerate(contenders)
+        ],
+        "steps": steps,
+        "leadChanges": lead_changes,
+        "comebackArtist": comeback_artist,
+        "dominantWinner": final_winner,
+        "dominanceSteps": leader_step_counts.get(final_winner, 0),
+    }
+
+
 def build_period_summary(key, label, sub_label, listens, meta_cache, budget_box, period_type="yearly"):
     total_plays = len(listens)
     total_ms = sum(x["d"] for x in listens)
     total_minutes = max(1, round(total_ms / 60000)) if total_plays > 0 else 0
 
-    # 시간순 오름차순 정렬 (첫 곡, 아티스트 첫 감상일, 마일스톤 계산용)
     asc_listens = sorted(listens, key=lambda x: x["ts"])
 
     track_stats = defaultdict(lambda: {
@@ -616,14 +467,21 @@ def build_period_summary(key, label, sub_label, listens, meta_cache, budget_box,
         "tracks": defaultdict(int),
     })
     artist_dates = defaultdict(set)
-    day_stats = defaultdict(lambda: {"plays": 0, "ms": 0, "tracks": defaultdict(int)})
+    day_stats = defaultdict(lambda: {
+        "plays": 0, "ms": 0, "tracks": defaultdict(int), "hourly": [0] * 24,
+    })
     week_stats = defaultdict(lambda: {"plays": 0, "ms": 0, "tracks": defaultdict(int), "iso_y": 0, "iso_w": 0})
     month_buckets = defaultdict(lambda: defaultdict(lambda: {"plays": 0, "ms": 0, "cm": "", "ci": "", "artist": "", "track": ""}))
     month_week_buckets = defaultdict(lambda: defaultdict(lambda: {"plays": 0, "ms": 0, "cm": "", "ci": "", "artist": "", "track": ""}))
+    zone_tracks = {z[0]: defaultdict(int) for z in TIME_MOOD_ZONES}
+    zone_plays = {z[0]: 0 for z in TIME_MOOD_ZONES}
 
     date_set = set()
     hourly = [0] * 24
     weekday = [0] * 7
+
+    longest_track_row = None
+    shortest_track_row = None
 
     for row in asc_listens:
         dt = datetime.fromtimestamp(row["ts"], tz=KST)
@@ -637,7 +495,17 @@ def build_period_summary(key, label, sub_label, listens, meta_cache, budget_box,
         al = row.get("al") or ""
         d = row["d"]
 
-        # 버킷 키 (TOP 20 추이 미니 그래프용)
+        if longest_track_row is None or d > longest_track_row["d"]:
+            longest_track_row = row
+        if d >= 30000 and (shortest_track_row is None or d < shortest_track_row["d"]):
+            shortest_track_row = row
+
+        for z_key, _, _, z_hours, _, _ in TIME_MOOD_ZONES:
+            if dt.hour in z_hours:
+                zone_plays[z_key] += 1
+                zone_tracks[z_key][(a, t)] += 1
+                break
+
         if period_type == "weekly":
             b_key = f"{dt.weekday()}_{WEEKDAY_KR[dt.weekday()]}"
         elif period_type == "monthly":
@@ -673,7 +541,6 @@ def build_period_summary(key, label, sub_label, listens, meta_cache, budget_box,
             as_entry["ci"] = row["ci"]
         artist_dates[a].add(dk)
 
-        # 앨범 집계 (앨범명이 비어 있으면 곡명으로 대체하지 않고 별도 집계)
         if al:
             alk = (a.lower(), al.lower())
             al_entry = album_stats[alk]
@@ -686,11 +553,11 @@ def build_period_summary(key, label, sub_label, listens, meta_cache, budget_box,
                 al_entry["cm"] = row["cm"]
                 al_entry["ci"] = row["ci"]
 
-        # 일별·주별 집계
         ds = day_stats[dk]
         ds["plays"] += 1
         ds["ms"] += d
         ds["tracks"][tk] += 1
+        ds["hourly"][dt.hour] += 1
 
         iso_y, iso_w, _ = dt.isocalendar()
         wk_key = f"{iso_y}-W{iso_w:02d}"
@@ -701,7 +568,6 @@ def build_period_summary(key, label, sub_label, listens, meta_cache, budget_box,
         ws["iso_w"] = iso_w
         ws["tracks"][tk] += 1
 
-        # 월별 1위곡(타임머신) 집계
         ym_key = f"{dt.year}-{dt.month:02d}"
         mb = month_buckets[ym_key][tk]
         mb["plays"] += 1
@@ -712,7 +578,6 @@ def build_period_summary(key, label, sub_label, listens, meta_cache, budget_box,
             mb["cm"] = row["cm"]
             mb["ci"] = row["ci"]
 
-        # 월간 타임머신용 주차별 1위곡 집계
         if period_type == "monthly":
             w_idx = min(5, (dt.day - 1) // 7 + 1)
             wb = month_week_buckets[w_idx][tk]
@@ -727,19 +592,22 @@ def build_period_summary(key, label, sub_label, listens, meta_cache, budget_box,
     sorted_dates = sorted(date_set)
     longest_streak = compute_longest_streak(sorted_dates)
 
-    # 기간별 상위 곡 조회 한도 (JSON 경량화 유지)
     top_n_limit = 10 if period_type == "weekly" else (15 if period_type == "monthly" else 20)
     ranked_tracks = sorted(track_stats.values(), key=lambda x: (x["plays"], x["ms"]), reverse=True)
     top_tracks_raw = ranked_tracks[:top_n_limit]
     top_artists_raw = sorted(artist_stats.items(), key=lambda kv: (kv[1]["plays"], kv[1]["ms"]), reverse=True)[:5]
     top_albums_raw = sorted(album_stats.values(), key=lambda x: (x["plays"], x["ms"]), reverse=True)[:5]
 
-    def resolve_art_and_meta(artist, track, cm, ci, want_preview=False):
+    def resolve_art_and_meta(artist, track, cm="", ci="", want_preview=False):
         meta, budget_box[0] = lookup_itunes_meta(meta_cache, artist, track, budget_box[0], want_preview=want_preview)
         art = meta.get("art") or (f"https://coverartarchive.org/release/{cm}/{ci}-250.jpg" if cm and ci else "")
         return art, meta.get("genre") or "", meta.get("preview") or ""
 
-    # 버킷 축 순서 고정
+    def cached_meta_only(artist, track):
+        mk = f"{artist.lower().strip()}|||{track.lower().strip()}"
+        m = meta_cache.get(mk) or {}
+        return m.get("art") or "", m.get("preview") or ""
+
     if period_type == "weekly":
         bucket_axes = [(f"{i}_{WEEKDAY_KR[i]}", WEEKDAY_KR[i]) for i in range(7)]
     elif period_type == "monthly":
@@ -770,7 +638,6 @@ def build_period_summary(key, label, sub_label, listens, meta_cache, budget_box,
             "buckets": buckets,
         })
 
-    # 기존 topTracks (상위 5곡 호환 유지)
     top_tracks = [
         {
             "track": x["track"],
@@ -787,11 +654,10 @@ def build_period_summary(key, label, sub_label, listens, meta_cache, budget_box,
         for x in top_tracks_20[:5]
     ]
 
-    # 최애 아티스트 TOP 5 (기존 키 유지 + 3D 플립 카드용 상세 스탯 추가)
     top_artists = []
     for idx, (artist_name, info) in enumerate(top_artists_raw):
         best_track = max(info["tracks"].items(), key=lambda kv: kv[1])[0] if info["tracks"] else info["sample_track"]
-        art, _, prev_url = resolve_art_and_meta(artist_name, best_track, info["cm"], info["ci"], want_preview=(idx < 3))
+        art, _, prev_url = resolve_art_and_meta(artist_name, best_track, info["cm"], info["ci"], want_preview=(idx < 5))
         first_dt = datetime.fromtimestamp(info["first_ts"], tz=KST) if info["first_ts"] else None
         top_artists.append({
             "artist": artist_name,
@@ -806,11 +672,10 @@ def build_period_summary(key, label, sub_label, listens, meta_cache, budget_box,
             "firstListenDate": first_dt.strftime("%Y.%m.%d") if first_dt else "",
         })
 
-    # 최애 앨범 TOP 5
     top_albums = []
     for idx, al_item in enumerate(top_albums_raw):
         best_t = max(al_item["tracks"].items(), key=lambda kv: kv[1])[0] if al_item["tracks"] else al_item["album"]
-        art, _, prev_url = resolve_art_and_meta(al_item["artist"], best_t, al_item["cm"], al_item["ci"], want_preview=(idx < 3))
+        art, _, prev_url = resolve_art_and_meta(al_item["artist"], best_t, al_item["cm"], al_item["ci"], want_preview=(idx < 5))
         top_albums.append({
             "album": al_item["album"],
             "artist": al_item["artist"],
@@ -822,8 +687,8 @@ def build_period_summary(key, label, sub_label, listens, meta_cache, budget_box,
             "previewUrl": prev_url,
         })
 
-    # 기간 첫 곡
     first_track = None
+    last_track = None
     if asc_listens:
         f0 = asc_listens[0]
         fdt = datetime.fromtimestamp(f0["ts"], tz=KST)
@@ -838,33 +703,120 @@ def build_period_summary(key, label, sub_label, listens, meta_cache, budget_box,
             "artwork": f_art,
             "previewUrl": f_prev,
         }
+        l0 = asc_listens[-1]
+        ldt = datetime.fromtimestamp(l0["ts"], tz=KST)
+        l_art, _, l_prev = resolve_art_and_meta(l0["a"], l0["t"], l0["cm"], l0["ci"], want_preview=True)
+        last_track = {
+            "track": l0["t"],
+            "artist": l0["a"],
+            "album": l0.get("al") or "",
+            "timestamp": l0["ts"],
+            "dateLabel": f"{ldt.year}년 {ldt.month}월 {ldt.day}일",
+            "timeLabel": ldt.strftime("%H:%M"),
+            "artwork": l_art,
+            "previewUrl": l_prev,
+        }
 
-    # 최다 재생일
     busiest_day = None
+    binge_day = None
+    active_days_count = max(1, len(sorted_dates))
+    avg_daily_plays = round(total_plays / active_days_count, 1) if total_plays > 0 else 0.0
+
     if day_stats:
         bd_key, bd_val = max(day_stats.items(), key=lambda kv: (kv[1]["plays"], kv[1]["ms"]))
         bd_dt = datetime.strptime(bd_key, "%Y-%m-%d")
-        bd_top_tk = max(bd_val["tracks"].items(), key=lambda kv: kv[1])[0]
-        bd_meta = meta_cache.get(f"{bd_top_tk[0].lower().strip()}|||{bd_top_tk[1].lower().strip()}") or {}
+        bd_ranked = sorted(bd_val["tracks"].items(), key=lambda kv: kv[1], reverse=True)
+        bd_top_tk, bd_top_cnt = bd_ranked[0]
+        bd_art, bd_prev = cached_meta_only(bd_top_tk[0], bd_top_tk[1])
+        bd_mins = max(1, round(bd_val["ms"] / 60000))
+        bd_peak_h = bd_val["hourly"].index(max(bd_val["hourly"]))
+        bd_peak_h_plays = bd_val["hourly"][bd_peak_h]
+
         busiest_day = {
             "date": bd_key,
             "label": f"{bd_dt.month}월 {bd_dt.day}일 ({WEEKDAY_KR[bd_dt.weekday()]})",
             "plays": bd_val["plays"],
-            "minutes": max(1, round(bd_val["ms"] / 60000)),
+            "minutes": bd_mins,
             "topArtist": bd_top_tk[0],
             "topTrack": bd_top_tk[1],
-            "artwork": bd_meta.get("art") or "",
-            "previewUrl": bd_meta.get("preview") or "",
+            "artwork": bd_art,
+            "previewUrl": bd_prev,
+        }
+        binge_day = {
+            "date": bd_key,
+            "label": busiest_day["label"],
+            "plays": bd_val["plays"],
+            "minutes": bd_mins,
+            "hours": round(bd_mins / 60.0, 1),
+            "avgDailyPlays": avg_daily_plays,
+            "ratioToAvg": round(bd_val["plays"] / max(0.5, avg_daily_plays), 1),
+            "peakHour": bd_peak_h,
+            "peakHourPlays": bd_peak_h_plays,
+            "uniqueTracks": len(bd_val["tracks"]),
+            "topArtist": bd_top_tk[0],
+            "topTrack": bd_top_tk[1],
+            "topTrackPlays": bd_top_cnt,
+            "artwork": bd_art,
+            "previewUrl": bd_prev,
+            "top3Tracks": [
+                {"artist": tk[0], "track": tk[1], "plays": cnt}
+                for tk, cnt in bd_ranked[:3]
+            ],
         }
 
-    # 최다 재생 주간
+    consec_raw = compute_consecutive_repeat(asc_listens)
+    consec_obj = None
+    if consec_raw:
+        sr = consec_raw["start_row"]
+        er = consec_raw["end_row"]
+        sdt = datetime.fromtimestamp(sr["ts"], tz=KST)
+        edt = datetime.fromtimestamp(er["ts"], tz=KST)
+        c_art, _, c_prev = resolve_art_and_meta(sr["a"], sr["t"], sr.get("cm", ""), sr.get("ci", ""), want_preview=True)
+        consec_obj = {
+            "track": sr["t"],
+            "artist": sr["a"],
+            "count": consec_raw["count"],
+            "date": sdt.strftime("%Y-%m-%d"),
+            "dateLabel": f"{sdt.month}월 {sdt.day}일 ({WEEKDAY_KR[sdt.weekday()]})",
+            "timeRange": f"{sdt.strftime('%H:%M')} ~ {edt.strftime('%H:%M')}",
+            "totalMinutes": max(1, round(consec_raw["ms"] / 60000)),
+            "artwork": c_art,
+            "previewUrl": c_prev,
+        }
+
+    single_day_best = None
+    for ts_item in ranked_tracks[:50]:
+        if ts_item["by_day"]:
+            d_date, d_cnt = max(ts_item["by_day"].items(), key=lambda kv: (kv[1], kv[0]))
+            if single_day_best is None or d_cnt > single_day_best["plays"]:
+                s_dt = datetime.strptime(d_date, "%Y-%m-%d")
+                s_art, s_prev = cached_meta_only(ts_item["artist"], ts_item["track"])
+                single_day_best = {
+                    "track": ts_item["track"],
+                    "artist": ts_item["artist"],
+                    "plays": d_cnt,
+                    "date": d_date,
+                    "dateLabel": f"{s_dt.month}월 {s_dt.day}일 ({WEEKDAY_KR[s_dt.weekday()]})",
+                    "artwork": s_art,
+                    "previewUrl": s_prev,
+                }
+
+    repeat_tracks_count = sum(1 for v in track_stats.values() if v["plays"] >= 2)
+    one_hit_tracks_count = sum(1 for v in track_stats.values() if v["plays"] == 1)
+    repeat_streak = {
+        "consecutive": consec_obj,
+        "singleDayMax": single_day_best,
+        "repeatTracksCount": repeat_tracks_count,
+        "oneHitTracksCount": one_hit_tracks_count,
+    }
+
     busiest_week = None
     if week_stats and period_type in ("quarterly", "halfyearly", "yearly"):
         bw_key, bw_val = max(week_stats.items(), key=lambda kv: (kv[1]["plays"], kv[1]["ms"]))
         mon = datetime.fromisocalendar(bw_val["iso_y"], bw_val["iso_w"], 1).date()
         sun = mon + timedelta(days=6)
         bw_top_tk = max(bw_val["tracks"].items(), key=lambda kv: kv[1])[0]
-        bw_meta = meta_cache.get(f"{bw_top_tk[0].lower().strip()}|||{bw_top_tk[1].lower().strip()}") or {}
+        bw_art, bw_prev = cached_meta_only(bw_top_tk[0], bw_top_tk[1])
         busiest_week = {
             "key": bw_key,
             "label": f"{bw_val['iso_w']}주차",
@@ -873,11 +825,81 @@ def build_period_summary(key, label, sub_label, listens, meta_cache, budget_box,
             "minutes": max(1, round(bw_val["ms"] / 60000)),
             "topArtist": bw_top_tk[0],
             "topTrack": bw_top_tk[1],
-            "artwork": bw_meta.get("art") or "",
-            "previewUrl": bw_meta.get("preview") or "",
+            "artwork": bw_art,
+            "previewUrl": bw_prev,
         }
 
-    # 월별 / 주차별 대표곡 타임머신
+    zones_out = []
+    dom_zone_tuple = TIME_MOOD_ZONES[0]
+    dom_zone_plays = -1
+    for z_tuple in TIME_MOOD_ZONES:
+        z_key, z_lbl, z_range, _, _, _ = z_tuple
+        zp = zone_plays[z_key]
+        if zp > dom_zone_plays:
+            dom_zone_plays = zp
+            dom_zone_tuple = z_tuple
+        zt_map = zone_tracks[z_key]
+        if zt_map:
+            z_top_tk, z_top_cnt = max(zt_map.items(), key=lambda kv: kv[1])
+            z_art, z_prev = cached_meta_only(z_top_tk[0], z_top_tk[1])
+        else:
+            z_top_tk, z_top_cnt, z_art, z_prev = ("", ""), 0, "", ""
+        zones_out.append({
+            "key": z_key,
+            "label": z_lbl,
+            "range": z_range,
+            "plays": zp,
+            "pct": round((zp / max(1, total_plays)) * 100),
+            "topArtist": z_top_tk[0],
+            "topTrack": z_top_tk[1],
+            "topTrackPlays": z_top_cnt,
+            "artwork": z_art,
+            "previewUrl": z_prev,
+        })
+
+    weekend_plays = weekday[5] + weekday[6]
+    night_owl_plays = sum(hourly[22:24]) + sum(hourly[0:5])
+    time_mood = {
+        "dominant": dom_zone_tuple[0],
+        "dominantLabel": dom_zone_tuple[1],
+        "dominantRange": dom_zone_tuple[2],
+        "moodTitle": dom_zone_tuple[4],
+        "moodPoem": dom_zone_tuple[5],
+        "weekendPct": round((weekend_plays / max(1, total_plays)) * 100),
+        "weekdayPct": 100 - round((weekend_plays / max(1, total_plays)) * 100),
+        "nightOwlPct": round((night_owl_plays / max(1, total_plays)) * 100),
+        "zones": zones_out,
+    }
+
+    monthly_race = build_monthly_race(asc_listens, top_artists, period_type)
+
+    avg_track_sec = round((total_ms / max(1, total_plays)) / 1000) if total_plays > 0 else 210
+    top_track_share_pct = round((top_tracks[0]["plays"] / max(1, total_plays)) * 100) if top_tracks else 0
+    top_artist_conc_pct = sum(a["sharePct"] for a in top_artists[:3]) if top_artists else 0
+    tmi_stats = {
+        "avgPlaysPerActiveDay": avg_daily_plays,
+        "avgTrackSec": avg_track_sec,
+        "avgTrackLabel": format_duration_mmss(avg_track_sec * 1000),
+        "nightOwlPct": time_mood["nightOwlPct"],
+        "weekendPct": time_mood["weekendPct"],
+        "oneHitTracksCount": one_hit_tracks_count,
+        "oneHitPct": round((one_hit_tracks_count / max(1, len(track_stats))) * 100),
+        "topTrackSharePct": top_track_share_pct,
+        "top3ArtistsPct": min(100, top_artist_conc_pct),
+        "longestTrack": {
+            "track": longest_track_row["t"],
+            "artist": longest_track_row["a"],
+            "seconds": round(longest_track_row["d"] / 1000),
+            "durationLabel": format_duration_mmss(longest_track_row["d"]),
+        } if longest_track_row else None,
+        "shortestTrack": {
+            "track": shortest_track_row["t"],
+            "artist": shortest_track_row["a"],
+            "seconds": round(shortest_track_row["d"] / 1000),
+            "durationLabel": format_duration_mmss(shortest_track_row["d"]),
+        } if shortest_track_row else None,
+    }
+
     monthly_top_tracks = []
     if period_type in ("quarterly", "halfyearly", "yearly"):
         for ym_key in sorted(month_buckets.keys()):
@@ -911,8 +933,8 @@ def build_period_summary(key, label, sub_label, listens, meta_cache, budget_box,
                 "previewUrl": w_prev,
             })
 
-    # 장르 집계 (캐시에 이미 있는 곡 + 상위 20곡 우선 조회)
     genre_counts = defaultdict(int)
+    genre_tracks = defaultdict(lambda: defaultdict(int))
     for item in ranked_tracks[:20]:
         _, _, _ = resolve_art_and_meta(item["artist"], item["track"], item["cm"], item["ci"], want_preview=False)
 
@@ -920,23 +942,26 @@ def build_period_summary(key, label, sub_label, listens, meta_cache, budget_box,
     for row in listens:
         mk = f"{row['a'].lower().strip()}|||{row['t'].lower().strip()}"
         g = (meta_cache.get(mk) or {}).get("genre") or ""
-        if not g and row.get("raw_a") and row["raw_a"] != row["a"]:
-            mk_raw = f"{row['raw_a'].lower().strip()}|||{row['t'].lower().strip()}"
-            g = (meta_cache.get(mk_raw) or {}).get("genre") or ""
         if g:
             genre_counts[g] += 1
+            genre_tracks[g][(row["a"], row["t"])] += 1
             total_genre_plays += 1
 
     top_genres = []
     if total_genre_plays > 0:
         for g_name, g_cnt in sorted(genre_counts.items(), key=lambda kv: kv[1], reverse=True)[:5]:
+            best_gtk = max(genre_tracks[g_name].items(), key=lambda kv: kv[1])[0] if genre_tracks[g_name] else ("", "")
+            g_art, g_prev = cached_meta_only(best_gtk[0], best_gtk[1]) if best_gtk[0] else ("", "")
             top_genres.append({
                 "genre": g_name,
                 "plays": g_cnt,
                 "pct": max(1, round((g_cnt / total_genre_plays) * 100)),
+                "sampleArtist": best_gtk[0],
+                "sampleTrack": best_gtk[1],
+                "artwork": g_art,
+                "previewUrl": g_prev,
             })
 
-    # 최애 아티스트 1위 감상 달력 (월별 감상한 일자 배열)
     top_artist_cal = None
     if top_artists:
         a1 = top_artists[0]["artist"]
@@ -970,8 +995,14 @@ def build_period_summary(key, label, sub_label, listens, meta_cache, budget_box,
         "longestStreak": longest_streak,
         "repeatRatePct": repeat_rate_pct,
         "firstTrack": first_track,
+        "lastTrack": last_track,
         "busiestDay": busiest_day,
+        "bingeDay": binge_day,
+        "repeatStreak": repeat_streak,
         "busiestWeek": busiest_week,
+        "timeMood": time_mood,
+        "monthlyRace": monthly_race,
+        "tmiStats": tmi_stats,
         "hourly": hourly,
         "weekday": weekday,
         "milestones": milestones,
@@ -1017,22 +1048,6 @@ HALF_RANGES = {
 
 
 def build_user_recaps(listens, meta_cache, budget_box):
-    # 가수 이름 통합기 구축 (원본 raw_cache는 변경하지 않고 집계용 사본에만 적용)
-    unifier = ArtistUnifier()
-    for row in listens:
-        unifier.add(row.get("a"), row.get("am") or "")
-    unifier.finalize()
-
-    unified_listens = []
-    for row in listens:
-        raw_a = row.get("a") or "알 수 없음"
-        uni_a = unifier.resolve(raw_a) or raw_a
-        if uni_a != raw_a:
-            unified_listens.append({**row, "a": uni_a, "raw_a": raw_a})
-        else:
-            unified_listens.append(row)
-    listens = unified_listens
-
     by_year = defaultdict(list)
     by_half = defaultdict(list)
     by_quarter = defaultdict(list)
@@ -1056,7 +1071,6 @@ def build_user_recaps(listens, meta_cache, budget_box):
         by_month[m_key].append(row)
         by_week[w_key].append(row)
 
-    # 연간 → 반기 → 분기 → 월간 → 주간 순으로 메타 예산 우선 배분
     yearly = {}
     for k in sorted(by_year.keys(), reverse=True):
         yearly[k] = build_period_summary(

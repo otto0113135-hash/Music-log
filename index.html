@@ -75,6 +75,128 @@
         html[data-user-tier="guest"] .registered-only-el {
             display: none !important;
         }
+
+        /* =========================================================
+           YouTube 리캡 (밝은 크림 페이퍼 다이어리 · 다크모드 반전 방어)
+           ========================================================= */
+        .diary-stage {
+            color-scheme: light;
+        }
+        .diary-paper-card {
+            background: #fffcf5 !important;
+            color: #1c1917 !important;
+            border: 2px solid #292524 !important;
+            box-shadow: 0 7px 0 rgba(28, 25, 23, 0.14), 0 14px 28px rgba(28, 25, 23, 0.12) !important;
+        }
+        .diary-paper-soft {
+            background: rgba(255, 252, 245, 0.92) !important;
+            color: #1c1917 !important;
+            border: 1.5px solid rgba(41, 37, 36, 0.22) !important;
+        }
+        .diary-ink {
+            color: #1c1917 !important;
+        }
+        .diary-muted {
+            color: #57534e !important;
+        }
+        .diary-badge-dark {
+            background: #1c1917 !important;
+            color: #fef3c7 !important;
+        }
+        .diary-highlight-pill {
+            background: #fef08a !important;
+            color: #1c1917 !important;
+            border: 2px solid #1c1917 !important;
+            box-shadow: 0 3px 0 #1c1917 !important;
+        }
+        .diary-row-surface {
+            background: #f5efe3 !important;
+            color: #1c1917 !important;
+            border: 1px solid rgba(41, 37, 36, 0.14) !important;
+        }
+        .diary-title-shadow {
+            color: #1c1917 !important;
+            text-shadow: 0 2px 0 rgba(255, 255, 255, 0.72) !important;
+        }
+
+        /* =========================================================
+           Spotify 랩드 2026 스타일 (열화상 네온 · 워프 터널 · 3D 홀로 카드)
+           ========================================================= */
+        @keyframes wrappedThermalPulse {
+            0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.78; }
+            50% { transform: scale(1.08) rotate(3deg); opacity: 0.96; }
+        }
+        .wrapped-thermal-layer {
+            position: absolute;
+            inset: -12%;
+            filter: blur(26px) saturate(1.45);
+            animation: wrappedThermalPulse 8s ease-in-out infinite;
+            pointer-events: none;
+        }
+        @keyframes wrappedWarpSpin {
+            0% { transform: scale(0.95) rotate(0deg); opacity: 0.55; }
+            50% { transform: scale(1.12) rotate(180deg); opacity: 0.85; }
+            100% { transform: scale(0.95) rotate(360deg); opacity: 0.55; }
+        }
+        .wrapped-warp-bg {
+            position: absolute;
+            inset: -25%;
+            background:
+                repeating-conic-gradient(from 0deg at 50% 50%,
+                    rgba(163, 230, 53, 0.24) 0deg 3deg,
+                    transparent 3deg 15deg,
+                    rgba(56, 189, 248, 0.22) 15deg 18deg,
+                    transparent 18deg 30deg,
+                    rgba(192, 132, 252, 0.22) 30deg 33deg,
+                    transparent 33deg 45deg);
+            mask-image: radial-gradient(circle at 50% 50%, transparent 14%, black 55%, transparent 90%);
+            -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 14%, black 55%, transparent 90%);
+            animation: wrappedWarpSpin 22s linear infinite;
+            pointer-events: none;
+        }
+        @keyframes wrappedHeartGlow {
+            0%, 100% { transform: translateY(0px) scale(1); filter: drop-shadow(0 0 18px rgba(244, 63, 94, 0.55)); }
+            50% { transform: translateY(-6px) scale(1.05); filter: drop-shadow(0 0 28px rgba(56, 189, 248, 0.75)); }
+        }
+        .wrapped-heart-lock {
+            animation: wrappedHeartGlow 3.2s ease-in-out infinite;
+        }
+        .wrapped-holo-foil {
+            background: linear-gradient(135deg,
+                rgba(56, 189, 248, 0.32) 0%,
+                rgba(192, 132, 252, 0.28) 28%,
+                rgba(163, 230, 53, 0.30) 56%,
+                rgba(244, 114, 182, 0.32) 82%,
+                rgba(56, 189, 248, 0.30) 100%);
+        }
+        .wrapped-vertical-tag {
+            writing-mode: vertical-rl;
+            text-orientation: mixed;
+        }
+        .wrapped-flip-scene {
+            perspective: 1100px;
+        }
+        .wrapped-flip-card {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d;
+            transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .wrapped-flip-card.is-flipped {
+            transform: rotateY(180deg);
+        }
+        .wrapped-flip-face {
+            position: absolute;
+            inset: 0;
+            border-radius: 26px;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            overflow: hidden;
+        }
+        .wrapped-flip-back {
+            transform: rotateY(180deg);
+        }
     </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-lb-purple/40 selection:text-white overflow-x-hidden">
@@ -1349,12 +1471,12 @@
                     <button id="btn-recap-prompt-ytm" type="button"
                         class="recap-prompt-ytm-btn keep-white py-3 px-3 rounded-2xl text-xs font-extrabold shadow-lg active:scale-95 transition flex flex-col items-center justify-center gap-0.5">
                         <span class="text-sm">▶ YouTube 리캡</span>
-                        <span class="text-[10px] font-semibold opacity-85">스토리 카드 스타일</span>
+                        <span class="text-[10px] font-semibold opacity-85">감성 다이어리 · 아카이브</span>
                     </button>
                     <button id="btn-recap-prompt-wrapped" type="button"
                         class="recap-prompt-wrapped-btn py-3 px-3 rounded-2xl text-xs font-extrabold shadow-lg active:scale-95 transition flex flex-col items-center justify-center gap-0.5">
                         <span class="text-sm">✨ Spotify 랩드</span>
-                        <span class="text-[10px] font-bold opacity-85">다크 네온 오로라</span>
+                        <span class="text-[10px] font-bold opacity-85">퀴즈 · TMI · 레이스</span>
                     </button>
                 </div>
 
@@ -1376,8 +1498,8 @@
     <script src="./js/discover.js" defer></script>
     <script src="./js/home.js" defer></script>
     <script src="./js/melon.js" defer></script>
-    <script src="./js/recap.js" defer></script>
-    <script src="./js/wrapped.js" defer></script>
+    <script src="./js/recap.js?v=20261217v2" defer></script>
+    <script src="./js/wrapped.js?v=20261217v2" defer></script>
     <script src="./js/insights.js" defer></script>
     <script src="./js/main.js" defer></script>
 
