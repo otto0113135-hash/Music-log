@@ -421,6 +421,11 @@ const WrappedEngine = (() => {
         'from-pink-500 to-rose-400',
         'from-amber-400 to-orange-400',
         'from-violet-400 to-fuchsia-400',
+        'from-indigo-400 to-blue-400',
+        'from-teal-400 to-emerald-300',
+        'from-orange-500 to-red-400',
+        'from-yellow-400 to-lime-400',
+        'from-purple-400 to-pink-400',
     ];
     const RACE_BAR_GRADIENTS = [
         'linear-gradient(90deg, #84cc16 0%, #34d399 100%)',
@@ -428,6 +433,11 @@ const WrappedEngine = (() => {
         'linear-gradient(90deg, #ec4899 0%, #fb7185 100%)',
         'linear-gradient(90deg, #f59e0b 0%, #fb923c 100%)',
         'linear-gradient(90deg, #8b5cf6 0%, #e879f9 100%)',
+        'linear-gradient(90deg, #6366f1 0%, #60a5fa 100%)',
+        'linear-gradient(90deg, #14b8a6 0%, #2dd4bf 100%)',
+        'linear-gradient(90deg, #f97316 0%, #ef4444 100%)',
+        'linear-gradient(90deg, #eab308 0%, #a3e635 100%)',
+        'linear-gradient(90deg, #a855f7 0%, #f472b6 100%)',
     ];
     const RACE_GLOW_HEX = [
         'rgba(163, 230, 53, 0.62)',
@@ -435,8 +445,14 @@ const WrappedEngine = (() => {
         'rgba(244, 63, 94, 0.62)',
         'rgba(251, 191, 36, 0.62)',
         'rgba(192, 132, 252, 0.62)',
+        'rgba(96, 165, 250, 0.58)',
+        'rgba(45, 212, 191, 0.58)',
+        'rgba(249, 115, 22, 0.58)',
+        'rgba(234, 179, 8, 0.58)',
+        'rgba(244, 114, 182, 0.58)',
     ];
     const RACE_ROW_HEIGHT = 40;
+    const RACE_ROW_HEIGHT_COMPACT = 26;
 
     const localState = {
         paletteIndex: 0,
@@ -617,11 +633,16 @@ const WrappedEngine = (() => {
         }
         const artists = (recap && recap.topArtists) || [];
         if (artists.length < 2) return null;
-        const contenders = artists.slice(0, 5).map((a, idx) => ({
+        const ptype = detectPeriodType(recap);
+        const targetVisible = ptype === 'yearly' ? 10 : 5;
+        const contenders = artists.slice(0, targetVisible).map((a, idx) => ({
             artist: a.artist,
             artwork: a.artwork || '',
             finalPlays: Math.max(1, Number(a.plays) || 1),
+            finalRank: idx + 1,
             colorIdx: idx,
+            topTrack: a.topTrack || '',
+            previewUrl: a.previewUrl || '',
         }));
         const tm = (recap && recap.monthlyTopTracks) || [];
         const stepLabels = tm.length >= 2
@@ -661,6 +682,8 @@ const WrappedEngine = (() => {
         }
         return {
             unit: tm.length >= 2 ? 'month' : 'phase',
+            visibleCount: Math.min(targetVisible, contenders.length),
+            poolCount: contenders.length,
             contenders,
             steps,
             leadChanges,
@@ -908,12 +931,25 @@ const WrappedEngine = (() => {
         return 0;
     }
 
+    function getRaceVisibleCount(race, recap) {
+        const poolLen = (race && Array.isArray(race.contenders)) ? race.contenders.length : 0;
+        if (poolLen <= 0) return 0;
+        const ptype = detectPeriodType(recap);
+        const target = (race && Number(race.visibleCount) > 0)
+            ? Number(race.visibleCount)
+            : (ptype === 'yearly' ? 10 : 5);
+        return Math.max(1, Math.min(target, poolLen));
+    }
+
     function getRaceContenderTrack(race, contenderIdx, artists, tracks) {
         const contenders = (race && race.contenders) || [];
         const c = contenders[contenderIdx];
         if (!c) return getArtistTrackFallback((artists || [])[0], tracks);
+        if (c.topTrack) {
+            return { artist: c.artist, track: c.topTrack, previewUrl: c.previewUrl || '' };
+        }
         const matchedArtist = (artists || []).find(a => (a.artist || '').toLowerCase() === (c.artist || '').toLowerCase())
-            || { artist: c.artist, artwork: c.artwork };
+            || { artist: c.artist, artwork: c.artwork, topTrack: c.topTrack || '', previewUrl: c.previewUrl || '' };
         return getArtistTrackFallback(matchedArtist, tracks);
     }
 
@@ -950,7 +986,7 @@ const WrappedEngine = (() => {
             if (tracks.length > 0) push('w_top5_tracks', 9000, tracks[0], 'ch_t5', { topLimit: Math.min(10, tracks.length) });
             push('w_repeat_obsession', 8000, t1, 'ch_rep');
             push('w_tmi_lab', 8000, t2, 'ch_tmi');
-            if (race) push('w_monthly_race', 14000, getRaceInitialBgmTrack(race, artists, tracks), 'ch_race');
+            if (race) push('w_monthly_race', 18000, getRaceInitialBgmTrack(race, artists, tracks), 'ch_race');
             if (artists.length > 0) push('w_artist_card_deck', 9500, getArtistTrackFallback(artists[artists.length - 1], tracks), 'ch_adeck', { cardLimit: Math.min(3, artists.length) });
             push('w_summary', 9500, t1, 'ch_end');
             return slides;
@@ -969,7 +1005,7 @@ const WrappedEngine = (() => {
             if (tracks.length > 0) push('w_top5_tracks', 10500, tracks[0], 'ch_t5', { topLimit: Math.min(15, tracks.length) });
             if (albums.length > 0) push('w_album_deck', 10000, { artist: albums[albums.length - 1].artist, track: albums[albums.length - 1].topTrack, previewUrl: albums[albums.length - 1].previewUrl }, 'ch_alb', { albumLimit: Math.min(3, albums.length) });
             push('w_roast_awards', 9500, t3, 'ch_aw');
-            if (race) push('w_monthly_race', 17500, getRaceInitialBgmTrack(race, artists, tracks), 'ch_race');
+            if (race) push('w_monthly_race', 22000, getRaceInitialBgmTrack(race, artists, tracks), 'ch_race');
             if (artists.length > 0) push('w_artist_card_deck', 11000, getArtistTrackFallback(artists[Math.min(2, artists.length - 1)], tracks), 'ch_adeck', { cardLimit: Math.min(3, artists.length) });
             push('w_summary', 10500, t1, 'ch_end');
             return slides;
@@ -992,7 +1028,7 @@ const WrappedEngine = (() => {
             if (albums.length > 0) push('w_album_deck', 12000, { artist: albums[Math.min(2, albums.length - 1)].artist, track: albums[Math.min(2, albums.length - 1)].topTrack, previewUrl: albums[Math.min(2, albums.length - 1)].previewUrl }, 'ch_alb', { albumLimit: Math.min(3, albums.length) });
             push('w_roast_awards', 10500, t3, 'ch_aw');
             if (artists.length >= 2) push('w_quiz_artist', 10500, getArtistTrackFallback(artists[1], tracks), 'ch_q2');
-            if (race) push('w_monthly_race', 20500, getRaceInitialBgmTrack(race, artists, tracks), 'ch_race');
+            if (race) push('w_monthly_race', 27000, getRaceInitialBgmTrack(race, artists, tracks), 'ch_race');
             if (artists.length > 0) push('w_artist_pack', 9000, getArtistTrackFallback(artists[0], tracks), 'ch_apack');
             if (artists.length > 0) push('w_artist_card_deck', 14000, getArtistTrackFallback(artists[Math.min(4, artists.length - 1)], tracks), 'ch_adeck', { cardLimit: Math.min(5, artists.length) });
             push('w_summary', 11500, t1, 'ch_end');
@@ -1016,7 +1052,7 @@ const WrappedEngine = (() => {
             if (tracks.length > 0) push('w_top5_tracks', 14500, tracks[0], 'ch_t5', { topLimit: Math.min(20, tracks.length) });
             if (albums.length > 0) push('w_album_deck', 15000, { artist: albums[Math.min(4, albums.length - 1)].artist, track: albums[Math.min(4, albums.length - 1)].topTrack, previewUrl: albums[Math.min(4, albums.length - 1)].previewUrl }, 'ch_alb', { albumLimit: Math.min(5, albums.length) });
             if (artists.length >= 2) push('w_quiz_artist', 13000, getArtistTrackFallback(artists[1], tracks), 'ch_q2');
-            if (race) push('w_monthly_race', 24000, getRaceInitialBgmTrack(race, artists, tracks), 'ch_race');
+            if (race) push('w_monthly_race', 30000, getRaceInitialBgmTrack(race, artists, tracks), 'ch_race');
             if (artists.length > 0) push('w_artist_pack', 10500, getArtistTrackFallback(artists[0], tracks), 'ch_apack');
             if (artists.length > 0) push('w_artist_card_deck', 18000, getArtistTrackFallback(artists[Math.min(4, artists.length - 1)], tracks), 'ch_adeck', { cardLimit: Math.min(5, artists.length) });
             if (artists.length > 0) push('w_artist_bubbles', 13500, getArtistTrackFallback(artists[0], tracks), 'ch_abub');
@@ -1041,7 +1077,7 @@ const WrappedEngine = (() => {
         if (tracks.length > 0) push('w_top5_tracks', 16500, tracks[0], 'ch_t5', { topLimit: Math.min(20, tracks.length) });
         if (albums.length > 0) push('w_album_deck', 17500, { artist: albums[Math.min(4, albums.length - 1)].artist, track: albums[Math.min(4, albums.length - 1)].topTrack, previewUrl: albums[Math.min(4, albums.length - 1)].previewUrl }, 'ch_alb', { albumLimit: Math.min(5, albums.length) });
         if (artists.length >= 2) push('w_quiz_artist', 14000, getArtistTrackFallback(artists[1], tracks), 'ch_q2');
-        if (race) push('w_monthly_race', 28000, getRaceInitialBgmTrack(race, artists, tracks), 'ch_race');
+        if (race) push('w_monthly_race', 43000, getRaceInitialBgmTrack(race, artists, tracks), 'ch_race');
         if (artists.length > 0) push('w_artist_pack', 12000, getArtistTrackFallback(artists[0], tracks), 'ch_apack');
         if (artists.length > 0) push('w_artist_card_deck', 22000, getArtistTrackFallback(artists[Math.min(4, artists.length - 1)], tracks), 'ch_adeck', { cardLimit: Math.min(5, artists.length) });
         if (artists.length > 0) push('w_artist_bubbles', 15500, getArtistTrackFallback(artists[0], tracks), 'ch_abub');
@@ -1214,10 +1250,11 @@ const WrappedEngine = (() => {
         return `${word}${hasKoreanBatchim(word) ? withB : withoutB}`;
     }
 
-    function computeRaceStepContext(race, stepIdx) {
+    function computeRaceStepContext(race, stepIdx, visibleCount = 5) {
         const steps = (race && race.steps) || [];
         const contenders = (race && race.contenders) || [];
         const safeIdx = Math.max(0, Math.min(steps.length - 1, stepIdx));
+        const vis = Math.max(1, Math.min(visibleCount || 5, contenders.length || 1));
 
         const getRanked = (si) => {
             const st = steps[si] || {};
@@ -1230,8 +1267,14 @@ const WrappedEngine = (() => {
             })).sort((a, b) => b.val - a.val || b.finalPlays - a.finalPlays || a.idx - b.idx);
         };
 
+        const step0Ranked = getRanked(0);
+        const step0VisibleIdx = new Set(
+            step0Ranked.slice(0, vis).filter(r => r.val > 0).map(r => r.idx)
+        );
+
         const curRanked = getRanked(safeIdx);
         const curLeader = curRanked[0] && curRanked[0].val > 0 ? curRanked[0].idx : null;
+        const startedOutsideVisible = curLeader !== null && safeIdx > 0 && !step0VisibleIdx.has(curLeader);
 
         let leadStreak = 0;
         if (curLeader !== null) {
@@ -1260,18 +1303,61 @@ const WrappedEngine = (() => {
 
         let prevLeaderIdx = null;
         let biggestJump = null;
+        let newPodiumEntry = null;
+        let newChartEntry = null;
+
         if (safeIdx > 0) {
             const prevRanked = getRanked(safeIdx - 1);
             if (prevRanked[0] && prevRanked[0].val > 0) prevLeaderIdx = prevRanked[0].idx;
             const prevPos = new Map();
-            prevRanked.forEach((r, rank) => prevPos.set(r.idx, rank));
+            const prevValMap = new Map();
+            prevRanked.forEach((r, rank) => {
+                prevPos.set(r.idx, rank);
+                prevValMap.set(r.idx, r.val);
+            });
+
             curRanked.forEach((r, rank) => {
-                if (r.val <= 0) return;
+                if (r.val <= 0 || rank >= vis) return;
                 const oldRank = prevPos.get(r.idx);
-                if (oldRank !== undefined) {
+                const oldVal = prevValMap.get(r.idx) || 0;
+                const wasInChart = oldRank !== undefined && oldRank < vis && oldVal > 0;
+
+                // Top 3(포디움) 신규 진입 감지
+                if (rank <= 2 && rank > 0 && (oldRank === undefined || oldRank >= 3 || oldVal <= 0)) {
+                    if (!newPodiumEntry || rank < newPodiumEntry.toRank - 1 || (rank === newPodiumEntry.toRank - 1 && r.delta > newPodiumEntry.delta)) {
+                        newPodiumEntry = {
+                            idx: r.idx,
+                            artist: r.artist,
+                            fromRank: oldVal > 0 && oldRank !== undefined ? oldRank + 1 : 0,
+                            toRank: rank + 1,
+                            delta: r.delta,
+                            val: r.val,
+                        };
+                    }
+                }
+
+                // B안: 순위권 밖(바닥)에서 Top visibleCount 신규 진입 감지
+                if (!wasInChart) {
+                    if (!newChartEntry || rank < newChartEntry.toRank - 1 || (rank === newChartEntry.toRank - 1 && r.delta > newChartEntry.delta)) {
+                        newChartEntry = {
+                            idx: r.idx,
+                            artist: r.artist,
+                            toRank: rank + 1,
+                            delta: r.delta,
+                            val: r.val,
+                            fromZero: oldVal <= 0,
+                        };
+                    }
+                }
+
+                // 2계단+ 급상승 (10명 모드에서는 상위권 진입/도약을 우선)
+                if (oldRank !== undefined && oldVal > 0) {
                     const jump = oldRank - rank;
-                    if (jump >= 2 && (!biggestJump || jump > biggestJump.jump || (jump === biggestJump.jump && r.delta > biggestJump.delta))) {
-                        biggestJump = { idx: r.idx, artist: r.artist, fromRank: oldRank + 1, toRank: rank + 1, jump, delta: r.delta };
+                    const maxTrackRank = vis > 5 ? 6 : vis;
+                    if (jump >= 2 && (rank < maxTrackRank || jump >= 4)) {
+                        if (!biggestJump || jump > biggestJump.jump || (jump === biggestJump.jump && r.delta > biggestJump.delta)) {
+                            biggestJump = { idx: r.idx, artist: r.artist, fromRank: oldRank + 1, toRank: rank + 1, jump, delta: r.delta };
+                        }
                     }
                 }
             });
@@ -1280,7 +1366,16 @@ const WrappedEngine = (() => {
         const curStep = steps[safeIdx] || {};
         const totalStepDelta = (curStep.stepPlays || []).reduce((acc, v) => acc + (Number(v) || 0), 0);
 
-        return { leadStreak, wasFormerLeader, prevLeaderIdx, biggestJump, totalStepDelta };
+        return {
+            leadStreak,
+            wasFormerLeader,
+            prevLeaderIdx,
+            biggestJump,
+            totalStepDelta,
+            startedOutsideVisible,
+            newPodiumEntry,
+            newChartEntry,
+        };
     }
 
     function pickRaceTemplate(narrator, cat, templates, stepIdx) {
@@ -1297,7 +1392,10 @@ const WrappedEngine = (() => {
         return templates[idx];
     }
 
-    function pickOvertakeAlertBadge(narrator, stepIdx, isReclaim, isBigSurge) {
+    function pickOvertakeAlertBadge(narrator, stepIdx, isReclaim, isBigSurge, isDarkhorse = false) {
+        if (isDarkhorse) {
+            return pickRaceTemplate(narrator, 'badge_darkhorse', ['🚀 바닥→1위!', '💥 다크호스 1위!', '👑 기적의 역전!'], stepIdx);
+        }
         if (isReclaim) {
             return pickRaceTemplate(narrator, 'badge_reclaim', ['👑 왕좌 탈환!', '🔥 재역전!', '⚡ 되치기 성공!'], stepIdx);
         }
@@ -1307,9 +1405,11 @@ const WrappedEngine = (() => {
         return pickRaceTemplate(narrator, 'badge_overtake', ['🔥 선두 교체!', '⚡ 대역전!', '👑 새 1위 등장!'], stepIdx);
     }
 
-    function buildRaceCommentary(race, stepIdx, rankedRows, prevStepLeaderIdx, isFinish, recapLabel, narrator = null) {
+    function buildRaceCommentaryWithPriority(race, stepIdx, rankedRows, prevStepLeaderIdx, isFinish, recapLabel, narrator = null, visibleCount = 5) {
         const st = race.steps[stepIdx] || race.steps[0];
-        if (!st || !rankedRows || rankedRows.length === 0) return '레이스 데이터를 불러오는 중...';
+        if (!st || !rankedRows || rankedRows.length === 0) {
+            return { text: '레이스 데이터를 불러오는 중...', priority: 1 };
+        }
 
         const totalSteps = race.steps.length;
         const first = rankedRows[0];
@@ -1325,14 +1425,14 @@ const WrappedEngine = (() => {
         const fName = first.artist;
         const sName = second ? second.artist : '';
 
-        const ctx = computeRaceStepContext(race, stepIdx);
+        const ctx = computeRaceStepContext(race, stepIdx, visibleCount);
         const effPrevLeader = prevStepLeaderIdx !== null && prevStepLeaderIdx !== undefined
             ? prevStepLeaderIdx
             : ctx.prevLeaderIdx;
 
         let topMover = first;
         let topMoverDelta = firstDelta;
-        rankedRows.forEach(r => {
+        rankedRows.slice(0, Math.max(5, visibleCount)).forEach(r => {
             const d = Number(stepDeltas[r.idx] || 0);
             if (d > topMoverDelta) {
                 topMoverDelta = d;
@@ -1341,244 +1441,293 @@ const WrappedEngine = (() => {
         });
 
         const pick = (cat, list) => pickRaceTemplate(narrator, cat, list, stepIdx);
+        const ret = (text, priority) => ({ text, priority });
 
-        // 1. 최종 결승
+        // 1. 최종 결승 (최우선 priority 3)
         if (isFinish) {
+            if ((race.darkhorseWinner || ctx.startedOutsideVisible) && totalSteps >= 3) {
+                return ret(pick('finish_darkhorse', [
+                    `🏁 바닥에서 정상까지! 초반 차트 밖이었던 ${fName}, 끝내 ${firstVal}회로 ${periodTag}기적의 우승!`,
+                    `🏁 전설의 언더독 서사! 순위권 밖에서 출발한 ${josa(fName, '이/가')} ${firstVal}회로 왕좌를 집어삼켰다!`,
+                    `🏁 화면 아래를 뚫고 나와 1위까지! ${fName}, ${firstVal}회로 ${periodTag}최고의 반전 우승!`,
+                    `🏁 0곡에서 시작해 챔피언 등극! ${fName}의 미친 역주행이 ${firstVal}회로 완성됩니다!`,
+                    `🏁 아무도 예상 못 한 다크호스 우승! ${josa(fName, '이/가')} 바닥부터 뚫고 올라와 ${firstVal}회 1위!`,
+                ]), 3);
+            }
             if (race.comebackArtist && race.comebackArtist === fName) {
-                return pick('finish_comeback', [
+                return ret(pick('finish_comeback', [
                     `🏁 대역전 드라마! ${fName}, 끝내 판을 뒤집고 ${firstVal}회로 ${periodTag}우승!`,
                     `🏁 각본 없는 역전극! ${josa(fName, '이/가')} ${firstVal}회로 ${periodTag}최종 왕좌 등극!`,
                     `🏁 뒤집기 한판승! ${fName}, 짜릿한 역전 끝에 ${firstVal}회 챔피언!`,
                     `🏁 마지막에 웃은 건 ${fName}! 대역전 레이스 끝 ${firstVal}회 우승!`,
                     `🏁 이래서 끝까지 봐야 합니다! ${fName} ${firstVal}회로 극적 1위 피니시!`,
-                ]);
+                ]), 3);
             }
             if (second && gap <= Math.max(2, Math.round(firstVal * 0.08))) {
-                return pick('finish_photo', [
+                return ret(pick('finish_photo', [
                     `🏁 포토피니시! ${fName}(${firstVal}회), ${josa(sName, '을/를')} 단 ${gap}회 차로 제치고 우승!`,
                     `🏁 코끝 차이 신승! ${fName}, ${sName}과 혈투 끝 ${gap}회 차 1위!`,
                     `🏁 사진 판독급 결승! ${josa(fName, '이/가')} ${gap}회 차로 ${periodTag}챔피언 등극!`,
                     `🏁 숨 막히는 결승선! ${fName}(${firstVal}회), ${sName}의 추격을 간발의 차로 뿌리쳤다!`,
                     `🏁 단 ${gap}회 차 초박빙 우승! ${fName}, 심장 쫄깃한 1위 확정!`,
-                ]);
+                ]), 3);
             }
             if (Number(race.leadChanges || 0) === 0 && totalSteps >= 3) {
-                return pick('finish_wire', [
+                return ret(pick('finish_wire', [
                     `🏁 퍼펙트 우승! ${fName}, 출발부터 결승까지 단 한 번도 1위를 안 내줬다 (${firstVal}회)!`,
                     `🏁 와이어 투 와이어! ${josa(fName, '이/가')} 처음부터 끝까지 완벽 지배 (${firstVal}회)!`,
                     `🏁 이견 없는 절대 1강! ${fName}, 무패 독주로 ${periodTag}왕좌 확정!`,
                     `🏁 시작도 끝도 ${fName}! ${firstVal}회 압도적 페이스메이커 우승!`,
                     `🏁 왕관에 주인이 따로 있었네요! ${fName} ${firstVal}회 완전 제패!`,
-                ]);
+                ]), 3);
             }
             if (second && gap >= Math.max(10, Math.round(firstVal * 0.25))) {
-                return pick('finish_blowout', [
+                return ret(pick('finish_blowout', [
                     `🏁 압도적 피니시! ${fName}(${firstVal}회), 2위를 ${gap}회 차로 따돌리고 우승!`,
                     `🏁 독주 끝 세리머니! ${josa(fName, '이/가')} ${gap}회 차 여유로운 ${periodTag}1위!`,
                     `🏁 넘사벽 클래스를 증명! ${fName}, ${firstVal}회로 당당히 우승 트로피 접수!`,
                     `🏁 결승선에선 혼자 뛰었습니다! ${fName} ${firstVal}회 대승!`,
-                ]);
+                ]), 3);
             }
-            return pick('finish_normal', [
+            return ret(pick('finish_normal', [
                 `🏁 최종 결승! ${fName}, ${firstVal}회로 ${periodTag}1위 등극!`,
                 `🏁 체커기 통과! ${periodTag}최고의 플레이리스트 지배자는 ${fName}(${firstVal}회)!`,
                 `🏁 레이스 종료! ${josa(fName, '이/가')} ${firstVal}회로 영광의 1위 차지!`,
                 `🏁 박수 쏟아지는 결승선! ${fName} ${firstVal}회로 왕좌 안착!`,
                 `🏁 대장정의 마침표! ${fName}(${firstVal}회), ${periodTag}최종 챔피언!`,
-            ]);
+            ]), 3);
         }
 
-        // 2. 출발선 (첫 구간)
+        // 2. 출발선 (첫 구간, priority 3)
         if (stepIdx === 0) {
             if (firstVal <= 0) {
-                return pick('start_quiet', [
+                return ret(pick('start_quiet', [
                     `${lbl}: 아직 고요한 출발선… 귀가 풀리는 순간 폭주가 시작됩니다!`,
                     `${lbl}: 조용한 예열 구간! 첫 1위 포문은 누가 열까요?`,
                     `${lbl}: 출발 신호 대기 중! 곧 플레이리스트 시동이 걸립니다!`,
                     `${lbl}: 아직 탐색전 단계… 슬슬 첫 곡이 울려 퍼질 시간!`,
-                ]);
+                ]), 3);
             }
             if (second && secondVal > 0 && gap <= Math.max(2, Math.round(firstVal * 0.15))) {
-                return pick('start_close', [
+                return ret(pick('start_close', [
                     `${lbl}: 시작부터 불꽃 튀네요! ${fName}(${firstVal}회) vs ${sName}(${secondVal}회) 팽팽한 출발!`,
                     `${lbl}: 1코너부터 어깨싸움! ${fName}·${sName} 단 ${gap}회 차 신경전!`,
                     `${lbl}: 초반부터 박빙 승부! ${fName}과 ${sName}, 누가 먼저 치고 나갈까요?`,
                     `${lbl}: 몸풀기 따윈 없다! ${fName}(${firstVal}회)·${sName}(${secondVal}회) 동시 급발진!`,
                     `${lbl}: 출발선부터 땀나는 접전! ${fName}과 ${sName}의 선두 쟁탈전 개막!`,
-                ]);
+                ]), 3);
             }
-            return pick('start_lead', [
+            return ret(pick('start_lead', [
                 `${lbl}: 출발 총성과 동시에 ${fName} ${firstVal}회! 시원하게 기선 제압!`,
                 `${lbl}: 스타팅 블록 뚫고 튀어나온 ${fName}(${firstVal}회), 첫 선두 접수!`,
                 `${lbl}: 초반 풀악셀! ${josa(fName, '이/가')} ${firstVal}회로 가장 먼저 치고 나갑니다!`,
                 `${lbl}: 1라운드 주인공은 ${fName}! ${firstVal}회로 깔끔한 리드 출발!`,
                 `${lbl}: 기분 좋은 스타트! ${fName} ${firstVal}회로 선두 자리 선점!`,
-            ]);
+            ]), 3);
         }
 
-        // 3. 선두 역전 / 왕좌 탈환
+        // 3. 선두 역전 / 바닥→1위 다크호스 역전 / 왕좌 탈환 (최우선 priority 3)
         if (effPrevLeader !== null && effPrevLeader !== first.idx && firstVal > 0) {
             const prevObj = (race.contenders || [])[effPrevLeader];
             const prevName = prevObj ? prevObj.artist : '기존 1위';
 
+            if (ctx.startedOutsideVisible && !ctx.wasFormerLeader) {
+                return ret(pick('overtake_darkhorse', [
+                    `🚀 ${lbl} 바닥에서 1위까지! 초반 차트 밖이던 ${fName}, 끝내 ${josa(prevName, '을/를')} 꺾고 선두 등극!`,
+                    `💥 ${lbl} 미친 역주행 완성! 순위권 밖에서 치고 올라온 ${fName}, 1위 왕좌까지 뺏어냅니다!`,
+                    `👑 ${lbl} 다크호스의 반란! ${josa(fName, '이/가')} 바닥부터 뚫고 올라와 ${prevName} 제압!`,
+                    `🔥 ${lbl} 이게 실화인가요? 뒤늦게 합류한 ${fName}, ${firstVal}회로 단숨에 1위 접수!`,
+                    `⚡ ${lbl} 언더독 대반전! ${fName}, ${josa(prevName, '을/를')} 끌어내리며 정상 등극!`,
+                ]), 3);
+            }
             if (ctx.wasFormerLeader) {
-                return pick('overtake_reclaim', [
+                return ret(pick('overtake_reclaim', [
                     `👑 ${lbl} 왕의 귀환! ${fName}, 뺏겼던 1위 자리를 ${prevName}에게서 바로 되찾습니다!`,
                     `🔥 ${lbl} 재역전 성공! ${fName}, "내 자리 돌려줘!" 외치며 선두 탈환!`,
                     `⚡ ${lbl} 짜릿한 되치기! ${josa(fName, '이/가')} ${josa(prevName, '을/를')} 다시 제치고 1위 복귀!`,
                     `👑 ${lbl} 왕좌 회수 완료! ${fName}, 잠깐 비웠던 1위석에 다시 착석!`,
                     `🔥 ${lbl} 반격의 서막! ${fName}, ${firstDelta > 0 ? `+${firstDelta}회로 ` : ''}선두 재탈환!`,
-                ]);
+                ]), 3);
             }
             if (firstDelta >= 3) {
-                return pick('overtake_surge', [
+                return ret(pick('overtake_surge', [
                     `🔥 ${lbl} 대역전! ${fName}, +${firstDelta}회 터보 부스터로 ${josa(prevName, '을/를')} 단숨에 추월!`,
                     `🚀 ${lbl} 추월 차선 풀악셀! ${fName} +${firstDelta}회 폭주로 1위 자리 싹쓸이!`,
                     `💥 ${lbl} 판이 뒤집혔습니다! ${fName}, +${firstDelta}회 몰아치며 ${prevName} 제압!`,
                     `🔥 ${lbl} 미친 가속력! ${fName}(+${firstDelta}회), ${josa(prevName, '을/를')} 뒤로 보내며 선두 등극!`,
                     `⚡ ${lbl} 고막 점령 완료! ${fName}, +${firstDelta}회 폭풍 재생으로 단번에 1위!`,
                     `🔥 ${lbl} 역전 홈런! ${fName} +${firstDelta}회 화력 폭발하며 왕좌 교체!`,
-                ]);
+                ]), 3);
             }
             if (gap <= 2) {
-                return pick('overtake_narrow', [
+                return ret(pick('overtake_narrow', [
                     `⚡ ${lbl} 코끝 역전! ${fName}, ${josa(prevName, '을/를')} ${gap === 0 ? '동률 끝' : `단 ${gap}회 차로`} 스치듯 추월!`,
                     `🔥 ${lbl} "잠깐만요~" ${fName}, ${prevName} 옆을 아슬아슬하게 빠져나가 1위!`,
                     `💥 ${lbl} 간발의 차 선두 교체! ${josa(fName, '이/가')} ${josa(prevName, '을/를')} 제치고 선두로!`,
                     `⚡ ${lbl} 살얼음판 역전극! ${fName}, 숨 막히는 접전 끝 1위 탈취!`,
                     `🔥 ${lbl} 1위 자리 주인 변경! ${fName}, ${prevName} 코앞에서 추월 성공!`,
-                ]);
+                ]), 3);
             }
-            return pick('overtake_normal', [
+            return ret(pick('overtake_normal', [
                 `🔥 ${lbl} 선두 교체! ${fName}, ${josa(prevName, '을/를')} 제치고 새로운 1위로 도약!`,
                 `⚡ ${lbl} 역전극 발생! ${josa(fName, '이/가')} ${firstDelta > 0 ? `+${firstDelta}회 추가하며 ` : ''}선두 탈환!`,
                 `💥 ${lbl} 흐름이 바뀌었습니다! ${fName}, ${prevName} 넘고 1위 안착!`,
                 `🔥 ${lbl} 새 리더 탄생! ${fName}(${firstVal}회), 정상을 밟습니다!`,
                 `⚡ ${lbl} 기세 등등! ${fName}, ${prevName} 끌어내리고 선두 자리 접수!`,
-            ]);
+            ]), 3);
         }
 
-        // 4. 파이널 랩 (결승 바로 직전 구간)
+        // 4. 파이널 랩 (결승 바로 직전 구간, priority 2)
         if (totalSteps >= 4 && stepIdx === totalSteps - 2 && firstVal > 0) {
             if (second && secondVal > 0 && gap <= Math.max(3, Math.round(firstVal * 0.14))) {
-                return pick('final_lap_close', [
+                return ret(pick('final_lap_close', [
                     `🔔 ${lbl} 파이널 랩! ${fName} vs ${sName} 단 ${gap}회 차, 마지막 코너 혈투!`,
                     `⚡ ${lbl} 결승선 코앞! ${fName}과 ${sName}, 마지막 한 곡이 우승을 가른다!`,
                     `🔔 ${lbl} 최종 코너 진입! ${gap}회 차 초박빙, 손에 땀을 쥐는 막판 승부!`,
                     `🔥 ${lbl} 이제 단 한 구간! ${sName}의 막판 뒤집기냐, ${fName}의 버티기냐!`,
                     `⚡ ${lbl} 결승 직전 대접전! ${fName}(${firstVal}회)·${sName}(${secondVal}회), 끝까지 모른다!`,
-                ]);
+                ]), 2);
             }
-            return pick('final_lap_lead', [
+            return ret(pick('final_lap_lead', [
                 `🔔 ${lbl} 파이널 랩! ${fName}, ${second ? `${gap}회 차 리드로 ` : ''}우승 9부 능선 돌파!`,
                 `👑 ${lbl} 결승선 바로 앞! ${fName}(${firstVal}회), 우승 트로피에 손이 닿았습니다!`,
                 `🔔 ${lbl} 마지막 코너! ${fName}, 여유롭게 1위 굳히기 들어갑니다!`,
                 `👑 ${lbl} 막판 스퍼트! ${josa(fName, '이/가')} 흔들림 없이 결승선으로 질주!`,
                 `🔔 ${lbl} 이변은 없을까요? ${fName} ${firstVal}회로 우승 카운트다운!`,
-            ]);
+            ]), 2);
         }
 
-        // 5. 초접전 (1·2위 턱밑 추격)
+        // 5. 초접전 (1·2위 턱밑 추격, priority 2)
         if (second && firstVal > 0 && secondVal > 0 && gap <= Math.max(2, Math.round(firstVal * 0.12))) {
             if (secondDelta > firstDelta && secondDelta > 0) {
-                return pick('close_chasing', [
+                return ret(pick('close_chasing', [
                     `⚡ ${lbl} 백미러 경고! ${sName} +${secondDelta}회 맹추격, 선두와 단 ${gap}회 차!`,
                     `🔥 ${lbl} 역전 초읽기! ${sName}(+${secondDelta}회), ${fName} 등 뒤까지 바짝 붙었다!`,
                     `⚡ ${lbl} 1위 자리 흔들립니다! ${sName} +${secondDelta}회 질주로 ${gap}회 차 압박!`,
                     `🚨 ${lbl} 추격전 점화! ${sName}의 맹공에 ${fName} 식은땀 흐르는 중!`,
                     `⚡ ${lbl} 숨소리까지 들린다! ${sName} +${secondDelta}회 추격, 단 ${gap}회 차!`,
                     `🔥 ${lbl} 드래프트 탔습니다! ${sName}, ${fName} 꼬리를 물고 추월 각 재는 중!`,
-                ]);
+                ]), 2);
             }
-            return pick('close_deadlock', [
+            return ret(pick('close_deadlock', [
                 `⚡ ${lbl} 초접전! ${fName} vs ${sName}, 단 ${gap}회 차 숨 막히는 1위 싸움!`,
                 `🔥 ${lbl} 한 치도 양보 없다! ${fName}(${firstVal}회)·${sName}(${secondVal}회) 팽팽한 줄다리기!`,
                 `⚡ ${lbl} 단 ${gap}회 차! 플레이 버튼 한 번에 순위가 바뀔 판!`,
                 `💥 ${lbl} 진흙탕 명승부! ${fName}과 ${sName}, 나란히 1위 자리 사투 중!`,
                 `⚡ ${lbl} 시소게임 지속! ${fName} 간신히 선두 유지, ${sName} 턱밑 대기!`,
                 `🔥 ${lbl} 눈 뗄 수 없는 1·2위전! ${fName} vs ${sName}, 격차는 고작 ${gap}회!`,
-            ]);
+            ]), 2);
         }
 
-        // 6. 중하위권 다크호스 2계단+ 수직 급상승
+        // 6. Top 3 포디움 신규 진입 (priority 2)
+        if (ctx.newPodiumEntry && ctx.newPodiumEntry.delta >= 2) {
+            const pe = ctx.newPodiumEntry;
+            return ret(pick('podium_entry', [
+                `🥉 ${lbl} 포디움 입성! ${pe.artist}, ${pe.fromRank ? `${pe.fromRank}위에서 ` : ''}단숨에 TOP 3(${pe.toRank}위) 진입!`,
+                `🔥 ${lbl} 시상대 뚫었다! ${josa(pe.artist, '이/가')} +${pe.delta}회로 ${pe.toRank}위 안착!`,
+                `⚡ ${lbl} 상위권 판도 변화! ${pe.artist}, 메달권(${pe.toRank}위)으로 치고 올라옵니다!`,
+                `🚀 ${lbl} 이제 1위도 보인다! ${pe.artist} +${pe.delta}회로 포디움(${pe.toRank}위) 진입!`,
+                `✨ ${lbl} TOP 3 합류! ${pe.artist}(${pe.val}회), 선두권 사정거리에 들어왔습니다!`,
+            ]), 2);
+        }
+
+        // 7. B안 차트 신규 진입 (바닥 뚫고 Top 10 / Top 5 첫 입성, priority 2)
+        if (ctx.newChartEntry && ctx.newChartEntry.delta >= 2) {
+            const ce = ctx.newChartEntry;
+            return ret(pick('chart_entry', [
+                `🆕 ${lbl} 차트 신규 진입! ${ce.artist}, 바닥을 뚫고 TOP ${visibleCount}(${ce.toRank}위) 입성!`,
+                `🚪 ${lbl} 새 얼굴 등장! ${josa(ce.artist, '이/가')} +${ce.delta}회로 차트 문을 활짝 열었습니다!`,
+                `✨ ${lbl} 차트인 성공! ${ce.artist}, ${ce.fromZero ? '첫 청취부터 ' : ''}기세 좋게 ${ce.toRank}위 합류!`,
+                `🚀 ${lbl} 화면 아래서 불쑥! ${ce.artist}(+${ce.delta}회) TOP ${visibleCount} 레이스 합류!`,
+                `🆕 ${lbl} 다크호스 참전! ${ce.artist}, ${ce.toRank}위로 순위표에 이름 새깁니다!`,
+                `🔥 ${lbl} 갑분 차트인! ${josa(ce.artist, '이/가')} +${ce.delta}회로 TOP ${visibleCount} 진입 완료!`,
+            ]), 2);
+        }
+
+        // 8. 중하위권 다크호스 2계단+ 수직 급상승 (priority 1)
         if (ctx.biggestJump && ctx.biggestJump.idx !== first.idx && ctx.biggestJump.delta >= 2) {
             const bj = ctx.biggestJump;
-            return pick('rank_jump', [
+            return ret(pick('rank_jump', [
                 `🚀 ${lbl} 다크호스 출현! ${bj.artist}, ${bj.fromRank}위→${bj.toRank}위 수직 급상승 (+${bj.delta}회)!`,
                 `⚡ ${lbl} 로켓 달았나요? ${bj.artist} ${bj.jump}계단 점프하며 ${bj.toRank}위 안착!`,
                 `🔥 ${lbl} 밑에서 무섭게 올라옵니다! ${bj.artist} ${bj.fromRank}위→${bj.toRank}위 폭풍 질주!`,
                 `🚀 ${lbl} 반란의 시작! ${josa(bj.artist, '이/가')} +${bj.delta}회로 단숨에 ${bj.toRank}위 진입!`,
                 `⚡ ${lbl} 순위표 흔드는 ${bj.artist}! ${bj.fromRank}위에서 ${bj.toRank}위로 단숨에 도약!`,
-            ]);
+            ]), 1);
         }
 
-        // 7. 추격자 구간 폭주 (1위보다 훨씬 많이 재생)
+        // 9. 추격자 구간 폭주 (priority 1)
         if (topMover.idx !== first.idx && topMoverDelta >= Math.max(4, firstDelta + 2)) {
-            return pick('darkhorse_surge', [
+            return ret(pick('darkhorse_surge', [
                 `🚀 ${lbl} 구간 폭주! ${topMover.artist} +${topMoverDelta}회 급발진, 선두 ${fName} 정조준!`,
                 `🔥 ${lbl} 갑자기 꽂혔나 봅니다! ${topMover.artist} +${topMoverDelta}회 몰아듣기 시전!`,
                 `🚀 ${lbl} 이번 구간 MVP는 ${topMover.artist}(+${topMoverDelta}회)! 무서운 추격 개시!`,
                 `⚡ ${lbl} 뒤에서 엔진 굉음! ${topMover.artist} +${topMoverDelta}회로 판 흔들기 돌입!`,
                 `🔥 ${lbl} ${topMover.artist} 화력 폭발(+${topMoverDelta}회)! 선두 ${fName} 긴장해야겠는데요?`,
-            ]);
+            ]), 1);
         }
 
-        // 8. 압도적 격차 단독 질주
+        // 10. 압도적 격차 단독 질주 (priority 1)
         if (firstDelta > 0 && second && gap >= Math.max(8, Math.round(firstVal * 0.25))) {
-            return pick('solo_run', [
+            return ret(pick('solo_run', [
                 `👑 ${lbl}: ${fName} +${firstDelta}회 추가! 2위와 ${gap}회 차 나 홀로 질주 중!`,
                 `👑 ${lbl}: 뒤가 안 보입니다! ${fName}, ${gap}회 차로 추격자들 시야에서 소멸!`,
                 `🔥 ${lbl}: 고막 독재자 ${fName}(+${firstDelta}회)! 2위와 무려 ${gap}회 격차!`,
                 `👑 ${lbl}: ${fName} 독주 체제 굳히기! 오늘도 +${firstDelta}회 여유롭게 적립!`,
                 `🚀 ${lbl}: 혼자 다른 리그 뛰는 ${fName}! ${firstVal}회로 압도적 1위 순항!`,
                 `👑 ${lbl}: ${josa(sName, '이/가')} 망원경으로 봐야 할 거리! ${fName} ${gap}회 차 선두!`,
-            ]);
+            ]), 1);
         }
 
-        // 9. 3구간 이상 연속 장기 집권
+        // 11. 3구간 이상 연속 장기 집권 (priority 1)
         if (ctx.leadStreak >= 3 && firstDelta > 0) {
-            return pick('streak_defense', [
+            return ret(pick('streak_defense', [
                 `👑 ${lbl}: ${fName} ${ctx.leadStreak}구간 연속 1위! 왕좌에 본드 발랐나요? (+${firstDelta}회)`,
                 `🛡️ ${lbl}: 철벽 방어! ${fName}, ${ctx.leadStreak}연속 선두 장기 집권 이어갑니다!`,
                 `👑 ${lbl}: ${fName} 전성시대! ${ctx.leadStreak}구간째 1위 굳건히 수성 (+${firstDelta}회)!`,
                 `🔥 ${lbl}: 누가 이 독주를 막을까? ${fName} ${ctx.leadStreak}연속 1위 질주 (${firstVal}회)!`,
                 `👑 ${lbl}: 변함없는 최애 파워! ${fName}, ${ctx.leadStreak}구간 연속 정상 독식!`,
                 `🛡️ ${lbl}: 흔들리지 않는 편안함~ ${fName} +${firstDelta}회 보태며 ${ctx.leadStreak}연속 선두!`,
-            ]);
+            ]), 1);
         }
 
-        // 10. 일반 선두 수성 (재생 추가 있음)
+        // 12. 일반 선두 수성 (priority 1)
         if (firstDelta > 0) {
-            return pick('steady_lead', [
+            return ret(pick('steady_lead', [
                 `${lbl}: ${fName} +${firstDelta}회 차곡차곡 적립하며 선두 수성 (${firstVal}회)!`,
                 `${lbl}: 페이스가 안 떨어집니다! ${fName} +${firstDelta}회 추가, 1위 굳히기!`,
                 `${lbl}: 오늘도 플레이리스트 단골은 ${fName}! +${firstDelta}회로 깔끔한 방어!`,
                 `${lbl}: ${fName}, 추격 틈을 안 주네요! +${firstDelta}회 보태며 ${firstVal}회 도달!`,
                 `${lbl}: 꾸준함이 무기! ${fName} +${firstDelta}회 추가하며 선두 자리 사수!`,
                 `${lbl}: 역시 믿고 듣는 ${fName}! +${firstDelta}회로 안정적인 1위 레이스!`,
-            ]);
+            ]), 1);
         }
 
-        // 11. 소강 상태 / 숨 고르기 구간
+        // 13. 소강 상태 / 숨 고르기 구간 (priority 1)
         if (ctx.totalStepDelta === 0) {
-            return pick('quiet_hold', [
+            return ret(pick('quiet_hold', [
                 `${lbl}: 잠시 숨 고르기 구간! ${fName} ${firstVal}회로 평온하게 선두 유지`,
                 `${lbl}: 태풍 전야 같은 고요함… 순위 변동 없이 ${fName} 1위 유지 중`,
                 `${lbl}: 다들 잠깐 휴식 중? ${fName}(${firstVal}회) 여유롭게 왕좌 수성`,
                 `${lbl}: 다음 스퍼트를 위한 충전 타임! ${fName} 1위 자리 그대로 유지`,
                 `${lbl}: 순위표 잠시 멈춤! ${fName} ${firstVal}회로 선두 유지 중`,
-            ]);
+            ]), 1);
         }
 
-        return pick('hold_lead', [
+        return ret(pick('hold_lead', [
             `${lbl}: ${fName} 쉬어가는 사이에도 1위 사수 (${firstVal}회)!`,
             `${lbl}: 쌓아둔 점수 덕분에 든든! ${fName} ${firstVal}회로 선두 유지 중`,
             `${lbl}: ${fName}(${firstVal}회), 추가 득점 없이도 1위 자리 방어 성공!`,
             `${lbl}: 뒤에서 조금씩 쫓아오지만 아직은 ${fName} 천하 (${firstVal}회)!`,
             `${lbl}: ${fName}, 여유 있게 선두 유지 중 (${firstVal}회)`,
-        ]);
+        ]), 1);
     }
-    function renderRaceBarsHTML(race) {
+
+    function buildRaceCommentary(race, stepIdx, rankedRows, prevStepLeaderIdx, isFinish, recapLabel, narrator = null, visibleCount = 5) {
+        return buildRaceCommentaryWithPriority(race, stepIdx, rankedRows, prevStepLeaderIdx, isFinish, recapLabel, narrator, visibleCount).text;
+    }
+
+    function renderRaceBarsHTML(race, visibleCount = 5, rowHeight = RACE_ROW_HEIGHT, isCompact = false) {
         const contenders = race.contenders || [];
         const step0 = (race.steps && race.steps[0]) || { cumulative: [] };
         const initialOrder = contenders.map((c, idx) => ({
@@ -1589,45 +1738,58 @@ const WrappedEngine = (() => {
 
         const rankOfIdx = new Map();
         initialOrder.forEach((r, rank) => rankOfIdx.set(r.idx, rank));
-        const maxVal = Math.max(1, initialOrder[0] ? initialOrder[0].val : 1);
+        const maxVal = Math.max(0, initialOrder[0] ? initialOrder[0].val : 0);
+        const safeMax = Math.max(1, maxVal);
+        const allZero = maxVal <= 0;
+        const offY = visibleCount * rowHeight + 10;
+
+        const rowPadCls = isCompact ? 'px-1 py-[1px]' : 'px-1 py-0.5';
+        const textCls = isCompact ? 'text-[10px] leading-none mb-[2px]' : 'text-[11px] leading-none mb-1';
+        const barHCls = isCompact ? 'h-[10px]' : 'h-[16px]';
+        const avatarSzCls = isCompact ? 'w-[10px] h-[10px]' : 'w-[14px] h-[14px]';
+        const avatarTxtCls = isCompact ? 'text-[6px]' : 'text-[8px]';
+        const rankWCls = isCompact ? 'w-4' : 'w-4';
 
         return contenders.map((c, idx) => {
             const rank = rankOfIdx.get(idx) ?? idx;
             const val = Number((step0.cumulative && step0.cumulative[idx]) || 0);
-            const pct = val > 0 ? Math.max(14, Math.min(100, (val / maxVal) * 100)) : 12;
+            const isVisible = rank < visibleCount && (val > 0 || allZero);
+            const pct = val > 0 ? Math.max(isCompact ? 10 : 14, Math.min(100, (val / safeMax) * 100)) : 10;
             const cIdx = (c.colorIdx !== undefined ? c.colorIdx : idx) % RACE_BAR_GRADIENTS.length;
             const gradCss = RACE_BAR_GRADIENTS[cIdx];
             const glow = RACE_GLOW_HEX[cIdx];
             const isLead = rank === 0 && val > 0;
-            const shadowCss = isLead ? ('0 0 14px ' + glow) : 'none';
+            const shadowCss = isLead ? ('0 0 ' + (isCompact ? '10px ' : '14px ') + glow) : 'none';
             const [gc1, gc2] = getGradientBySeed(c.artist || 'artist');
             const initialCh = escapeHTML((c.artist || '♪').charAt(0).toUpperCase());
             const imgTag = c.artwork
                 ? `<img src="${escapeHTML(c.artwork)}" alt="" class="absolute inset-0 w-full h-full object-cover" onerror="this.remove()">`
                 : '';
+            const yPos = isVisible ? (rank * rowHeight) : offY;
+            const opVal = isVisible ? (val > 0 ? 1 : 0.45) : 0;
 
             return `
-                <div class="wrapped-race-lane px-1 py-0.5 rounded-xl cursor-pointer hover:bg-white/[0.04]"
+                <div class="wrapped-race-lane ${rowPadCls} rounded-xl cursor-pointer hover:bg-white/[0.04]"
                     data-race-cid="${idx}" data-story-interactive="true"
-                    style="height:${RACE_ROW_HEIGHT}px; transform:translateY(${rank * RACE_ROW_HEIGHT}px); z-index:${contenders.length - rank}; opacity:${val > 0 ? 1 : 0.62};">
-                    <div class="flex items-center justify-between gap-2 text-[11px] leading-none mb-1">
-                        <div class="flex items-center gap-1.5 min-w-0">
-                            <span data-role="rank" class="w-4 text-center font-black shrink-0 ${isLead ? 'text-amber-300' : 'text-slate-400'}">${isLead ? '👑' : (rank + 1)}</span>
+                    style="height:${rowHeight}px; transform:translateY(${yPos}px); z-index:${isVisible ? (visibleCount - rank) : 0}; opacity:${opVal}; pointer-events:${isVisible ? 'auto' : 'none'};">
+                    <div class="flex items-center justify-between gap-1.5 ${textCls}">
+                        <div class="flex items-center gap-1 min-w-0">
+                            <span data-role="rank" class="${rankWCls} text-center font-black shrink-0 ${isLead ? 'text-amber-300' : 'text-slate-400'}">${isLead ? '👑' : (rank + 1)}</span>
                             <span class="font-extrabold keep-white text-white truncate">${escapeHTML(c.artist)}</span>
-                            <span data-role="status" class="hidden px-1.5 py-[1px] rounded-full text-[9px] font-black shrink-0"></span>
+                            <span data-role="status" class="hidden px-1 py-[1px] rounded-full text-[8px] font-black shrink-0"></span>
                         </div>
                         <div class="flex items-center gap-1 shrink-0">
-                            <span data-role="delta" class="hidden text-[9px] font-black text-emerald-300"></span>
+                            <span data-role="delta" class="hidden text-[8px] font-black text-emerald-300"></span>
                             <span data-role="count" class="font-black tabular-nums ${isLead ? 'text-lime-300' : 'text-slate-200'}">${val}회</span>
                         </div>
                     </div>
-                    <div class="relative w-full h-[16px] rounded-full bg-white/[0.11] border border-white/[0.12] overflow-hidden">
+                    <div class="relative w-full ${barHCls} rounded-full bg-white/[0.11] border border-white/[0.12] overflow-hidden">
                         <div data-role="bar" class="wrapped-race-trail relative h-full rounded-full"
                             style="width:${pct.toFixed(2)}%; background:${gradCss}; box-shadow:${shadowCss};">
                             <div class="wrapped-race-sheen"></div>
-                            <div class="wrapped-race-avatar absolute right-[1px] top-1/2 -translate-y-1/2 w-[14px] h-[14px] rounded-full overflow-hidden ring-2 ${isLead ? 'ring-white' : 'ring-black/70'} flex items-center justify-center shrink-0"
+                            <div class="wrapped-race-avatar absolute right-[1px] top-1/2 -translate-y-1/2 ${avatarSzCls} rounded-full overflow-hidden ${isCompact ? 'ring-1' : 'ring-2'} ${isLead ? 'ring-white' : 'ring-black/70'} flex items-center justify-center shrink-0"
                                 style="background:linear-gradient(135deg,${gc1},${gc2});">
-                                <span class="text-[8px] font-black keep-white text-white">${initialCh}</span>
+                                <span class="${avatarTxtCls} font-black keep-white text-white">${initialCh}</span>
                                 ${imgTag}
                             </div>
                         </div>
@@ -2211,42 +2373,54 @@ const WrappedEngine = (() => {
             localState.raceStepIndex = 0;
             localState.raceProgress = 0;
             const curStep = race.steps[0];
-            const trackBoxHeight = Math.max(RACE_ROW_HEIGHT * 2, (race.contenders || []).length * RACE_ROW_HEIGHT);
+            const visibleCount = getRaceVisibleCount(race, recap);
+            const poolCount = (race.contenders || []).length;
+            const isCompact = visibleCount > 5;
+            const rowHeight = isCompact ? RACE_ROW_HEIGHT_COMPACT : RACE_ROW_HEIGHT;
+            const trackBoxHeight = Math.max(rowHeight * 2, visibleCount * rowHeight);
             const isManyChips = race.steps.length > 6;
+            const rosterTag = poolCount > visibleCount
+                ? `TOP ${visibleCount} · 후보 ${poolCount}명`
+                : `TOP ${visibleCount}`;
             const headline = race.isFallback
                 ? '⚠️ 추정 곡선 · 아카이브 워크플로우 실행 시 실제 날짜 반영'
-                : (race.comebackArtist
-                    ? `🔥 대역전극! ${race.comebackArtist} 최종 1위 (선두 교체 ${race.leadChanges}회)`
-                    : (race.leadChanges > 0
-                        ? `🏁 치열한 접전 속 선두 교체 ${race.leadChanges}회!`
-                        : `👑 ${race.dominantWinner}, 처음부터 끝까지 압도적 독주!`));
+                : (race.darkhorseWinner
+                    ? `🚀 바닥→1위 대역전! ${race.dominantWinner} 최종 우승 (교체 ${race.leadChanges}회)`
+                    : (race.comebackArtist
+                        ? `🔥 대역전극! ${race.comebackArtist} 최종 1위 (선두 교체 ${race.leadChanges}회)`
+                        : (race.leadChanges > 0
+                            ? `🏁 치열한 접전 속 선두 교체 ${race.leadChanges}회!`
+                            : `👑 ${race.dominantWinner}, 처음부터 끝까지 압도적 독주!`)));
             bodyHTML = `
-                <div class="wrapped-race-root relative z-10 w-full max-w-full min-w-0 h-full flex flex-col justify-between px-3.5 sm:px-5 pt-[96px] sm:pt-[104px] pb-2 gap-1.5 wrapped-zoom-in">
+                <div class="wrapped-race-root ${isCompact ? 'is-compact' : ''} relative z-10 w-full max-w-full min-w-0 h-full flex flex-col justify-between px-3.5 sm:px-5 ${isCompact ? 'pt-[88px] sm:pt-[94px] pb-1.5 gap-1' : 'pt-[96px] sm:pt-[104px] pb-2 gap-1.5'} wrapped-zoom-in" data-racers="${visibleCount}">
                     <div class="w-full min-w-0 text-center space-y-0.5 shrink-0">
-                        <h3 class="text-base sm:text-lg font-black keep-white text-white leading-tight truncate">🏁 아티스트 1위 쟁탈 레이스</h3>
-                        <p class="text-[11px] font-bold ${race.isFallback ? 'text-rose-300' : 'text-amber-300'} truncate">${escapeHTML(headline)}</p>
+                        <div class="flex items-center justify-center gap-1.5 min-w-0">
+                            <h3 class="${isCompact ? 'text-sm sm:text-base' : 'text-base sm:text-lg'} font-black keep-white text-white leading-tight truncate">🏁 아티스트 1위 쟁탈 레이스</h3>
+                            <span class="px-1.5 py-[1px] rounded-full bg-white/10 border border-white/15 text-[9px] font-black text-cyan-200 shrink-0">${rosterTag}</span>
+                        </div>
+                        <p class="${isCompact ? 'text-[10px]' : 'text-[11px]'} font-bold ${race.isFallback ? 'text-rose-300' : 'text-amber-300'} truncate">${escapeHTML(headline)}</p>
                     </div>
-                    <div class="wrapped-glass w-full max-w-full min-w-0 overflow-hidden rounded-3xl p-2.5 sm:p-3 space-y-1.5 border border-lime-300/35 shrink-0">
-                        <div class="w-full min-w-0 flex items-center justify-between gap-2 border-b border-white/10 pb-1.5">
+                    <div class="wrapped-glass w-full max-w-full min-w-0 overflow-hidden rounded-3xl ${isCompact ? 'p-2 sm:p-2.5 space-y-1' : 'p-2.5 sm:p-3 space-y-1.5'} border border-lime-300/35 shrink-0">
+                        <div class="w-full min-w-0 flex items-center justify-between gap-2 border-b border-white/10 ${isCompact ? 'pb-1' : 'pb-1.5'}">
                             <div class="flex items-center gap-1.5 min-w-0 shrink-0">
-                                <span id="wrapped-race-step-badge" class="px-2.5 py-0.5 rounded-full bg-lime-300 text-black text-[11px] font-black shrink-0">${escapeHTML(curStep.label)}</span>
+                                <span id="wrapped-race-step-badge" class="px-2 py-0.5 rounded-full bg-lime-300 text-black text-[10px] sm:text-[11px] font-black shrink-0">${escapeHTML(curStep.label)}</span>
                                 <span id="wrapped-race-alert" class="hidden px-2 py-0.5 rounded-full text-[10px] font-black shrink-0"></span>
                             </div>
-                            <span id="wrapped-race-leader" class="min-w-0 text-[11px] font-black text-amber-300 truncate text-right">👑 ${escapeHTML(curStep.leader)}</span>
+                            <span id="wrapped-race-leader" class="min-w-0 text-[10px] sm:text-[11px] font-black text-amber-300 truncate text-right">👑 ${escapeHTML(curStep.leader)}</span>
                         </div>
                         <div id="wrapped-race-bars" class="relative w-full min-w-0 overflow-hidden" style="height:${trackBoxHeight}px;">
-                            ${renderRaceBarsHTML(race)}
+                            ${renderRaceBarsHTML(race, visibleCount, rowHeight, isCompact)}
                         </div>
                         ${renderRaceXAxisHTML(race)}
-                        <div class="w-full min-w-0 h-[44px] min-h-[44px] rounded-2xl bg-black/55 border border-white/10 px-3 py-1 flex items-center gap-2 overflow-hidden">
+                        <div class="w-full min-w-0 ${isCompact ? 'h-[38px] min-h-[38px] px-2.5' : 'h-[44px] min-h-[44px] px-3'} rounded-2xl bg-black/55 border border-white/10 py-1 flex items-center gap-2 overflow-hidden">
                             <span id="wrapped-race-live-dot" class="w-2 h-2 rounded-full bg-rose-500 shrink-0 wrapped-live-dot"></span>
-                            <p id="wrapped-race-commentary" class="min-w-0 text-[11px] font-extrabold keep-white text-white leading-[1.35] line-clamp-2 text-left flex-1">
+                            <p id="wrapped-race-commentary" class="min-w-0 ${isCompact ? 'text-[10.5px]' : 'text-[11px]'} font-extrabold keep-white text-white leading-[1.3] line-clamp-2 text-left flex-1">
                                 🎙️ ${escapeHTML(curStep.label)} 출발선 정렬 중...
                             </p>
                         </div>
                         <p id="wrapped-race-track" class="w-full min-w-0 text-[10px] text-slate-400 truncate px-0.5">${curStep.topTrack ? `🎵 이 구간 1위곡: ${escapeHTML(curStep.topTrack)}` : '아티스트 막대 탭 → 대표곡 30초 미리듣기'}</p>
                     </div>
-                    <div class="w-full max-w-full min-w-0 space-y-1.5 shrink-0" data-story-interactive="true">
+                    <div class="w-full max-w-full min-w-0 space-y-1 shrink-0" data-story-interactive="true">
                         <div class="flex items-center justify-center gap-1.5 flex-wrap">
                             <button type="button" id="btn-race-replay" data-story-interactive="true"
                                 class="px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 keep-white text-white text-[11px] font-black transition active:scale-95">↻ 처음부터</button>
@@ -2594,11 +2768,16 @@ const WrappedEngine = (() => {
             });
         }
 
-        // 월별/주차별 60fps 바 차트 레이스 + 트랙 스프린트 + 실시간 중계 자막
+        // 월별/주차별 60fps 바 차트 레이스 + B안 실시간 진입·탈락 + 10/5명 분기 + 중계·BGM 밸런스
         if (slide.kind === 'w_monthly_race') {
             const race = resolveMonthlyRace(recap);
             if (race && race.steps.length > 0) {
                 const contenders = race.contenders || [];
+                const visibleCount = getRaceVisibleCount(race, recap);
+                const isCompact = visibleCount > 5;
+                const rowHeight = isCompact ? RACE_ROW_HEIGHT_COMPACT : RACE_ROW_HEIGHT;
+                const offTrackY = visibleCount * rowHeight + 10;
+                const ptype = detectPeriodType(recap);
                 const totalSteps = race.steps.length;
                 const lastIdx = totalSteps - 1;
                 const badgeEl = document.getElementById('wrapped-race-step-badge');
@@ -2640,7 +2819,7 @@ const WrappedEngine = (() => {
                     if (document.getElementById('wrapped-race-bars')) holdStoryAutoAdvance();
                 }, 60);
 
-                // 아티스트별 고정 DOM 레인 캐싱 (translateY 부드러운 추월용)
+                // 아티스트별 고정 DOM 레인 캐싱 (translateY 부드러운 추월 + 바닥 진입·탈락)
                 const laneMap = contenders.map((c, ci) => {
                     const el = stage.querySelector(`.wrapped-race-lane[data-race-cid="${ci}"]`);
                     const cIdx = (c.colorIdx !== undefined ? c.colorIdx : ci) % RACE_GLOW_HEX.length;
@@ -2658,12 +2837,21 @@ const WrappedEngine = (() => {
                     };
                 });
 
-                // TOP 5 아티스트 대표곡 30초 미리듣기 사전 프리로딩 (역전 시 즉시 크로스페이드)
+                // 주요 후보군 + 구간별 1위 경험자 대표곡 30초 미리듣기 사전 프리로딩
                 const contenderTracks = contenders.map((_, ci) => getRaceContenderTrack(race, ci, artists, tracks));
-                RecapBGMEngine.preloadTracks(contenderTracks);
-
-                const AUTO_BGM_COOLDOWN_MS = 2000;
+                const preloadIdxs = new Set();
                 const initialLeaderIdx = getRaceInitialLeaderIdx(race);
+                preloadIdxs.add(initialLeaderIdx);
+                for (let ci = 0; ci < Math.min(visibleCount, contenders.length); ci++) preloadIdxs.add(ci);
+                race.steps.forEach(st => {
+                    const li = Number(st.leaderIdx);
+                    if (Number.isInteger(li) && li >= 0 && li < contenders.length) preloadIdxs.add(li);
+                });
+                RecapBGMEngine.preloadTracks(Array.from(preloadIdxs).map(ci => contenderTracks[ci]).filter(Boolean));
+
+                // 1위 역전 BGM 쿨다운 (10명/2x 배속에서도 곡이 뚝뚝 끊기지 않도록 최소 유지 시간 확보)
+                const AUTO_BGM_COOLDOWN_MS = isCompact ? 2800 : 2200;
+                const COMMENTARY_MIN_DWELL_MS = isCompact ? 1500 : 1000;
                 let activeBgmArtistIdx = initialLeaderIdx;
                 let lastAutoBgmSwitchMs = performance.now();
                 let pendingBgmArtistIdx = null;
@@ -2716,6 +2904,10 @@ const WrappedEngine = (() => {
                 });
 
                 const prevRankByIdx = contenders.map((_, i) => i);
+                const wasVisibleByIdx = contenders.map(() => false);
+                const entryUntilByIdx = contenders.map(() => 0);
+                let hasInitializedVisibility = false;
+
                 let lastLeaderIdx = null;
                 const raceNarrator = {
                     seed: localState.raceCommentarySeed || 0,
@@ -2725,13 +2917,17 @@ const WrappedEngine = (() => {
                 let prevStepLeaderIdx = null;
                 let overtakeUntil = 0;
                 let overtakeText = '';
+                let lastCommentaryMs = 0;
                 let finishConfettiFired = false;
 
-                // 전체 레이스 주행 시간 (최소 9.5초 확보, 슬라이드 종료 3초 전 결승 통과)
-                const baseTotalRaceMs = Math.max(
-                    9500,
-                    Math.min(Number(slide.durMs || 20000) - 3200, Math.max(1, lastIdx) * 2100)
-                );
+                // 기간별 목표 주행 시간 (1주 ~16초, 1달 ~20초, 분기 ~25초, 반기 ~28초, 1년 ~40초)
+                const baseTotalRaceMs = (() => {
+                    if (ptype === 'yearly') return Math.min(40000, Math.max(14000, lastIdx * 3600));
+                    if (ptype === 'halfyearly') return Math.min(28000, Math.max(12000, lastIdx * 4800));
+                    if (ptype === 'quarterly') return Math.min(25000, Math.max(12000, lastIdx * 2400));
+                    if (ptype === 'monthly') return Math.min(20000, Math.max(11000, lastIdx * 2100));
+                    return Math.min(16000, Math.max(10000, lastIdx * 2300));
+                })();
 
                 const getExactRankedRowsForStep = (stepIdx) => {
                     const st = race.steps[stepIdx] || race.steps[0];
@@ -2777,7 +2973,9 @@ const WrappedEngine = (() => {
 
                     const topRow = interpRows[0];
                     const secondRow = interpRows[1] || null;
-                    const maxVal = Math.max(1, topRow ? topRow.val : 1);
+                    const rawMax = topRow ? topRow.val : 0;
+                    const allZero = rawMax <= 0.01;
+                    const maxVal = Math.max(1, rawMax);
                     const isCloseBattle = Boolean(
                         secondRow && topRow && topRow.val > 0 && secondRow.val > 0 &&
                         (topRow.val - secondRow.val) <= Math.max(2, topRow.val * 0.12)
@@ -2786,9 +2984,15 @@ const WrappedEngine = (() => {
                     // 실시간 역전 감지 & 네온 플래시 + 1위 아티스트 30초 BGM 자동 전환
                     if (topRow && topRow.val > 0) {
                         if (allowOvertakeFx && lastLeaderIdx !== null && lastLeaderIdx !== topRow.idx) {
-                            const otCtx = computeRaceStepContext(race, activeStep);
-                            overtakeUntil = nowMs + 1700;
-                            overtakeText = pickOvertakeAlertBadge(raceNarrator, activeStep, otCtx.wasFormerLeader, topRow.delta >= 3);
+                            const otCtx = computeRaceStepContext(race, activeStep, visibleCount);
+                            overtakeUntil = nowMs + 1800;
+                            overtakeText = pickOvertakeAlertBadge(
+                                raceNarrator,
+                                activeStep,
+                                otCtx.wasFormerLeader,
+                                topRow.delta >= 3,
+                                otCtx.startedOutsideVisible && !otCtx.wasFormerLeader
+                            );
                             const winnerLane = laneMap[topRow.idx];
                             if (winnerLane && winnerLane.el) {
                                 winnerLane.el.classList.remove('is-overtake');
@@ -2796,7 +3000,9 @@ const WrappedEngine = (() => {
                                 winnerLane.el.classList.add('is-overtake');
                             }
                             if (commEl) {
-                                commEl.textContent = `🎙️ ${buildRaceCommentary(race, activeStep, interpRows, lastLeaderIdx, isFinish, recap.label, raceNarrator)}`;
+                                const otRes = buildRaceCommentaryWithPriority(race, activeStep, interpRows, lastLeaderIdx, isFinish, recap.label, raceNarrator, visibleCount);
+                                commEl.textContent = `🎙️ ${otRes.text}`;
+                                lastCommentaryMs = nowMs;
                             }
                             switchRaceBgmTo(topRow.idx, nowMs, { force: false });
                         } else if (isFinish && topRow.idx !== activeBgmArtistIdx) {
@@ -2807,23 +3013,44 @@ const WrappedEngine = (() => {
                         lastLeaderIdx = topRow.idx;
                     }
 
-                    // 각 레인 DOM 실시간 갱신 (translateY 자리 교차 + 막대/숫자 보간)
+                    // 가시권 내 최다 스텝 증가량 계산
                     let maxStepDelta = 0;
-                    interpRows.forEach(r => { if (r.delta > maxStepDelta) maxStepDelta = r.delta; });
+                    interpRows.slice(0, visibleCount).forEach(r => { if (r.delta > maxStepDelta) maxStepDelta = r.delta; });
 
+                    // 각 레인 DOM 실시간 갱신 (translateY 자리 교차 + B안 진입/탈락 슬라이드)
                     interpRows.forEach((r, rank) => {
                         const ln = laneMap[r.idx];
                         if (!ln || !ln.el) return;
                         const prevR = prevRankByIdx[r.idx];
                         prevRankByIdx[r.idx] = rank;
 
+                        const isVisibleNow = rank < visibleCount && (r.val > 0.01 || allZero);
+                        const wasVis = wasVisibleByIdx[r.idx];
+                        if (hasInitializedVisibility && allowOvertakeFx && !wasVis && isVisibleNow && r.val > 0.01) {
+                            entryUntilByIdx[r.idx] = nowMs + 1800;
+                            ln.el.classList.remove('is-entry');
+                            void ln.el.offsetWidth;
+                            ln.el.classList.add('is-entry');
+                        }
+                        wasVisibleByIdx[r.idx] = isVisibleNow;
+
                         const isLead = rank === 0 && r.val > 0;
                         const dispVal = Math.round(r.val);
-                        const pct = r.val > 0 ? Math.max(14, Math.min(100, (r.val / maxVal) * 100)) : 12;
+                        const minBarPct = isCompact ? 10 : 14;
+                        const pct = r.val > 0 ? Math.max(minBarPct, Math.min(100, (r.val / maxVal) * 100)) : minBarPct;
 
-                        ln.el.style.transform = `translateY(${rank * RACE_ROW_HEIGHT}px)`;
-                        ln.el.style.zIndex = String(contenders.length - rank + (prevR !== undefined && rank < prevR ? 2 : 0));
-                        ln.el.style.opacity = r.val > 0 ? '1' : '0.52';
+                        if (!isVisibleNow) {
+                            ln.el.style.transform = `translateY(${offTrackY}px)`;
+                            ln.el.style.zIndex = '0';
+                            ln.el.style.opacity = '0';
+                            ln.el.style.pointerEvents = 'none';
+                            return;
+                        }
+
+                        ln.el.style.transform = `translateY(${rank * rowHeight}px)`;
+                        ln.el.style.zIndex = String(visibleCount - rank + (prevR !== undefined && rank < prevR ? 2 : 0));
+                        ln.el.style.opacity = r.val > 0 ? '1' : '0.45';
+                        ln.el.style.pointerEvents = 'auto';
 
                         if (ln.rankEl) {
                             ln.rankEl.textContent = isLead ? '👑' : String(rank + 1);
@@ -2836,32 +3063,42 @@ const WrappedEngine = (() => {
                         if (ln.deltaEl) {
                             if (r.delta > 0) {
                                 ln.deltaEl.textContent = `+${r.delta}`;
-                                ln.deltaEl.className = `text-[9px] font-black ${r.delta === maxStepDelta && maxStepDelta >= 3 ? 'text-amber-300' : 'text-emerald-300/90'}`;
+                                ln.deltaEl.className = `${isCompact ? 'text-[8px]' : 'text-[9px]'} font-black ${r.delta === maxStepDelta && maxStepDelta >= 3 ? 'text-amber-300' : 'text-emerald-300/90'}`;
                             } else {
                                 ln.deltaEl.className = 'hidden';
                             }
                         }
                         if (ln.statusEl) {
-                            if (rank === 1 && isCloseBattle && !isFinish) {
+                            const statusSz = isCompact ? 'px-1 py-[1px] text-[8px]' : 'px-1.5 py-[1px] text-[9px]';
+                            if (nowMs < entryUntilByIdx[r.idx] && !isFinish) {
+                                ln.statusEl.textContent = '🆕진입';
+                                ln.statusEl.className = `${statusSz} rounded-full bg-cyan-400/25 border border-cyan-300/50 text-cyan-200 font-black shrink-0`;
+                            } else if (rank === 1 && isCloseBattle && !isFinish) {
                                 ln.statusEl.textContent = '⚡초접전';
-                                ln.statusEl.className = 'wrapped-close-pulse px-1.5 py-[1px] rounded-full bg-rose-500/25 border border-rose-400/50 text-rose-200 text-[9px] font-black shrink-0';
+                                ln.statusEl.className = `wrapped-close-pulse ${statusSz} rounded-full bg-rose-500/25 border border-rose-400/50 text-rose-200 font-black shrink-0`;
                             } else if (r.delta > 0 && r.delta === maxStepDelta && maxStepDelta >= 4 && !isFinish) {
                                 ln.statusEl.textContent = '🔥폭주';
-                                ln.statusEl.className = 'px-1.5 py-[1px] rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 text-[9px] font-black shrink-0';
+                                ln.statusEl.className = `${statusSz} rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 font-black shrink-0`;
                             } else {
                                 ln.statusEl.className = 'hidden';
                             }
                         }
                         if (ln.barEl) {
                             ln.barEl.style.width = `${pct.toFixed(2)}%`;
-                            ln.barEl.style.boxShadow = isLead
-                                ? `0 0 16px ${ln.glow}`
-                                : (r.delta === maxStepDelta && maxStepDelta >= 4 ? `0 0 10px ${ln.glow}` : 'none');
+                            if (isCompact) {
+                                ln.barEl.style.boxShadow = isLead ? `0 0 10px ${ln.glow}` : 'none';
+                            } else {
+                                ln.barEl.style.boxShadow = isLead
+                                    ? `0 0 16px ${ln.glow}`
+                                    : (r.delta === maxStepDelta && maxStepDelta >= 4 ? `0 0 10px ${ln.glow}` : 'none');
+                            }
                         }
                         if (ln.avatarEl) {
-                            ln.avatarEl.className = `wrapped-race-avatar absolute right-[1px] top-1/2 -translate-y-1/2 w-[14px] h-[14px] rounded-full overflow-hidden ring-2 ${isLead ? 'ring-white scale-105' : 'ring-black/70'} flex items-center justify-center shrink-0 transition-transform`;
+                            const avSz = isCompact ? 'w-[10px] h-[10px] ring-1' : 'w-[14px] h-[14px] ring-2';
+                            ln.avatarEl.className = `wrapped-race-avatar absolute right-[1px] top-1/2 -translate-y-1/2 ${avSz} rounded-full overflow-hidden ${isLead ? 'ring-white scale-105' : 'ring-black/70'} flex items-center justify-center shrink-0 transition-transform`;
                         }
                     });
+                    hasInitializedVisibility = true;
 
                     // X축 타임라인 진행 바 & 커서 60fps 동기화
                     const xPct = lastIdx > 0 ? Math.max(0, Math.min(100, (clamped / lastIdx) * 100)) : 100;
@@ -2887,7 +3124,7 @@ const WrappedEngine = (() => {
                         }
                     }
 
-                    // 스텝 전환 시 칩 & 중계 자막 & 1위곡 텍스트 갱신 (정확한 스텝 수치 사용)
+                    // 스텝 전환 시 칩 & 우선순위 기반 중계 자막 & 1위곡 텍스트 갱신
                     if (activeStep !== lastActiveStep || isFinish) {
                         const prevForStep = lastActiveStep >= 0 ? prevStepLeaderIdx : null;
                         if (activeStep !== lastActiveStep) {
@@ -2912,13 +3149,27 @@ const WrappedEngine = (() => {
                                     ? `🎵 ${activeObj.label} 1위곡: ${activeObj.topTrack}${activeObj.topTrackArtist ? ' — ' + activeObj.topTrackArtist : ''}`
                                     : '아티스트 막대 탭 → 대표곡 30초 미리듣기';
                             }
-                            if (commEl && nowMs >= overtakeUntil) {
-                                commEl.textContent = `🎙️ ${buildRaceCommentary(race, activeStep, exactRows, prevForStep, isFinish, recap.label, raceNarrator)}`;
+                            if (commEl) {
+                                const cRes = buildRaceCommentaryWithPriority(race, activeStep, exactRows, prevForStep, isFinish, recap.label, raceNarrator, visibleCount);
+                                const dwellElapsed = nowMs - lastCommentaryMs;
+                                const canUpdate =
+                                    !allowOvertakeFx ||
+                                    cRes.priority >= 3 ||
+                                    (nowMs >= overtakeUntil && (
+                                        (cRes.priority === 2 && dwellElapsed >= 800) ||
+                                        dwellElapsed >= COMMENTARY_MIN_DWELL_MS
+                                    ));
+                                if (canUpdate) {
+                                    commEl.textContent = `🎙️ ${cRes.text}`;
+                                    lastCommentaryMs = nowMs;
+                                }
                             }
                             prevStepLeaderIdx = exactRows[0] ? exactRows[0].idx : prevStepLeaderIdx;
                         } else if (isFinish && commEl) {
                             const finalRows = getExactRankedRowsForStep(lastIdx);
-                            commEl.textContent = `🎙️ ${buildRaceCommentary(race, lastIdx, finalRows, prevForStep, true, recap.label, raceNarrator)}`;
+                            const finRes = buildRaceCommentaryWithPriority(race, lastIdx, finalRows, prevForStep, true, recap.label, raceNarrator, visibleCount);
+                            commEl.textContent = `🎙️ ${finRes.text}`;
+                            lastCommentaryMs = nowMs;
                         }
                     }
 
@@ -3021,7 +3272,8 @@ const WrappedEngine = (() => {
                             if (commEl) {
                                 const exactRows = getExactRankedRowsForStep(endVal);
                                 const prevIdx = endVal > 0 && race.steps[endVal - 1] ? Number(race.steps[endVal - 1].leaderIdx) : null;
-                                commEl.textContent = `🎙️ ${buildRaceCommentary(race, endVal, exactRows, prevIdx, endVal === lastIdx, recap.label, raceNarrator)}`;
+                                commEl.textContent = `🎙️ ${buildRaceCommentary(race, endVal, exactRows, prevIdx, endVal === lastIdx, recap.label, raceNarrator, visibleCount)}`;
+                                lastCommentaryMs = performance.now();
                             }
                         }
                     };
@@ -3090,6 +3342,10 @@ const WrappedEngine = (() => {
                     lastActiveStep = -1;
                     prevStepLeaderIdx = null;
                     overtakeUntil = 0;
+                    lastCommentaryMs = 0;
+                    hasInitializedVisibility = false;
+                    wasVisibleByIdx.fill(false);
+                    entryUntilByIdx.fill(0);
                     manualBgmLocked = false;
                     pendingBgmArtistIdx = null;
                     const now = performance.now();
@@ -3127,7 +3383,8 @@ const WrappedEngine = (() => {
 
                 const speedBtn = document.getElementById('btn-race-speed');
                 if (speedBtn) {
-                    const speeds = [1, 0.6, 1.5];
+                    // 1x -> 2x -> 0.6x 순환 (BGM 재생 속도는 정상 1x 유지)
+                    const speeds = [1, 2, 0.6];
                     speedBtn.addEventListener('click', (e) => {
                         e.stopPropagation();
                         const curIdx = speeds.indexOf(Number(localState.raceSpeed));
