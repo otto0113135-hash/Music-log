@@ -963,7 +963,7 @@ const WrappedEngine = (() => {
             if (tracks.length > 0) push('w_top5_tracks', 10500, tracks[0], 'ch_t5', { topLimit: Math.min(15, tracks.length) });
             if (albums.length > 0) push('w_album_deck', 10000, { artist: albums[albums.length - 1].artist, track: albums[albums.length - 1].topTrack, previewUrl: albums[albums.length - 1].previewUrl }, 'ch_alb', { albumLimit: Math.min(3, albums.length) });
             push('w_roast_awards', 9500, t3, 'ch_aw');
-            if (race) push('w_monthly_race', 24000, getRaceInitialBgmTrack(race, artists, tracks), 'ch_race');
+            if (race) push('w_monthly_race', 17500, getRaceInitialBgmTrack(race, artists, tracks), 'ch_race');
             if (artists.length > 0) push('w_artist_card_deck', 11000, getArtistTrackFallback(artists[Math.min(2, artists.length - 1)], tracks), 'ch_adeck', { cardLimit: Math.min(3, artists.length) });
             push('w_summary', 10500, t1, 'ch_end');
             return slides;
@@ -1010,7 +1010,7 @@ const WrappedEngine = (() => {
             if (tracks.length > 0) push('w_top5_tracks', 14500, tracks[0], 'ch_t5', { topLimit: Math.min(20, tracks.length) });
             if (albums.length > 0) push('w_album_deck', 15000, { artist: albums[Math.min(4, albums.length - 1)].artist, track: albums[Math.min(4, albums.length - 1)].topTrack, previewUrl: albums[Math.min(4, albums.length - 1)].previewUrl }, 'ch_alb', { albumLimit: Math.min(5, albums.length) });
             if (artists.length >= 2) push('w_quiz_artist', 13000, getArtistTrackFallback(artists[1], tracks), 'ch_q2');
-            if (race) push('w_monthly_race', 17500, getRaceInitialBgmTrack(race, artists, tracks), 'ch_race');
+            if (race) push('w_monthly_race', 24000, getRaceInitialBgmTrack(race, artists, tracks), 'ch_race');
             if (artists.length > 0) push('w_artist_pack', 10500, getArtistTrackFallback(artists[0], tracks), 'ch_apack');
             if (artists.length > 0) push('w_artist_card_deck', 18000, getArtistTrackFallback(artists[Math.min(4, artists.length - 1)], tracks), 'ch_adeck', { cardLimit: Math.min(5, artists.length) });
             if (artists.length > 0) push('w_artist_bubbles', 13500, getArtistTrackFallback(artists[0], tracks), 'ch_abub');
@@ -1229,8 +1229,11 @@ const WrappedEngine = (() => {
         if (prevStepLeaderIdx !== null && prevStepLeaderIdx !== first.idx && firstVal > 0) {
             const prevObj = (race.contenders || [])[prevStepLeaderIdx];
             const prevName = prevObj ? prevObj.artist : '기존 1위';
-            if (firstDelta > 0) {
+            if (firstDelta >= 3) {
                 return `🔥 ${st.label} 대역전! ${first.artist}, +${firstDelta}회 폭주로 ${prevName} 제치고 선두 탈환!`;
+            }
+            if (firstDelta > 0) {
+                return `🔥 ${st.label} 대역전! ${first.artist}, +${firstDelta}회 추가하며 ${prevName} 제치고 선두 탈환!`;
             }
             return `🔥 ${st.label} 역전극! ${first.artist}, ${prevName}을 제치고 1위로 도약!`;
         }
@@ -1371,6 +1374,8 @@ const WrappedEngine = (() => {
 
         stage.className = 'relative flex-1 w-full overflow-hidden select-none cursor-pointer bg-[#05060a]';
         stage.style.background = '#05060a';
+        stage.scrollLeft = 0;
+        stage.scrollTop = 0;
 
         const tracks = (recap.topTracks20 && recap.topTracks20.length > 0) ? recap.topTracks20 : (recap.topTracks || []);
         const artists = recap.topArtists || [];
@@ -1899,7 +1904,7 @@ const WrappedEngine = (() => {
                         ? `🏁 치열한 접전 속 선두 교체 ${race.leadChanges}회!`
                         : `👑 ${race.dominantWinner}, 처음부터 끝까지 압도적 독주!`));
             bodyHTML = `
-                <div class="relative z-10 h-full flex flex-col justify-between px-4 sm:px-5 pt-[108px] pb-2.5 gap-1.5 wrapped-zoom-in">
+                <div class="relative z-10 w-full max-w-full min-w-0 h-full overflow-hidden flex flex-col justify-between px-4 sm:px-5 pt-[108px] pb-2.5 gap-1.5 wrapped-zoom-in">
                     <div class="text-center space-y-0.5">
                         <h3 class="text-base sm:text-lg font-black keep-white text-white leading-tight">🏁 아티스트 1위 쟁탈 레이스</h3>
                         <p class="text-[11px] font-bold ${race.isFallback ? 'text-rose-300' : 'text-amber-300'} truncate">${escapeHTML(headline)}</p>
@@ -1924,7 +1929,7 @@ const WrappedEngine = (() => {
                         </div>
                         <p id="wrapped-race-track" class="text-[10px] text-slate-400 truncate px-0.5">${curStep.topTrack ? `🎵 이 구간 1위곡: ${escapeHTML(curStep.topTrack)}` : '아티스트 막대 탭 → 대표곡 30초 미리듣기'}</p>
                     </div>
-                    <div class="space-y-1.5" data-story-interactive="true">
+                    <div class="w-full min-w-0 space-y-1.5" data-story-interactive="true">
                         <div class="flex items-center justify-center gap-1.5">
                             <button type="button" id="btn-race-replay" data-story-interactive="true"
                                 class="px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 keep-white text-white text-[11px] font-black transition active:scale-95">↻ 처음부터</button>
@@ -1933,7 +1938,7 @@ const WrappedEngine = (() => {
                             <button type="button" id="btn-race-speed" data-story-interactive="true"
                                 class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-cyan-200 text-[11px] font-black transition active:scale-95">${localState.raceSpeed}×</button>
                         </div>
-                        <div id="wrapped-race-chips" class="${isManyChips ? 'flex items-center gap-1 overflow-x-auto no-scrollbar px-1 py-0.5' : 'flex flex-wrap items-center justify-center gap-1'}">
+                        <div id="wrapped-race-chips" class="${isManyChips ? 'relative w-full min-w-0 flex items-center gap-1 overflow-x-auto no-scrollbar px-1 py-0.5' : 'relative w-full min-w-0 flex flex-wrap items-center justify-center gap-1'}">
                             ${race.steps.map((st, si) => `
                                 <button type="button" data-race-idx="${si}" data-story-interactive="true"
                                     class="wrapped-race-chip shrink-0 px-2 py-0.5 rounded-full text-[10px] font-black transition ${si === 0 ? 'bg-lime-300 text-black scale-105' : 'bg-white/10 text-slate-300 hover:bg-white/20'}">
@@ -2286,6 +2291,7 @@ const WrappedEngine = (() => {
                 const xAxisEl = document.getElementById('wrapped-race-xaxis');
                 const xFillEl = document.getElementById('wrapped-race-fill');
                 const xCursorEl = document.getElementById('wrapped-race-cursor');
+                const chipsBox = document.getElementById('wrapped-race-chips');
                 const chipEls = Array.from(stage.querySelectorAll('.wrapped-race-chip'));
 
                 // 아티스트별 고정 DOM 레인 캐싱 (translateY 부드러운 추월용)
@@ -2502,7 +2508,7 @@ const WrappedEngine = (() => {
                                 : (r.delta === maxStepDelta && maxStepDelta >= 4 ? `0 0 10px ${ln.glow}` : 'none');
                         }
                         if (ln.avatarEl) {
-                            ln.avatarEl.className = `wrapped-race-avatar absolute right-[2px] top-1/2 -translate-y-1/2 w-[18px] h-[18px] rounded-full overflow-hidden ring-2 ${isLead ? 'ring-white scale-105' : 'ring-black/70'} flex items-center justify-center shrink-0 transition-transform`;
+                            ln.avatarEl.className = `wrapped-race-avatar absolute right-[1px] top-1/2 -translate-y-1/2 w-[16px] h-[16px] rounded-full overflow-hidden ring-2 ${isLead ? 'ring-white scale-105' : 'ring-black/70'} flex items-center justify-center shrink-0 transition-transform`;
                         }
                     });
 
@@ -2542,8 +2548,14 @@ const WrappedEngine = (() => {
                                 ch.className = act
                                     ? 'wrapped-race-chip shrink-0 px-2 py-0.5 rounded-full text-[10px] font-black transition bg-lime-300 text-black scale-105'
                                     : 'wrapped-race-chip shrink-0 px-2 py-0.5 rounded-full text-[10px] font-black transition bg-white/10 text-slate-300 hover:bg-white/20';
-                                if (act && race.steps.length > 6 && typeof ch.scrollIntoView === 'function') {
-                                    ch.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+                                if (act && chipsBox && race.steps.length > 6) {
+                                    const maxScroll = Math.max(0, chipsBox.scrollWidth - chipsBox.clientWidth);
+                                    const targetLeft = Math.max(0, Math.min(maxScroll, ch.offsetLeft - Math.round((chipsBox.clientWidth - ch.offsetWidth) / 2)));
+                                    if (typeof chipsBox.scrollTo === 'function') {
+                                        chipsBox.scrollTo({ left: targetLeft, behavior: 'smooth' });
+                                    } else {
+                                        chipsBox.scrollLeft = targetLeft;
+                                    }
                                 }
                             });
                             if (trEl) {
