@@ -197,14 +197,14 @@
         .wrapped-flip-back {
             transform: rotateY(180deg);
         }
-        /* 60fps 실시간 바 차트 레이스 + 트랙 스프린트 + 중계 연출 */
+        /* 60fps 실시간 바 차트 레이스 + 트랙 스프린트 + B안 진입·탈락 + 10레인 컴팩트 연출 */
         .wrapped-race-lane {
             position: absolute;
             left: 0;
             right: 0;
             top: 0;
-            will-change: transform;
-            transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+            will-change: transform, opacity;
+            transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
         }
         @keyframes wrappedRaceOvertakeFlash {
             0% { background: rgba(190, 242, 100, 0.28); }
@@ -212,6 +212,17 @@
         }
         .wrapped-race-lane.is-overtake {
             animation: wrappedRaceOvertakeFlash 0.9s ease-out;
+        }
+        @keyframes wrappedRaceEntryFlash {
+            0% { background: rgba(56, 189, 248, 0.28); }
+            100% { background: transparent; }
+        }
+        .wrapped-race-lane.is-entry {
+            animation: wrappedRaceEntryFlash 1.1s ease-out;
+        }
+        .wrapped-race-root.is-compact .wrapped-race-lane {
+            padding-top: 1px;
+            padding-bottom: 1px;
         }
         .wrapped-race-trail {
             overflow: hidden;
@@ -1556,7 +1567,7 @@
     <script src="./js/home.js" defer></script>
     <script src="./js/melon.js" defer></script>
     <script src="./js/recap.js?v=20261217v2" defer></script>
-    <script src="./js/wrapped.js?v=20261218v5" defer></script>
+    <script src="./js/wrapped.js?v=20261218v6" defer></script>
     <script src="./js/insights.js" defer></script>
     <script src="./js/main.js" defer></script>
 

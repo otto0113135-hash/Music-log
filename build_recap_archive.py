@@ -364,13 +364,19 @@ def compute_consecutive_repeat(asc_listens):
     return best
 
 
-def build_monthly_race(asc_listens, top_artists, period_type):
+def build_monthly_race(
+    asc_listens,
+    top_artists,
+    period_type,
+    artist_stats=None,
+    resolve_art_fn=None,
+    cached_meta_fn=None,
+):
     if not asc_listens or not top_artists:
         return None
 
-    contenders = top_artists[:5]
-    contender_names = [a["artist"] for a in contenders]
-    name_to_idx = {name.lower(): idx for idx, name in enumerate(contender_names)}
+    visible_count = 10 if period_type == "yearly" else 5
+    max_pool = 24 if period_type == "yearly" else 14
 
     dts = [datetime.fromtimestamp(row["ts"], tz=KST) for row in asc_listens]
     unique_days = sorted({dt.date() for dt in dts})
@@ -381,7 +387,7 @@ def build_monthly_race(asc_listens, top_artists, period_type):
     last_date = unique_days[-1]
     span_days = (last_date - first_date).days + 1
 
-    # 실제 데이터 기간에 맞춰 자동으로 세밀한 시간 단위 선택 (초반~후반 흐름 보존)
+    # 실제 데이터 기간에 맞춰 자동으로 세밀한 시간 단위 선택 (실제 첫 청취일 ~ 마지막 청취일)
     if period_type == "weekly":
         unit = "date" if len(unique_days) >= 2 else "hour_block"
     elif period_type == "monthly":
@@ -401,10 +407,17 @@ def build_monthly_race(asc_listens, top_artists, period_type):
         else:
             unit = "hour_block"
 
-    step_counts = defaultdict(lambda: [0] * len(contenders))
+    # 전체 아티스트별 대소문자 통합 집계 + 스텝별 재생수 집계 (B안 실시간 진입·탈락 후보군용)
+    all_step_counts = defaultdict(lambda: defaultdict(int))
     step_tracks = defaultdict(lambda: defaultdict(int))
     step_order_labels = {}
     step_short_labels = {}
+
+    artist_total_plays = defaultdict(int)
+    artist_total_ms = defaultdict(int)
+    artist_name_votes = defaultdict(lambda: defaultdict(int))
+    artist_track_counts = defaultdict(lambda: defaultdict(int))
+    artist_caa = {}
 
     for row, dt in zip(asc_listens, dts):
         if unit == "month":
@@ -442,24 +455,148 @@ def build_monthly_race(asc_listens, top_artists, period_type):
 
         step_order_labels[sk] = slbl
         step_short_labels[sk] = short_lbl
-        idx = name_to_idx.get(row["a"].lower())
-        if idx is not None:
-            step_counts[sk][idx] += 1
-        step_tracks[sk][(row["a"], row["t"])] += 1
+
+        a_raw = row["a"]
+        a_low = a_raw.lower()
+        all_step_counts[sk][a_low] += 1
+        artist_total_plays[a_low] += 1
+        artist_total_ms[a_low] += row["d"]
+        artist_name_votes[a_low][a_raw] += 1
+        artist_track_counts[a_low][row["t"]] += 1
+        if a_low not in artist_caa and row.get("ci"):
+            artist_caa[a_low] = (row.get("cm") or "", row.get("ci") or "")
+        step_tracks[sk][(a_raw, row["t"])] += 1
 
     ordered_keys = sorted(step_order_labels.keys())
     if len(ordered_keys) < 2:
         return None
 
-    cum = [0] * len(contenders)
+    # 기존 top_artists(TOP 5) 정보 맵
+    top5_by_low = {a["artist"].lower(): a for a in top_artists}
+
+    # 대소문자별 대표 아티스트명 결정
+    canonical_name = {}
+    for a_low, votes in artist_name_votes.items():
+        if a_low in top5_by_low:
+            canonical_name[a_low] = top5_by_low[a_low]["artist"]
+        else:
+            canonical_name[a_low] = max(votes.items(), key=lambda kv: kv[1])[0]
+
+    # 전체 아티스트 최종 순위 정렬
+    final_ranked_lows = sorted(
+        artist_total_plays.keys(),
+        key=lambda k: (artist_total_plays[k], artist_total_ms[k], k),
+        reverse=True,
+    )
+    final_rank_map = {k: idx + 1 for idx, k in enumerate(final_ranked_lows)}
+
+    # 전체 아티스트 기준 누적 시뮬레이션 -> 단 한 구간이라도 실시간 Top visible_count에 진입한 아티스트 수집
+    running_cum = defaultdict(int)
+    best_rank_seen = {}
+    steps_in_visible = defaultdict(int)
+    ever_leader = set()
+    step0_visible_set = set()
+
+    for s_idx, sk in enumerate(ordered_keys):
+        for a_low, cnt in all_step_counts[sk].items():
+            running_cum[a_low] += cnt
+        active_sorted = sorted(
+            (k for k, v in running_cum.items() if v > 0),
+            key=lambda k: (running_cum[k], artist_total_plays[k], artist_total_ms[k]),
+            reverse=True,
+        )
+        top_slice = active_sorted[:visible_count]
+        if s_idx == 0:
+            step0_visible_set = set(top_slice)
+        if top_slice:
+            ever_leader.add(top_slice[0])
+        for rank_idx, a_low in enumerate(top_slice, start=1):
+            steps_in_visible[a_low] += 1
+            if a_low not in best_rank_seen or rank_idx < best_rank_seen[a_low]:
+                best_rank_seen[a_low] = rank_idx
+
+    # B안 합집합 후보군: 최종 Top visible_count ∪ 기간 중 단 한 번이라도 Top visible_count 진입 아티스트
+    final_top_lows = final_ranked_lows[:visible_count]
+    final_top_set = set(final_top_lows)
+    extra_union_lows = [k for k in best_rank_seen.keys() if k not in final_top_set]
+
+    if len(final_top_lows) + len(extra_union_lows) > max_pool:
+        extra_union_lows.sort(
+            key=lambda k: (
+                best_rank_seen.get(k, 999),
+                -steps_in_visible.get(k, 0),
+                -artist_total_plays.get(k, 0),
+                -artist_total_ms.get(k, 0),
+            )
+        )
+        extra_union_lows = extra_union_lows[: max(0, max_pool - len(final_top_lows))]
+
+    selected_lows = sorted(
+        set(final_top_lows) | set(extra_union_lows),
+        key=lambda k: (artist_total_plays[k], artist_total_ms[k], k),
+        reverse=True,
+    )
+
+    if not selected_lows:
+        return None
+
+    # 후보군 메타데이터(커버/대표곡/미리듣기) 해석
+    contenders_out = []
+    low_to_idx = {}
+    for idx, a_low in enumerate(selected_lows):
+        low_to_idx[a_low] = idx
+        disp_name = canonical_name[a_low]
+        best_track = (
+            max(artist_track_counts[a_low].items(), key=lambda kv: kv[1])[0]
+            if artist_track_counts[a_low]
+            else ""
+        )
+        art = ""
+        prev_url = ""
+
+        if a_low in top5_by_low:
+            t5 = top5_by_low[a_low]
+            art = t5.get("artwork") or ""
+            prev_url = t5.get("previewUrl") or ""
+            if t5.get("topTrack"):
+                best_track = t5["topTrack"]
+        else:
+            cm, ci = artist_caa.get(a_low, ("", ""))
+            # 최종 Top visible_count(연간 6~10위) 또는 중간 1위 경험자는 커버+30초 미리듣기까지 확보
+            should_lookup = (a_low in final_top_set) or (a_low in ever_leader)
+            if should_lookup and resolve_art_fn is not None and best_track:
+                art, _, prev_url = resolve_art_fn(disp_name, best_track, cm, ci, want_preview=True)
+            else:
+                if cached_meta_fn is not None and best_track:
+                    art, prev_url = cached_meta_fn(disp_name, best_track)
+                if not art and cm and ci:
+                    art = f"https://coverartarchive.org/release/{cm}/{ci}-250.jpg"
+
+        contenders_out.append({
+            "artist": disp_name,
+            "artwork": art,
+            "finalPlays": artist_total_plays[a_low],
+            "finalRank": final_rank_map.get(a_low, idx + 1),
+            "colorIdx": idx,
+            "topTrack": best_track,
+            "previewUrl": prev_url,
+        })
+
+    contender_names = [c["artist"] for c in contenders_out]
+    n_contenders = len(contenders_out)
+    cum = [0] * n_contenders
     steps = []
     prev_leader = None
     lead_changes = 0
     leader_step_counts = defaultdict(int)
 
     for sk in ordered_keys:
-        sc = step_counts[sk]
-        for i in range(len(contenders)):
+        sc = [0] * n_contenders
+        for a_low, cnt in all_step_counts[sk].items():
+            ci = low_to_idx.get(a_low)
+            if ci is not None:
+                sc[ci] += cnt
+        for i in range(n_contenders):
             cum[i] += sc[i]
         best_val = max(cum)
         best_i = cum.index(best_val) if best_val > 0 else 0
@@ -484,31 +621,28 @@ def build_monthly_race(asc_listens, top_artists, period_type):
             "stepPlays": list(sc),
         })
 
+    final_winner_low = selected_lows[0]
     final_winner = contender_names[0]
     first_leader = steps[0]["leader"]
     comeback_artist = final_winner if (first_leader != final_winner and lead_changes > 0) else ""
+    darkhorse_winner = (final_winner_low not in step0_visible_set) and (len(steps) >= 2)
+    eff_visible = min(visible_count, n_contenders)
 
     return {
         "unit": unit,
+        "visibleCount": eff_visible,
+        "poolCount": n_contenders,
         "startDate": f"{first_date.month}.{first_date.day}",
         "endDate": f"{last_date.month}.{last_date.day}",
         "spanDays": span_days,
-        "contenders": [
-            {
-                "artist": a["artist"],
-                "artwork": a.get("artwork") or "",
-                "finalPlays": a["plays"],
-                "colorIdx": idx,
-            }
-            for idx, a in enumerate(contenders)
-        ],
+        "contenders": contenders_out,
         "steps": steps,
         "leadChanges": lead_changes,
         "comebackArtist": comeback_artist,
+        "darkhorseWinner": darkhorse_winner,
         "dominantWinner": final_winner,
         "dominanceSteps": leader_step_counts.get(final_winner, 0),
     }
-
 
 def build_period_summary(key, label, sub_label, listens, meta_cache, budget_box, period_type="yearly"):
     total_plays = len(listens)
@@ -934,7 +1068,14 @@ def build_period_summary(key, label, sub_label, listens, meta_cache, budget_box,
         "zones": zones_out,
     }
 
-    monthly_race = build_monthly_race(asc_listens, top_artists, period_type)
+    monthly_race = build_monthly_race(
+        asc_listens,
+        top_artists,
+        period_type,
+        artist_stats=artist_stats,
+        resolve_art_fn=resolve_art_and_meta,
+        cached_meta_fn=cached_meta_only,
+    )
 
     avg_track_sec = round((total_ms / max(1, total_plays)) / 1000) if total_plays > 0 else 210
     top_track_share_pct = round((top_tracks[0]["plays"] / max(1, total_plays)) * 100) if top_tracks else 0
