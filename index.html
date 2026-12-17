@@ -240,6 +240,20 @@
             box-shadow: 0 0 12px rgba(190, 242, 100, 0.85);
             transition: transform 0.15s ease;
         }
+        /* 스토리 모달 & 레이스 화면 밀림 원천 차단 (overflow: clip + inline-size 격리) */
+        #story-stage,
+        .wrapped-race-root {
+            overflow: hidden;
+            overflow: clip !important;
+            max-width: 100%;
+        }
+        .wrapped-race-chips-track {
+            width: 100%;
+            max-width: 100%;
+            contain: layout inline-size;
+            overscroll-behavior-x: contain;
+            -webkit-overflow-scrolling: touch;
+        }
     </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-lb-purple/40 selection:text-white overflow-x-hidden">
@@ -1406,8 +1420,8 @@
         </div>
     </div>
 
-    <div id="recap-story-modal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-black/95 backdrop-blur-md">
-        <div class="relative w-full h-full sm:h-[92vh] sm:max-w-[430px] sm:rounded-[32px] overflow-hidden flex flex-col bg-black shadow-2xl border border-white/10">
+    <div id="recap-story-modal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-black/95 backdrop-blur-md overflow-hidden">
+        <div class="relative w-full min-w-0 h-[100dvh] sm:h-[92dvh] sm:max-w-[430px] sm:rounded-[32px] overflow-hidden flex flex-col bg-black shadow-2xl border border-white/10">
             <canvas id="story-confetti-canvas" class="pointer-events-none absolute inset-0 z-30 w-full h-full"></canvas>
             <div class="absolute top-0 inset-x-0 z-20 px-3 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-2 bg-gradient-to-b from-black/70 via-black/35 to-transparent">
                 <div id="story-progress-bars" class="flex items-center gap-[3px] mb-2.5"></div>
@@ -1435,9 +1449,9 @@
                     </div>
                 </div>
             </div>
-            <div id="story-stage" class="relative flex-1 w-full overflow-hidden select-none cursor-pointer"></div>
+            <div id="story-stage" class="relative flex-1 w-full min-w-0 min-h-0 overflow-hidden select-none cursor-pointer"></div>
             <div id="story-overlay-layer" class="pointer-events-none absolute inset-0 z-40"></div>
-            <div class="relative z-20 bg-black px-4 pt-3 pb-[calc(0.9rem+env(safe-area-inset-bottom))] flex items-center gap-2.5 border-t border-white/10">
+            <div class="relative z-20 shrink-0 bg-black px-4 pt-3 pb-[calc(0.9rem+env(safe-area-inset-bottom))] flex items-center gap-2.5 border-t border-white/10">
                 <button id="btn-story-save-png" type="button" title="요약 포스터 PNG 저장" class="keep-white w-11 h-11 rounded-full border border-white/25 hover:bg-white/10 text-white flex items-center justify-center shrink-0 transition active:scale-95">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
                 </button>
@@ -1542,7 +1556,7 @@
     <script src="./js/home.js" defer></script>
     <script src="./js/melon.js" defer></script>
     <script src="./js/recap.js?v=20261217v2" defer></script>
-    <script src="./js/wrapped.js?v=20261218v3" defer></script>
+    <script src="./js/wrapped.js?v=20261218v5" defer></script>
     <script src="./js/insights.js" defer></script>
     <script src="./js/main.js" defer></script>
 
