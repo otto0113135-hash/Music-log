@@ -3,9 +3,16 @@
  * [js/recap.js] 스튜디오 탭 (리캡 아카이브 · 풀스크린 스토리 · 결산 카드 · 콜라주)
  * - 결산 리포트 카드(Canvas PNG) & 3×3 앨범 커버 콜라주 생성/다운로드
  * - 재생 기록 CSV / JSON 내보내기 및 요약 텍스트 복사
- * - 주간·월간·연간 영구 리캡 아카이브(recap-archive.json)
- * - 풀스크린 리캡 스토리 뷰어 (퀴즈, 엉뚱 어워즈, 30초 BGM, 콘페티,
- *   카드/영수증/페스티벌 3종 요약 스타일 PNG 저장, GitHub Actions 원격 갱신)
+ * - 1주·1달·분기·반기·1년 영구 리캡 아카이브(recap-archive.json)
+ * - YouTube 리캡 전용: 밝은 크림 페이퍼 · 감성 다이어리 & 아카이브형
+ *   · 다크모드/삼성 브라우저 색 반전 방어 (크림 페이퍼 + 차콜 잉크 + 숫자 배지 보정)
+ *   · 첫곡 ▶ 마지막곡 북엔드 (탭 시 30초 BGM), 4구간 시간대 무드 시 (구간별 대표곡 탭 재생)
+ *   · 몰입의 하루 일기, 주간 스크랩, 마일스톤 연대기
+ *   · 1위 테마곡 + TOP 5 한눈에 보기(중복 카운트다운 제거, 탭 즉시 BGM 재생)
+ *   · 명반 선반, 카세트 장르 믹스, 3×3 성향 지도
+ *   · 1위 뮤즈 + TOP 5 아티스트 명단, 최애 아티스트 ★ 달력, 기간 비교, 월별 폴라로이드 앨범
+ *   · 카드 / 영수증 / 페스티벌 3종 요약 포스터 PNG 저장, GitHub Actions 원격 갱신
+ *   · 구 JSON 하위 호환 폴백 완전 지원
  * ============================================================================
  */
 
@@ -339,22 +346,23 @@
             style: safeStorage.get('lbkr_recap_style_v1', 'ytm') === 'wrapped' ? 'wrapped' : 'ytm',
             activeStory: null, slideIndex: 0, slides: [],
             themeIndex: 0, paused: false, autoTimer: null, bgmMuted: false, summaryStyle: 'card',
-            quizAnswered: false, quizPickedIdx: -1,
-            artistQuizAnswered: false, artistQuizPickedIdx: -1,
             polaroidIndex: 0, polaroidTimer: null, polaroidAutoPaused: false,
+            activeTrackRow: 0, activeArtistRow: 0, activeAlbumRow: 0,
             sessionCopy: null,
         };
 
         const RECAP_PERIOD_TYPES = ['weekly', 'monthly', 'quarterly', 'halfyearly', 'yearly'];
 
+        // 밝은 파스텔·크림 문구점/다이어리 팔레트 (Spotify 랩드의 피치 블랙 네온과 완전히 대비)
         const STORY_THEMES = [
-            { name: '네온 팝', pattern: 'story-pattern-dots', exportColors: ['#56ccf2', '#f0f9ff', '#fef08a'], bgs: ['linear-gradient(155deg,#38bdf8 0%,#c4b5fd 52%,#fbcfe8 100%)','linear-gradient(160deg,#f472b6 0%,#fde68a 52%,#a7f3d0 100%)','linear-gradient(155deg,#fb7185 0%,#f9a8d4 48%,#c7d2fe 100%)','linear-gradient(160deg,#60a5fa 0%,#a5f3fc 52%,#f0abfc 100%)','linear-gradient(155deg,#fda4af 0%,#fef3c7 50%,#bfdbfe 100%)'] },
-            { name: '선셋 바이브', pattern: 'story-pattern-diag', exportColors: ['#ff7e5f', '#feb47b', '#ffd1dc'], bgs: ['linear-gradient(160deg,#ff6b6b 0%,#ffa07a 52%,#ffe66d 100%)','linear-gradient(155deg,#f97316 0%,#fb7185 50%,#f5d0fe 100%)','linear-gradient(160deg,#fb923c 0%,#fde047 52%,#fca5a5 100%)','linear-gradient(155deg,#ec4899 0%,#f43f5e 48%,#fcd34d 100%)','linear-gradient(160deg,#fda4af 0%,#fdba74 52%,#fef08a 100%)'] },
-            { name: '오로라 민트', pattern: 'story-pattern-grid', exportColors: ['#34d399', '#a7f3d0', '#7dd3fc'], bgs: ['linear-gradient(160deg,#10b981 0%,#6ee7b7 48%,#93c5fd 100%)','linear-gradient(155deg,#06b6d4 0%,#67e8f9 50%,#bbf7d0 100%)','linear-gradient(160deg,#2dd4bf 0%,#a5f3fc 52%,#ddd6fe 100%)','linear-gradient(155deg,#22c55e 0%,#bef264 52%,#99f6e4 100%)','linear-gradient(160deg,#34d399 0%,#bae6fd 52%,#fef08a 100%)'] },
-            { name: '코발트 웨이브', pattern: 'story-pattern-rings', exportColors: ['#6366f1', '#93c5fd', '#c4b5fd'], bgs: ['linear-gradient(160deg,#4f46e5 0%,#818cf8 50%,#bae6fd 100%)','linear-gradient(155deg,#2563eb 0%,#60a5fa 50%,#e0e7ff 100%)','linear-gradient(160deg,#7c3aed 0%,#a78bfa 50%,#93c5fd 100%)','linear-gradient(155deg,#0284c7 0%,#38bdf8 50%,#ddd6fe 100%)','linear-gradient(160deg,#6366f1 0%,#a5b4fc 50%,#fbcfe8 100%)'] },
-            { name: '레트로 크림', pattern: 'story-pattern-dots', exportColors: ['#fde68a', '#fed7aa', '#bbf7d0'], bgs: ['linear-gradient(160deg,#f59e0b 0%,#fde68a 52%,#fef3c7 100%)','linear-gradient(155deg,#fb923c 0%,#fed7aa 50%,#d9f99d 100%)','linear-gradient(160deg,#eab308 0%,#fef08a 52%,#fecdd3 100%)','linear-gradient(155deg,#f472b6 0%,#fde68a 52%,#e0f2fe 100%)','linear-gradient(160deg,#fbbf24 0%,#fed7aa 52%,#bae6fd 100%)'] },
-            { name: '베리 드림', pattern: 'story-pattern-grid', exportColors: ['#c084fc', '#f472b6', '#e0e7ff'], bgs: ['linear-gradient(160deg,#9333ea 0%,#e879f9 50%,#fbcfe8 100%)','linear-gradient(155deg,#db2777 0%,#f472b6 50%,#ddd6fe 100%)','linear-gradient(160deg,#a855f7 0%,#c084fc 50%,#bae6fd 100%)','linear-gradient(155deg,#ec4899 0%,#fda4af 50%,#e9d5ff 100%)','linear-gradient(160deg,#c084fc 0%,#f9a8d4 50%,#fef08a 100%)'] },
+            { name: '크림 다이어리', pattern: 'story-pattern-dots', exportColors: ['#fde68a', '#fef9ef', '#fed7aa'], bgs: ['linear-gradient(155deg,#fef3c7 0%,#fde68a 48%,#fed7aa 100%)','linear-gradient(160deg,#fce7f3 0%,#fef3c7 52%,#d1fae5 100%)','linear-gradient(155deg,#e0f2fe 0%,#fef9c3 52%,#fce7f3 100%)','linear-gradient(160deg,#dcfce7 0%,#fef3c7 52%,#e0e7ff 100%)','linear-gradient(155deg,#ffedd5 0%,#fef9ef 50%,#bae6fd 100%)'] },
+            { name: '코랄 노을 노트', pattern: 'story-pattern-diag', exportColors: ['#fda4af', '#fff1f2', '#fde68a'], bgs: ['linear-gradient(160deg,#fecdd3 0%,#fed7aa 52%,#fef08a 100%)','linear-gradient(155deg,#fbcfe8 0%,#ffedd5 50%,#e0e7ff 100%)','linear-gradient(160deg,#fed7aa 0%,#fef3c7 52%,#fecaca 100%)','linear-gradient(155deg,#f5d0fe 0%,#fecdd3 48%,#fef08a 100%)','linear-gradient(160deg,#ffe4e6 0%,#fde68a 52%,#d1fae5 100%)'] },
+            { name: '민트 산책집', pattern: 'story-pattern-grid', exportColors: ['#a7f3d0', '#ecfdf5', '#bae6fd'], bgs: ['linear-gradient(160deg,#a7f3d0 0%,#d1fae5 48%,#bae6fd 100%)','linear-gradient(155deg,#99f6e4 0%,#ecfeff 50%,#fef9c3 100%)','linear-gradient(160deg,#bbf7d0 0%,#e0f2fe 52%,#ede9fe 100%)','linear-gradient(155deg,#d9f99d 0%,#ecfdf5 52%,#bae6fd 100%)','linear-gradient(160deg,#a7f3d0 0%,#fef3c7 52%,#e0e7ff 100%)'] },
+            { name: '라벤더 엽서', pattern: 'story-pattern-rings', exportColors: ['#c4b5fd', '#f5f3ff', '#bae6fd'], bgs: ['linear-gradient(160deg,#ddd6fe 0%,#e0e7ff 50%,#bae6fd 100%)','linear-gradient(155deg,#c7d2fe 0%,#f5f3ff 50%,#fbcfe8 100%)','linear-gradient(160deg,#e9d5ff 0%,#dbeafe 52%,#fef3c7 100%)','linear-gradient(155deg,#bae6fd 0%,#ede9fe 50%,#fce7f3 100%)','linear-gradient(160deg,#ddd6fe 0%,#fce7f3 52%,#d1fae5 100%)'] },
+            { name: '레몬 피크닉', pattern: 'story-pattern-dots', exportColors: ['#fef08a', '#fefce8', '#bbf7d0'], bgs: ['linear-gradient(160deg,#fef08a 0%,#fef9c3 52%,#d9f99d 100%)','linear-gradient(155deg,#fed7aa 0%,#fef9c3 50%,#bbf7d0 100%)','linear-gradient(160deg,#fde68a 0%,#fffbeb 52%,#fecdd3 100%)','linear-gradient(155deg,#fbcfe8 0%,#fef08a 52%,#bae6fd 100%)','linear-gradient(160deg,#fef08a 0%,#fed7aa 52%,#c7d2fe 100%)'] },
+            { name: '로즈 필름', pattern: 'story-pattern-grid', exportColors: ['#f9a8d4', '#fdf2f8', '#e0e7ff'], bgs: ['linear-gradient(160deg,#f5d0fe 0%,#fbcfe8 50%,#fef3c7 100%)','linear-gradient(155deg,#fbcfe8 0%,#fce7f3 50%,#ddd6fe 100%)','linear-gradient(160deg,#e9d5ff 0%,#fce7f3 52%,#bae6fd 100%)','linear-gradient(155deg,#fecdd3 0%,#fdf2f8 50%,#e0e7ff 100%)','linear-gradient(160deg,#f5d0fe 0%,#fecdd3 50%,#fef08a 100%)'] },
         ];
+
         function pickThemeIndexForRecap(recap) {
             const key = String((recap && recap.key) || 'default');
             let h = 0;
@@ -473,6 +481,78 @@
             return { username: matchedKey, bucket: usersObj[matchedKey] };
         }
 
+        // =====================================================================
+        // 🛡️ 구 JSON 하위 호환 폴백 헬퍼 (리캡/다이어리 전용 지표 보정)
+        // =====================================================================
+        function resolveRecapTimeMood(recap) {
+            if (recap && recap.timeMood && Array.isArray(recap.timeMood.zones) && recap.timeMood.zones.length > 0) {
+                return recap.timeMood;
+            }
+            const hourly = (recap && Array.isArray(recap.hourly) && recap.hourly.length === 24) ? recap.hourly : Array(24).fill(0);
+            const weekday = (recap && Array.isArray(recap.weekday) && recap.weekday.length === 7) ? recap.weekday : Array(7).fill(0);
+            const sumArr = (arr, s, e) => arr.slice(s, e).reduce((acc, v) => acc + (Number(v) || 0), 0);
+            const total = Math.max(1, sumArr(hourly, 0, 24) || Number((recap && recap.totalPlays) || 1));
+
+            const defs = [
+                { key: 'dawn', label: '새벽', range: '00~05시', plays: sumArr(hourly, 0, 6), moodTitle: '🌙 새벽 감성 수집가', moodPoem: '모두가 잠든 고요한 새벽, 음악이 가장 깊은 위로가 되어준 시간' },
+                { key: 'morning', label: '아침', range: '06~11시', plays: sumArr(hourly, 6, 12), moodTitle: '🌅 모닝 리듬 메이커', moodPoem: '하루의 시작을 깨우는 첫 비트, 상쾌하게 에너지를 채워준 아침' },
+                { key: 'afternoon', label: '오후', range: '12~17시', plays: sumArr(hourly, 12, 18), moodTitle: '☀️ 데이타임 크루저', moodPoem: '분주한 오후의 공기를 나만의 템포로 바꿔준 낮의 플레이리스트' },
+                { key: 'night', label: '저녁·밤', range: '18~23시', plays: sumArr(hourly, 18, 24), moodTitle: '🌃 나이트 무드 드리머', moodPoem: '하루의 피로를 내려놓고 내 취향에 온전히 몰입한 밤의 기록' },
+            ];
+            let dom = defs[0];
+            defs.forEach(z => { if (z.plays > dom.plays) dom = z; });
+            const wTotal = Math.max(1, weekday.reduce((a, b) => a + (Number(b) || 0), 0));
+            const weekendPct = Math.round((((weekday[5] || 0) + (weekday[6] || 0)) / wTotal) * 100);
+            const nightOwlPct = Math.round(((sumArr(hourly, 22, 24) + sumArr(hourly, 0, 5)) / total) * 100);
+            return {
+                dominant: dom.key,
+                dominantLabel: dom.label,
+                dominantRange: dom.range,
+                moodTitle: dom.moodTitle,
+                moodPoem: dom.moodPoem,
+                weekendPct,
+                weekdayPct: Math.max(0, 100 - weekendPct),
+                nightOwlPct,
+                zones: defs.map(z => ({
+                    key: z.key,
+                    label: z.label,
+                    range: z.range,
+                    plays: z.plays,
+                    pct: Math.round((z.plays / total) * 100),
+                    topArtist: '',
+                    topTrack: '',
+                    topTrackPlays: 0,
+                    artwork: '',
+                })),
+            };
+        }
+
+        function resolveRecapBingeDay(recap) {
+            if (recap && recap.bingeDay) return recap.bingeDay;
+            const bd = recap && recap.busiestDay;
+            if (!bd) return null;
+            const activeDays = Math.max(1, Number((recap && recap.activeDays) || 1));
+            const avgDaily = Number(((Number((recap && recap.totalPlays) || bd.plays) / activeDays)).toFixed(1));
+            return {
+                date: bd.date || '',
+                label: bd.label || '',
+                plays: bd.plays || 0,
+                minutes: bd.minutes || 0,
+                hours: Number(((bd.minutes || 0) / 60).toFixed(1)),
+                avgDailyPlays: avgDaily,
+                ratioToAvg: Number(((bd.plays || 0) / Math.max(0.5, avgDaily)).toFixed(1)),
+                peakHour: -1,
+                peakHourPlays: 0,
+                uniqueTracks: 0,
+                topArtist: bd.topArtist || '',
+                topTrack: bd.topTrack || '',
+                topTrackPlays: 0,
+                artwork: bd.artwork || '',
+                previewUrl: bd.previewUrl || '',
+                top3Tracks: bd.topTrack ? [{ artist: bd.topArtist || '', track: bd.topTrack, plays: 0 }] : [],
+            };
+        }
+
         function buildLiveFallbackStory() {
             const d = state.computed;
             if (!d || d.totalListens === 0) return null;
@@ -512,9 +592,11 @@
                 plays: g.count,
                 pct: g.pct,
             }));
-            const oldestListen = (d.recentListens && d.recentListens.length > 0) ? d.recentListens[d.recentListens.length - 1] : null;
+            const recents = d.recentListens || [];
+            const oldestListen = recents.length > 0 ? recents[recents.length - 1] : null;
+            const newestListen = recents.length > 0 ? recents[0] : null;
             const ptypeMap = { this_week: 'weekly', this_month: 'monthly', this_year: 'yearly', all_time: 'yearly' };
-            return {
+            const base = {
                 key: state.period,
                 periodType: ptypeMap[state.period] || 'weekly',
                 label: `${PERIOD_LABELS[state.period]} 미리보기`,
@@ -532,6 +614,13 @@
                     dateLabel: formatExactDateKR(oldestListen.listenedAt),
                     timeLabel: '',
                     artwork: getCachedArtwork(oldestListen.artist, oldestListen.track, oldestListen.caaReleaseMbid, oldestListen.caaId) || '',
+                } : null,
+                lastTrack: newestListen ? {
+                    track: newestListen.track,
+                    artist: newestListen.artist,
+                    dateLabel: formatExactDateKR(newestListen.listenedAt),
+                    timeLabel: '',
+                    artwork: getCachedArtwork(newestListen.artist, newestListen.track, newestListen.caaReleaseMbid, newestListen.caaId) || '',
                 } : null,
                 hourly: d.hourly || Array(24).fill(0),
                 weekday: d.daily || Array(7).fill(0),
@@ -552,6 +641,8 @@
                 },
                 prev: null,
             };
+            base.timeMood = resolveRecapTimeMood(base);
+            return base;
         }
 
         function renderRecapArchivePanel() {
@@ -560,7 +651,6 @@
             const gridEl = document.getElementById('recap-period-grid');
             if (!gridEl) return;
 
-            // 스타일 토글 버튼(YouTube 리캡 / Spotify 랩드) 갱신
             document.querySelectorAll('.recap-style-btn').forEach(btn => {
                 const active = btn.dataset.rstyle === recapArchiveState.style;
                 if (btn.dataset.rstyle === 'wrapped') {
@@ -569,12 +659,11 @@
                         : 'recap-style-btn py-2 px-3 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition flex items-center justify-center gap-1.5';
                 } else {
                     btn.className = active
-                        ? 'recap-style-btn py-2 px-3 rounded-xl text-xs font-extrabold bg-sp-green text-sp-fg shadow transition flex items-center justify-center gap-1.5'
+                        ? 'recap-style-btn py-2 px-3 rounded-xl text-xs font-extrabold bg-amber-300 text-stone-950 shadow transition flex items-center justify-center gap-1.5'
                         : 'recap-style-btn py-2 px-3 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition flex items-center justify-center gap-1.5';
                 }
             });
 
-            // 5분할 기간 탭 갱신
             document.querySelectorAll('.recap-type-btn').forEach(btn => {
                 const active = btn.dataset.rtype === recapArchiveState.type;
                 btn.className = active
@@ -596,7 +685,7 @@
                         <p class="text-xs text-slate-400">GitHub Actions에서 <strong class="text-white">Update Music Recap Archive</strong>를 1회 실행하면<br>1주 · 1달 · 분기 · 반기 · 1년 리캡/랩드가 영구 저장됩니다.</p>
                         <button id="btn-preview-live-story" type="button"
                             class="px-4 py-2 rounded-xl bg-sp-green hover:bg-sp-greenBright text-sp-fg text-xs font-extrabold shadow transition active:scale-95">
-                            ✨ 현재 기록으로 ${recapArchiveState.style === 'wrapped' ? '랩드' : '리캡'} 미리보기
+                            ✨ 현재 기록으로 ${recapArchiveState.style === 'wrapped' ? '랩드(퀴즈·레이스)' : '리캡(감성 다이어리)'} 미리보기
                         </button>
                     </div>
                 `;
@@ -614,7 +703,9 @@
                 return;
             }
 
-            const modeHint = recapArchiveState.style === 'wrapped' ? '✨ Spotify 랩드 모드' : '▶ YouTube 리캡 모드';
+            const modeHint = recapArchiveState.style === 'wrapped'
+                ? '🎮 Spotify 랩드 (퀴즈·TMI·레이스·3D카드)'
+                : '📖 YouTube 리캡 (감성 다이어리·아카이브)';
             metaEl.textContent = `@${found.username} · ${modeHint} · 누적 ${(found.bucket.totalListens || 0).toLocaleString()}곡 · 갱신 ${recapArchiveState.data.updatedAt || ''}`;
 
             const periodMap = found.bucket[recapArchiveState.type] || {};
@@ -654,13 +745,13 @@
             gridEl.innerHTML = filteredKeys.map(k => {
                 const item = periodMap[k];
                 const topArtist = (item.topArtists && item.topArtists[0]) ? item.topArtists[0].artist : '-';
-                const emoji = isWrappedStyle ? '✨' : ((item.personality && item.personality.emoji) || '🎧');
+                const emoji = isWrappedStyle ? '🎮' : '📖';
                 const shortTitle = recapArchiveState.type === 'yearly'
                     ? item.label
                     : item.label.replace(/^\d{4}년\s*/, '');
                 return `
                     <button type="button" data-rkey="${escapeHTML(k)}"
-                        class="recap-period-card group text-left p-3.5 rounded-2xl ${isWrappedStyle ? 'bg-gradient-to-br from-[#0e141f] to-[#0b0d14] hover:from-[#12202d] hover:to-[#0f1320] border-emerald-500/30 hover:border-emerald-400' : 'bg-lb-bg/90 hover:bg-lb-elevated border-lb-border hover:border-sp-green/60'} border transition active:scale-[0.98] space-y-1.5">
+                        class="recap-period-card group text-left p-3.5 rounded-2xl ${isWrappedStyle ? 'bg-gradient-to-br from-[#0e141f] to-[#0b0d14] hover:from-[#12202d] hover:to-[#0f1320] border-emerald-500/30 hover:border-emerald-400' : 'bg-lb-bg/90 hover:bg-lb-elevated border-amber-400/25 hover:border-amber-300/70'} border transition active:scale-[0.98] space-y-1.5">
                         <div class="flex items-center justify-between gap-1">
                             <span class="text-sm font-black text-white group-hover:text-sp-green transition">${escapeHTML(shortTitle)}</span>
                             <span class="text-base">${emoji}</span>
@@ -683,7 +774,7 @@
         }
 
         // =====================================================================
-        // 🎲 리캡 랜덤 문구 조합기 · 퀴즈 · 어워즈 · BGM · 3종 요약 스타일 엔진
+        // 📖 YouTube 리캡 전용 감성 다이어리 카피 생성기 · 공용 콘페티/카운트업
         // =====================================================================
         const storyPreviewCache = {};
 
@@ -691,238 +782,51 @@
             return arr[Math.floor(Math.random() * arr.length)];
         }
 
-        function buildRandomTimeAnalogy(mins) {
+        function buildDiaryTimeAnalogy(mins) {
             const m = Math.max(1, Number(mins) || 1);
             const pool = [
-                { icon: '🚄', text: `서울↔부산 KTX 약 ${(m / 160).toFixed(1)}번 탈 시간` },
-                { icon: '🎬', text: `영화 약 ${(m / 120).toFixed(1)}편 정주행할 시간` },
-                { icon: '✈️', text: `인천↔도쿄 비행기 ${(m / 145).toFixed(1)}번 날아갈 시간` },
-                { icon: '🍜', text: `라면 약 ${Math.max(1, Math.round(m / 4)).toLocaleString()}봉지 끓일 시간` },
-                { icon: '📺', text: `드라마 약 ${(m / 60).toFixed(1)}화 정주행할 시간` },
-                { icon: '⚾', text: `야구 경기 약 ${(m / 180).toFixed(1)}게임 풀관람할 시간` },
-                { icon: '☕', text: `아이스 아메리카노 ${Math.max(1, Math.round(m / 30))}잔 느긋하게 마실 시간` },
-                { icon: '🏃', text: `마라톤 풀코스 약 ${(m / 240).toFixed(1)}번 뛸 시간` },
+                { icon: '🎬', text: `장편 영화 ${(m / 120).toFixed(1)}편을 이어 본 만큼의 여운` },
+                { icon: '🚄', text: `창밖 풍경을 보며 KTX를 ${(m / 160).toFixed(1)}번 탄 시간` },
+                { icon: '☕', text: `좋아하는 카페에서 커피 ${Math.max(1, Math.round(m / 40))}잔을 비운 여유` },
+                { icon: '📖', text: `에세이 한 권을 ${Math.max(1, (m / 180)).toFixed(1)}번 정독할 만큼의 기록` },
+                { icon: '✈️', text: `인천에서 도쿄까지 ${(m / 145).toFixed(1)}번 오간 비행의 사운드트랙` },
+                { icon: '🚶', text: `밤공기를 마시며 산책 ${Math.max(1, Math.round(m / 35))}번을 채운 발걸음` },
             ];
             return pickRandom(pool);
         }
 
-        function buildRandomAwards(recap) {
-            const awards = [];
-            const t1 = (recap.topTracks || [])[0];
-            const a1 = (recap.topArtists || [])[0];
-            const g1 = (recap.topGenres || [])[0];
-            const totalPlays = Math.max(1, recap.totalPlays || 1);
-
-            if (t1) {
-                const share = Math.round((t1.plays / totalPlays) * 100);
-                const title = pickRandom(['🔁 한 곡 패기상', '💿 리플레이 버튼 파괴상', '🎧 고막 점령상', '🔂 무한반복 장인상']);
-                const comment = pickRandom([
-                    `이 노래에 무슨 일 있었나요? ${t1.plays}번이나 돌렸네요`,
-                    `전체 재생의 ${share}%를 혼자 씹어먹은 집착의 1위곡`,
-                    `전주 1초만 나와도 자동 흥얼거림 예약 완료 (${t1.plays}회)`,
-                    `이쯤 되면 이 노래 저작권 지분 0.01% 인정해줘야 함`,
-                ]);
-                awards.push({ badge: title, winner: `${t1.track}`, sub: t1.artist, comment });
-            }
-
-            const prevArtists = (recap.prev && recap.prev.topArtists) || [];
-            const curArtists = recap.topArtists || [];
-            if (prevArtists.length > 0 && curArtists.length > 0) {
-                const prevMap = new Map(prevArtists.map((a, i) => [a.artist.toLowerCase(), i + 1]));
-                const curMap = new Map(curArtists.map((a, i) => [a.artist.toLowerCase(), i + 1]));
-
-                const newcomer = curArtists.find(a => !prevMap.has(a.artist.toLowerCase()));
-                const dropped = prevArtists.find(a => !curMap.has(a.artist.toLowerCase()));
-
-                if (newcomer) {
-                    awards.push({
-                        badge: pickRandom(['🔥 갑분 떡상상', '🚀 차트 급발진상', '⚡ 갑자기 꽂힌 가수상']),
-                        winner: newcomer.artist,
-                        sub: `${recap.prev.label}엔 없던 새 얼굴`,
-                        comment: pickRandom([
-                            `지난 기간엔 안 보이더니 갑자기 TOP ${curMap.get(newcomer.artist.toLowerCase())} 입성!`,
-                            `한 번 듣더니 그대로 입덕해버린 ${newcomer.plays}회 재생`,
-                            `이번 기간 알고리즘이 제대로 일한 주인공`,
-                        ]),
-                    });
-                }
-                if (dropped) {
-                    awards.push({
-                        badge: pickRandom(['🧊 식어버린 사랑상', '💨 어디 가셨나요상', '❄️ 잠깐 멀어진 최애상']),
-                        winner: dropped.artist,
-                        sub: `${recap.prev.label} ${prevMap.get(dropped.artist.toLowerCase())}위 → 순위권 밖`,
-                        comment: pickRandom([
-                            `지난번엔 그렇게 좋아하더니 이번엔 쿨하게 손절(?)`,
-                            `잠깐 권태기 온 듯한 최애... 조만간 다시 찾을 예정`,
-                            `사람 마음이란 참 갈대 같다는 걸 보여준 기록`,
-                        ]),
-                    });
-                }
-            } else if (a1) {
-                awards.push({
-                    badge: pickRandom(['👑 최애 몰빵상', '💖 일편단심 리스너상', '🎤 공식 팬클럽 1호상']),
-                    winner: a1.artist,
-                    sub: `전체 청취의 ${a1.sharePct || 0}% 차지`,
-                    comment: pickRandom([
-                        `플레이리스트 틀면 열에 ${Math.max(1, Math.round((a1.sharePct || 10) / 10))}번은 이 가수 목소리`,
-                        `${a1.minutes}분 동안 귀 호강 제대로 시켜준 최애`,
-                        `다른 가수들이 질투할 정도의 압도적 지분율`,
-                    ]),
-                });
-            }
-
-            const divPct = (recap.personality && recap.personality.diversityPct) || 50;
-            if (g1 && g1.pct >= 45) {
-                awards.push({
-                    badge: pickRandom(['🎯 장르 외길상', '🍱 지독한 편식상', '🧭 취향 확고상']),
-                    winner: `${g1.genre} (${g1.pct}%)`,
-                    sub: `다양성 지수 ${divPct}%`,
-                    comment: pickRandom([
-                        `이 정도면 ${g1.genre} 홍보대사 위촉장 받아야 할 수준`,
-                        `한 우물만 깊게 파는 뚝심 있는 리스닝 스타일`,
-                    ]),
-                });
-            } else {
-                awards.push({
-                    badge: divPct >= 65 ? pickRandom(['🌍 잡식성 리스너상', '🧭 음악 콜럼버스상']) : pickRandom(['⚖️ 황금 밸런스상', '🎚️ 취향 조율사상']),
-                    winner: `곡 다양성 ${divPct}%`,
-                    sub: `${(recap.uniqueArtists || 0).toLocaleString()}명의 아티스트 탐색`,
-                    comment: divPct >= 65
-                        ? pickRandom(['신곡부터 명곡까지 가리지 않고 다 섭렵하는 귀', '플레이리스트가 지루할 틈이 없는 탐험가 타입'])
-                        : pickRandom(['최애곡 반복과 신곡 탐험 사이의 완벽한 줄타기', '익숙함과 새로움을 기가 막히게 섞어 듣는 스타일']),
-                });
-            }
-
-            return awards.slice(0, 3);
-        }
-
-        function generateStorySessionCopy(recap) {
+        function generateDiarySessionCopy(recap) {
             const t1 = (recap.topTracks || [])[0];
             const a1 = (recap.topArtists || [])[0];
             const streak = recap.longestStreak || 0;
 
-            const introHead = pickRandom([
-                `${recap.label}의 사운드트랙이 도착했어요`,
-                `${recap.label} 봉인 해제! 뭐 들었나 볼까요?`,
-                `귀가 기억하는 ${recap.label} 음악 결산`,
-                `스킵 없이 달려온 ${recap.label} 플레이리스트`,
-                `${recap.label}, 내 고막을 점령한 기록들`,
-                `이번 ${recap.label} 팩트 체크 가볼까요?`,
-            ]);
-            const introEmoji = pickRandom(['🎧✨', '💿🔥', '🎵🚀', '📻⚡', '🎤🌈', '🪩🎶']);
-            const timeHead = pickRandom([
-                '이 기간 동안 음악과 함께한 시간',
-                '이어폰·스피커가 열일한 총 시간',
-                '고막이 호강한 누적 시간은...',
-                '재생 버튼 눌러둔 총 시간 공개!',
-            ]);
-            const streakLine = streak >= 7
-                ? pickRandom([
-                    `🔥 무려 ${streak}일 연속 출석! 음악 없인 못 사는 타입`,
-                    `🔥 ${streak}일간 하루도 안 빠지고 재생 완료!`,
-                    `🔥 ${streak}일 연속 스트릭 달성 — 이 구역 성실 리스너`,
-                ])
-                : pickRandom([
-                    `🔥 최장 ${streak}일 연속으로 음악과 함께했어요`,
-                    `🔥 ${streak}일 연속 리듬 타기 성공!`,
-                    `🔥 연속 ${streak}일 기록! 다음엔 더 길게 가볼까요?`,
-                ]);
-            const track1Head = pickRandom([
-                `${recap.label} 고막 지분 1위곡`,
-                '재생 버튼 닳도록 들은 그 노래',
-                '이 기간의 공식 테마곡은 바로...',
-                `${recap.label} 가장 많이 들은 노래`,
-            ]);
-            const track1Roast = t1 ? pickRandom([
-                `"${t1.plays}번이나 들었으면 거의 외웠겠는데요?"`,
-                `"전주만 나와도 자동 흥얼거림 유발곡"`,
-                `"이 노래 틀 때마다 기분 좋아지는 거 맞죠?"`,
-                `"이 기간의 BGM 담당, ${t1.minutes}분 열일 완료!"`,
-                `"무한반복 눌러두고 멍때리기 딱 좋은 1위곡"`,
-            ]) : '';
-            const artist1Head = pickRandom([
-                '이 기간의 절대적 최애 아티스트',
-                '내 플레이리스트를 지배한 목소리',
-                '가장 오래 함께한 아티스트는...',
-                '이쯤 되면 찐팬 인증! 1위 아티스트',
-            ]);
-            const artist1Roast = a1 ? pickRandom([
-                `내 청취의 ${a1.sharePct}%를 혼자 책임졌어요`,
-                `${a1.minutes.toLocaleString()}분 동안 귀 호강 제대로 시켜준 최애`,
-                `플레이리스트 틀면 자꾸 이 가수 노래가 나오네요`,
-                `총 ${a1.plays}회 재생! 팬심 제대로 증명 완료`,
-            ]) : '';
-            const quizPrompt = pickRandom([
-                `🎯 깜짝 퀴즈! ${recap.label} 1위곡은?`,
-                '🤔 기억력 테스트! 가장 많이 들은 노래는?',
-                '🎰 찍어보세요! 내 고막을 점령한 1위는?',
-                '🕵️ 팩트 체크! 진짜 1위곡을 맞혀보세요',
-            ]);
-            const artistQuizPrompt = pickRandom([
-                `🎤 2차 퀴즈! ${recap.label} 1위 아티스트는?`,
-                '👑 과연 내 플레이리스트의 진짜 지배자는?',
-                '🕵️ 아티스트 팩트 체크! 1위 가수를 맞혀보세요',
-            ]);
-            const quizCorrect = pickRandom([
-                '🎉 정답! 역시 귀가 정확히 기억하네요!',
-                '🔥 소름... 한 번에 맞히셨어요!',
-                '👑 찐 리스너 인정! 완벽한 정답입니다',
-                '✨ 역시 최애는 못 속이죠! 정답!',
-            ]);
-            const quizWrong = pickRandom([
-                '😜 의외죠? 사실 진짜 1위는 따로 있었어요!',
-                '🫢 땡! 마음속 1위랑 실제 1위는 달랐네요',
-                '🤣 아쉽지만 오답! 손가락이 더 많이 누른 쪽은...',
-                '🙃 반전 결과! 의외로 이쪽을 제일 많이 들었어요',
-            ]);
-
-            let quizOptions = [];
-            if (recap.topTracks && recap.topTracks.length >= 2) {
-                quizOptions = recap.topTracks.slice(0, Math.min(4, recap.topTracks.length)).map((t, i) => ({
-                    track: t.track,
-                    artist: t.artist,
-                    plays: t.plays,
-                    artwork: t.artwork,
-                    isAnswer: i === 0,
-                }));
-                for (let i = quizOptions.length - 1; i > 0; i--) {
-                    const j = Math.floor(Math.random() * (i + 1));
-                    [quizOptions[i], quizOptions[j]] = [quizOptions[j], quizOptions[i]];
-                }
-            }
-
-            let artistQuizOptions = [];
-            if (recap.topArtists && recap.topArtists.length >= 2) {
-                artistQuizOptions = recap.topArtists.slice(0, Math.min(4, recap.topArtists.length)).map((a, i) => ({
-                    artist: a.artist,
-                    plays: a.plays,
-                    minutes: a.minutes,
-                    artwork: a.artwork,
-                    isAnswer: i === 0,
-                }));
-                for (let i = artistQuizOptions.length - 1; i > 0; i--) {
-                    const j = Math.floor(Math.random() * (i + 1));
-                    [artistQuizOptions[i], artistQuizOptions[j]] = [artistQuizOptions[j], artistQuizOptions[i]];
-                }
-            }
-
             return {
-                introHead,
-                introEmoji,
-                timeHead,
-                timeAnalogy: buildRandomTimeAnalogy(recap.totalMinutes),
-                streakLine,
-                track1Head,
-                track1Roast,
-                artist1Head,
-                artist1Roast,
-                quizPrompt,
-                artistQuizPrompt,
-                quizCorrect,
-                quizWrong,
-                quizOptions,
-                artistQuizOptions,
-                awards: buildRandomAwards(recap),
+                coverTitle: pickRandom([
+                    `${recap.label}의 사운드트랙 일기`,
+                    `${recap.label}, 귀로 기록한 계절의 페이지`,
+                    `오래 꺼내 보고 싶은 ${recap.label} 음악 아카이브`,
+                    `${recap.label}의 공기를 채웠던 선율들`,
+                ]),
+                coverIcon: pickRandom(['📖🎵', '📼✨', '🎞️🎧', '🖋️💿', '🌙📻']),
+                timeHead: pickRandom([
+                    '음악과 나란히 걸었던 시간',
+                    '이 기간을 채워준 선율의 무게',
+                    '일상 사이사이에 스며든 음악 시간',
+                ]),
+                timeAnalogy: buildDiaryTimeAnalogy(recap.totalMinutes),
+                streakNote: streak >= 7
+                    ? `✨ ${streak}일 동안 하루도 빠지지 않고 나만의 사운드트랙을 이어갔어요`
+                    : `✨ 최장 ${streak}일 연속으로 음악과 하루를 열었어요`,
+                track1Note: t1 ? pickRandom([
+                    `"${t1.plays}번의 재생 속에 그 계절의 기분이 고스란히 남아 있어요"`,
+                    `"${t1.minutes}분 동안 곁을 지켜준 ${recap.label}의 메인 테마곡"`,
+                    `"전주만 흘러나와도 그때의 장면이 떠오르는 나의 1위 트랙"`,
+                ]) : '',
+                artist1Note: a1 ? pickRandom([
+                    `전체 기록의 ${a1.sharePct}%를 함께 걸어준 ${recap.label}의 뮤즈`,
+                    `${a1.minutes.toLocaleString()}분 동안 가장 가까이에서 위로가 되어준 목소리`,
+                    `${a1.activeDays || recap.activeDays || 1}일 동안 내 플레이리스트의 중심을 지켜준 아티스트`,
+                ]) : '',
             };
         }
 
@@ -1001,7 +905,7 @@
             if (!url) return '';
             return `
                 <div class="pointer-events-none absolute inset-0 overflow-hidden">
-                    <img src="${escapeHTML(url)}" alt="" class="w-full h-full object-cover scale-125 blur-2xl opacity-35 mix-blend-overlay">
+                    <img src="${escapeHTML(url)}" alt="" class="w-full h-full object-cover scale-125 blur-2xl opacity-20">
                 </div>
             `;
         }
@@ -1013,6 +917,11 @@
             return hit || { artist: artistObj.artist, track: artistObj.artist, previewUrl: artistObj.previewUrl || '' };
         }
 
+        // =====================================================================
+        // 📖 YouTube 리캡 슬라이드 빌더 (감성 다이어리 · 에디토리얼 스프레드형)
+        //   * 랩드와 겹치던 개별 #5→#2 카운트다운/퀴즈/어워즈/레이스 전면 제거!
+        //   * 한눈에 읽는 매거진/다이어리 스프레드 중심으로 기간별 1~6분 확장
+        // =====================================================================
         function buildStorySlides(recap) {
             if (recapArchiveState.style === 'wrapped' && typeof WrappedEngine !== 'undefined') {
                 return WrappedEngine.buildSlides(recap);
@@ -1024,6 +933,7 @@
             const artists = recap.topArtists || [];
             const albums = recap.topAlbums || [];
             const tmItems = recap.monthlyTopTracks || [];
+            const binge = resolveRecapBingeDay(recap);
             const t1 = tracks[0] || null;
             const t2 = tracks[1] || t1;
             const t3 = tracks[2] || t2;
@@ -1033,118 +943,88 @@
                 raw.push({ kind, durMs, bgmTrack: bgmTrack || t1, chapterKey: chapterKey || kind, ...extra });
             };
 
-            // 1주 (~1분, 8~9장)
+            // 1주 (~1분, 8장) — 미니 감성 다이어리
             if (ptype === 'weekly') {
-                add('intro', 6500, t1, 'yt_open');
-                add('time', 7500, t1, 'yt_open');
-                if (tracks.length >= 2) add('quiz', 8000, t2, 'yt_quiz');
-                if (tracks.length > 0) {
-                    add('top_track_1', 8000, t1, 'yt_t1');
-                    add('top_tracks_5', 7500, t1, 'yt_t1');
-                }
-                add('awards', 7500, t3, 'yt_aw');
-                add('personality', 7000, t2, 'yt_per');
-                if (artists.length > 0) add('top_artist_1', 8000, getArtistBgmObj(artists[0], tracks), 'yt_a1');
+                add('diary_cover', 6500, t1, 'yt_open');
+                if (recap.firstTrack || recap.lastTrack) add('bookend_tracks', 8000, recap.firstTrack || t1, 'yt_book');
+                add('time_diary', 7500, t1, 'yt_time');
+                add('time_mood', 8500, t2, 'yt_mood');
+                if (tracks.length > 0) add('top_tracks_spread', 9000, t1, 'yt_t1');
+                add('personality_map', 7500, t2, 'yt_per');
+                if (artists.length > 0) add('top_artist_muse', 8500, getArtistBgmObj(artists[0], tracks), 'yt_a1');
                 add('summary', 9000, t1, 'yt_sum');
             }
-            // 1달 (~2분, 13~14장)
+            // 1달 (~2분, 11~12장) — 월간 감성 스크랩북
             else if (ptype === 'monthly') {
-                add('intro', 7000, t1, 'yt_open');
-                if (recap.firstTrack) add('first_track', 8500, recap.firstTrack, 'yt_first');
-                add('time', 8500, t1, 'yt_time');
-                if (tracks.length >= 2) add('quiz', 9000, t2, 'yt_quiz');
-                if (tracks.length > 0) {
-                    add('top_track_1', 9000, t1, 'yt_t1');
-                    add('top_tracks_5', 8500, t1, 'yt_t1');
-                }
-                if (albums.length > 0) add('top_albums', 8500, { artist: albums[0].artist, track: albums[0].topTrack, previewUrl: albums[0].previewUrl }, 'yt_alb', { albumLimit: 3 });
-                if (recap.topGenres && recap.topGenres.length > 0) add('genres', 8500, t2, 'yt_gen');
-                add('awards', 8500, t3, 'yt_aw');
-                add('personality', 8500, t2, 'yt_per');
-                if (artists.length > 0) add('top_artist_1', 9000, getArtistBgmObj(artists[0], tracks), 'yt_a1');
-                if (recap.topArtistCalendar && recap.topArtistCalendar.totalDays > 0) add('calendar', 8500, getArtistBgmObj(artists[0], tracks), 'yt_a1', { maxMonths: 1 });
-                if (artists.length > 0) add('top_artists_5', 8500, getArtistBgmObj(artists[0], tracks), 'yt_a1');
-                add('summary', 10000, t1, 'yt_sum');
-            }
-            // 분기 (~3분, 17~18장)
-            else if (ptype === 'quarterly') {
-                add('intro', 8000, t1, 'yt_open');
-                if (recap.firstTrack) add('first_track', 9500, recap.firstTrack, 'yt_first');
-                add('time', 9500, t1, 'yt_time');
-                if (recap.busiestDay) add('highlight_day', 10000, { artist: recap.busiestDay.topArtist, track: recap.busiestDay.topTrack, previewUrl: recap.busiestDay.previewUrl }, 'yt_hday');
-                add('rhythm_mood', 9500, t2, 'yt_rhythm');
-                if (tracks.length >= 2) add('quiz', 10000, t2, 'yt_quiz');
-                if (tracks.length > 0) {
-                    add('top_track_1', 10500, t1, 'yt_t1');
-                    add('top_tracks_5', 10000, t1, 'yt_t1');
-                }
-                if (albums.length > 0) add('top_albums', 10000, { artist: albums[0].artist, track: albums[0].topTrack, previewUrl: albums[0].previewUrl }, 'yt_alb', { albumLimit: 3 });
-                if (recap.topGenres && recap.topGenres.length > 0) add('genres', 9500, t3, 'yt_gen');
-                add('awards', 10000, t3, 'yt_aw');
-                add('personality', 9500, t2, 'yt_per');
-                if (artists.length >= 2) add('artist_quiz', 10500, getArtistBgmObj(artists[1], tracks), 'yt_aq');
-                if (artists.length > 0) add('top_artist_1', 10500, getArtistBgmObj(artists[0], tracks), 'yt_a1');
-                if (recap.topArtistCalendar && recap.topArtistCalendar.totalDays > 0) add('calendar', 10000, getArtistBgmObj(artists[0], tracks), 'yt_a1', { maxMonths: 3 });
-                if (artists.length > 0) add('top_artists_5', 10000, getArtistBgmObj(artists[0], tracks), 'yt_a1');
-                if (tmItems.length >= 2) add('polaroid_months', Math.max(13500, tmItems.length * 3600), tmItems[0], 'yt_tm');
+                add('diary_cover', 8000, t1, 'yt_open');
+                if (recap.firstTrack || recap.lastTrack) add('bookend_tracks', 10000, recap.firstTrack || t1, 'yt_book');
+                add('time_diary', 9500, t1, 'yt_time');
+                add('time_mood', 10500, t2, 'yt_mood');
+                if (binge) add('binge_diary', 10000, { artist: binge.topArtist, track: binge.topTrack, previewUrl: binge.previewUrl }, 'yt_binge');
+                if (tracks.length > 0) add('top_tracks_spread', 11000, t1, 'yt_t1');
+                if (albums.length > 0) add('album_shelf', 10000, { artist: albums[0].artist, track: albums[0].topTrack, previewUrl: albums[0].previewUrl }, 'yt_alb', { albumLimit: 3 });
+                if (recap.topGenres && recap.topGenres.length > 0) add('genre_cassette', 9500, t3, 'yt_gen');
+                add('personality_map', 9500, t2, 'yt_per');
+                if (artists.length > 0) add('top_artist_muse', 10500, getArtistBgmObj(artists[0], tracks), 'yt_a1');
+                if (recap.topArtistCalendar && recap.topArtistCalendar.totalDays > 0) add('artist_calendar', 9500, getArtistBgmObj(artists[0], tracks), 'yt_a1', { maxMonths: 1 });
+                if (tmItems.length >= 2) add('polaroid_months', Math.max(12000, tmItems.length * 3000), tmItems[0], 'yt_tm');
                 add('summary', 11000, t1, 'yt_sum');
             }
-            // 반기 (~5분, 22~23장)
-            else if (ptype === 'halfyearly') {
-                add('intro', 9000, t1, 'yt_open');
-                if (recap.firstTrack) add('first_track', 11500, recap.firstTrack, 'yt_first');
-                add('time', 11500, t1, 'yt_time');
-                if (recap.busiestDay) add('highlight_day', 11500, { artist: recap.busiestDay.topArtist, track: recap.busiestDay.topTrack, previewUrl: recap.busiestDay.previewUrl }, 'yt_hday');
-                add('rhythm_mood', 11500, t2, 'yt_rhythm');
-                if (recap.milestones && recap.milestones.length > 0) add('milestone_board', 12000, t2, 'yt_ms');
-                if (tracks.length >= 2) add('quiz', 12000, t2, 'yt_quiz');
-                for (const ri of [4, 3, 2, 1]) {
-                    if (tracks[ri]) add('track_spotlight', 12000, tracks[ri], `yt_ts_${ri}`, { rankIdx: ri });
-                }
-                if (tracks.length > 0) {
-                    add('top_track_1', 13000, t1, 'yt_t1');
-                    add('top_tracks_5', 12000, t1, 'yt_t1');
-                }
-                if (albums.length > 0) add('top_albums', 12000, { artist: albums[0].artist, track: albums[0].topTrack, previewUrl: albums[0].previewUrl }, 'yt_alb', { albumLimit: 5 });
-                if (recap.topGenres && recap.topGenres.length > 0) add('genres', 11500, t3, 'yt_gen');
-                add('awards', 12000, t3, 'yt_aw');
-                add('personality', 11500, t2, 'yt_per');
-                if (artists.length >= 2) add('artist_quiz', 12000, getArtistBgmObj(artists[1], tracks), 'yt_aq');
-                if (artists.length > 0) add('top_artist_1', 12500, getArtistBgmObj(artists[0], tracks), 'yt_a1');
-                if (recap.topArtistCalendar && recap.topArtistCalendar.totalDays > 0) add('calendar', 12000, getArtistBgmObj(artists[0], tracks), 'yt_a1', { maxMonths: 6 });
-                if (artists.length > 0) add('top_artists_5', 11500, getArtistBgmObj(artists[0], tracks), 'yt_a1');
-                if (tmItems.length >= 2) add('polaroid_months', Math.max(19500, tmItems.length * 3200), tmItems[0], 'yt_tm');
-                add('summary', 13000, t1, 'yt_sum');
+            // 분기 (~3분, 13~14장) — 계절 에디토리얼 다이어리
+            else if (ptype === 'quarterly') {
+                add('diary_cover', 9500, t1, 'yt_open');
+                if (recap.firstTrack || recap.lastTrack) add('bookend_tracks', 12000, recap.firstTrack || t1, 'yt_book');
+                add('time_diary', 11500, t1, 'yt_time');
+                add('time_mood', 12500, t2, 'yt_mood');
+                if (binge) add('binge_diary', 12000, { artist: binge.topArtist, track: binge.topTrack, previewUrl: binge.previewUrl }, 'yt_binge');
+                if (recap.milestones && recap.milestones.length > 0) add('chapter_milestones', 12000, t2, 'yt_ms');
+                if (tracks.length > 0) add('top_tracks_spread', 13500, t1, 'yt_t1');
+                if (albums.length > 0) add('album_shelf', 12000, { artist: albums[0].artist, track: albums[0].topTrack, previewUrl: albums[0].previewUrl }, 'yt_alb', { albumLimit: 4 });
+                if (recap.topGenres && recap.topGenres.length > 0) add('genre_cassette', 11500, t3, 'yt_gen');
+                add('personality_map', 11500, t2, 'yt_per');
+                if (artists.length > 0) add('top_artist_muse', 13000, getArtistBgmObj(artists[0], tracks), 'yt_a1');
+                if (recap.topArtistCalendar && recap.topArtistCalendar.totalDays > 0) add('artist_calendar', 11500, getArtistBgmObj(artists[0], tracks), 'yt_a1', { maxMonths: 3 });
+                if (recap.prev && recap.prev.topArtists && recap.prev.topArtists.length > 0) add('artist_season_compare', 11500, getArtistBgmObj(artists[0], tracks), 'yt_a1');
+                if (tmItems.length >= 2) add('polaroid_months', Math.max(15000, tmItems.length * 3800), tmItems[0], 'yt_tm');
+                add('summary', 12500, t1, 'yt_sum');
             }
-            // 1년 (~6분, 26~27장)
+            // 반기 (~5분, 15~16장) — 상/하반기 아카이브 북
+            else if (ptype === 'halfyearly') {
+                add('diary_cover', 11000, t1, 'yt_open');
+                if (recap.firstTrack || recap.lastTrack) add('bookend_tracks', 16000, recap.firstTrack || t1, 'yt_book');
+                add('time_diary', 15000, t1, 'yt_time');
+                add('time_mood', 17000, t2, 'yt_mood');
+                if (binge) add('binge_diary', 16000, { artist: binge.topArtist, track: binge.topTrack, previewUrl: binge.previewUrl }, 'yt_binge');
+                if (recap.busiestWeek) add('hot_week_diary', 15000, { artist: recap.busiestWeek.topArtist, track: recap.busiestWeek.topTrack, previewUrl: recap.busiestWeek.previewUrl }, 'yt_hweek');
+                if (recap.milestones && recap.milestones.length > 0) add('chapter_milestones', 16000, t2, 'yt_ms');
+                if (tracks.length > 0) add('top_tracks_spread', 19000, t1, 'yt_t1');
+                if (albums.length > 0) add('album_shelf', 16000, { artist: albums[0].artist, track: albums[0].topTrack, previewUrl: albums[0].previewUrl }, 'yt_alb', { albumLimit: 5 });
+                if (recap.topGenres && recap.topGenres.length > 0) add('genre_cassette', 15000, t3, 'yt_gen');
+                add('personality_map', 15000, t2, 'yt_per');
+                if (artists.length > 0) add('top_artist_muse', 18000, getArtistBgmObj(artists[0], tracks), 'yt_a1');
+                if (recap.topArtistCalendar && recap.topArtistCalendar.totalDays > 0) add('artist_calendar', 16000, getArtistBgmObj(artists[0], tracks), 'yt_a1', { maxMonths: 6 });
+                if (recap.prev && recap.prev.topArtists && recap.prev.topArtists.length > 0) add('artist_season_compare', 15000, getArtistBgmObj(artists[0], tracks), 'yt_a1');
+                if (tmItems.length >= 2) add('polaroid_months', Math.max(24000, tmItems.length * 3600), tmItems[0], 'yt_tm');
+                add('summary', 16000, t1, 'yt_sum');
+            }
+            // 1년 (~6분, 16장) — 연간 감성 아카이브 에디션 (개별 카운트다운 없이 16개 고유 주제!)
             else {
-                add('intro', 9500, t1, 'yt_open');
-                if (recap.firstTrack) add('first_track', 12000, recap.firstTrack, 'yt_first');
-                add('time', 12500, t1, 'yt_time');
-                if (recap.busiestDay) add('highlight_day', 12000, { artist: recap.busiestDay.topArtist, track: recap.busiestDay.topTrack, previewUrl: recap.busiestDay.previewUrl }, 'yt_hday');
-                if (recap.busiestWeek) add('hot_week', 12500, { artist: recap.busiestWeek.topArtist, track: recap.busiestWeek.topTrack, previewUrl: recap.busiestWeek.previewUrl }, 'yt_hweek');
-                add('rhythm_mood', 12000, t2, 'yt_rhythm');
-                if (recap.milestones && recap.milestones.length > 0) add('milestone_board', 12500, t2, 'yt_ms');
-                if (tracks.length >= 2) add('quiz', 12500, t2, 'yt_quiz');
-                for (const ri of [4, 3, 2, 1]) {
-                    if (tracks[ri]) add('track_spotlight', 12500, tracks[ri], `yt_ts_${ri}`, { rankIdx: ri });
-                }
-                if (tracks.length > 0) {
-                    add('top_track_1', 13500, t1, 'yt_t1');
-                    add('top_tracks_5', 12500, t1, 'yt_t1');
-                }
-                if (albums.length > 0) add('top_albums', 12500, { artist: albums[0].artist, track: albums[0].topTrack, previewUrl: albums[0].previewUrl }, 'yt_alb', { albumLimit: 5 });
-                if (recap.topGenres && recap.topGenres.length > 0) add('genres', 12000, t3, 'yt_gen');
-                add('awards', 12500, t3, 'yt_aw');
-                add('personality', 12000, t2, 'yt_per');
-                if (artists.length >= 2) add('artist_quiz', 12500, getArtistBgmObj(artists[1], tracks), 'yt_aq');
-                if (artists[2]) add('artist_tribute', 12000, getArtistBgmObj(artists[2], tracks), 'yt_at3', { artistIdx: 2 });
-                if (artists[1]) add('artist_tribute', 12000, getArtistBgmObj(artists[1], tracks), 'yt_at2', { artistIdx: 1 });
-                if (artists.length > 0) add('top_artist_1', 13500, getArtistBgmObj(artists[0], tracks), 'yt_a1');
-                if (recap.topArtistCalendar && recap.topArtistCalendar.totalDays > 0) add('calendar', 12500, getArtistBgmObj(artists[0], tracks), 'yt_a1', { maxMonths: 12 });
-                if (artists.length > 0) add('top_artists_5', 12000, getArtistBgmObj(artists[0], tracks), 'yt_a1');
-                if (tmItems.length >= 2) add('polaroid_months', Math.max(32000, tmItems.length * 2900), tmItems[0], 'yt_tm');
-                add('summary', 14000, t1, 'yt_sum');
+                add('diary_cover', 12000, t1, 'yt_open');
+                if (recap.firstTrack || recap.lastTrack) add('bookend_tracks', 18000, recap.firstTrack || t1, 'yt_book');
+                add('time_diary', 17000, t1, 'yt_time');
+                add('time_mood', 20000, t2, 'yt_mood');
+                if (binge) add('binge_diary', 18000, { artist: binge.topArtist, track: binge.topTrack, previewUrl: binge.previewUrl }, 'yt_binge');
+                if (recap.busiestWeek) add('hot_week_diary', 17000, { artist: recap.busiestWeek.topArtist, track: recap.busiestWeek.topTrack, previewUrl: recap.busiestWeek.previewUrl }, 'yt_hweek');
+                if (recap.milestones && recap.milestones.length > 0) add('chapter_milestones', 18000, t2, 'yt_ms');
+                if (tracks.length > 0) add('top_tracks_spread', 24000, t1, 'yt_t1');
+                if (albums.length > 0) add('album_shelf', 19000, { artist: albums[0].artist, track: albums[0].topTrack, previewUrl: albums[0].previewUrl }, 'yt_alb', { albumLimit: 5 });
+                if (recap.topGenres && recap.topGenres.length > 0) add('genre_cassette', 17000, t3, 'yt_gen');
+                add('personality_map', 17000, t2, 'yt_per');
+                if (artists.length > 0) add('top_artist_muse', 22000, getArtistBgmObj(artists[0], tracks), 'yt_a1');
+                if (recap.topArtistCalendar && recap.topArtistCalendar.totalDays > 0) add('artist_calendar', 18000, getArtistBgmObj(artists[0], tracks), 'yt_a1', { maxMonths: 12 });
+                if (recap.prev && recap.prev.topArtists && recap.prev.topArtists.length > 0) add('artist_season_compare', 17000, getArtistBgmObj(artists[0], tracks), 'yt_a1');
+                if (tmItems.length >= 2) add('polaroid_months', Math.max(36000, tmItems.length * 3200), tmItems[0], 'yt_tm');
+                add('summary', 18000, t1, 'yt_sum');
             }
 
             return raw.map((s, i) => ({
@@ -1160,7 +1040,7 @@
             if (url) {
                 return `<img src="${escapeHTML(url)}" alt="" class="${cls} object-cover border border-black/15 shrink-0" onerror="this.style.display='none'">`;
             }
-            return `<div class="${cls} flex items-center justify-center font-black text-white text-sm shrink-0 border border-black/15" style="background:linear-gradient(135deg,${c1},${c2})">${ch}</div>`;
+            return `<div class="${cls} flex items-center justify-center font-black keep-white text-white text-sm shrink-0 border border-black/15" style="background:linear-gradient(135deg,${c1},${c2})">${ch}</div>`;
         }
 
         function renderCalendarMiniMonths(cal, maxMonths = 6) {
@@ -1180,12 +1060,12 @@
                 for (let i = 0; i < firstDow; i++) cells += `<span></span>`;
                 for (let d = 1; d <= daysInMonth; d++) {
                     cells += daySet.has(d)
-                        ? `<span class="${compact ? 'text-[8px]' : 'text-[10px]'} leading-none text-black font-black flex items-center justify-center">★</span>`
-                        : `<span class="${compact ? 'w-1.5 h-1.5' : 'w-2.5 h-2.5'} rounded-full border border-black/20 mx-auto"></span>`;
+                        ? `<span class="${compact ? 'text-[8px]' : 'text-[10px]'} leading-none font-black flex items-center justify-center" style="color:#d97706;">★</span>`
+                        : `<span class="${compact ? 'w-1.5 h-1.5' : 'w-2 h-2'} rounded-full mx-auto" style="border:1px solid rgba(28,25,23,0.2);"></span>`;
                 }
                 return `
                     <div class="space-y-0.5">
-                        <p class="text-center ${compact ? 'text-[10px]' : 'text-xs'} font-black text-black">${m}월</p>
+                        <p class="text-center ${compact ? 'text-[10px]' : 'text-xs'} font-black diary-ink">${m}월</p>
                         <div class="grid grid-cols-7 gap-0.5 items-center">${cells}</div>
                     </div>
                 `;
@@ -1194,17 +1074,18 @@
 
         function renderSummaryStyleCard(recap, style) {
             const p = recap.personality || { title: '올라운더 리스너', desc: '', emoji: '🎧' };
+            const tm = resolveRecapTimeMood(recap);
             const tracks = (recap.topTracks || []).slice(0, 5);
             const artists = (recap.topArtists || []).slice(0, 5);
             const user = getActiveUsername() || 'user';
 
             if (style === 'receipt') {
                 return `
-                    <div class="receipt-paper rounded-xl p-4 space-y-2.5 text-left">
+                    <div class="receipt-paper rounded-xl p-4 space-y-2.5 text-left" style="background:#fdfbf7;color:#18181b;border:2px solid #27272a;">
                         <div class="text-center border-b border-dashed border-zinc-400 pb-2">
-                            <p class="text-sm font-black tracking-widest">LISTENBRAINZ MART</p>
-                            <p class="text-[10px] text-zinc-500">ORDER #${escapeHTML(recap.key || 'RECAP')} · @${escapeHTML(user)}</p>
-                            <p class="text-[10px] font-bold text-zinc-700">${escapeHTML(recap.label)} 영수증</p>
+                            <p class="text-sm font-black tracking-widest" style="color:#18181b;">LISTENBRAINZ MART</p>
+                            <p class="text-[10px]" style="color:#71717a;">ORDER #${escapeHTML(recap.key || 'RECAP')} · @${escapeHTML(user)}</p>
+                            <p class="text-[10px] font-bold" style="color:#3f3f46;">${escapeHTML(recap.label)} 영수증</p>
                         </div>
                         <div class="space-y-1 text-[11px]">
                             <div class="flex justify-between font-black border-b border-zinc-300 pb-0.5">
@@ -1219,14 +1100,14 @@
                         </div>
                         <div class="border-t border-dashed border-zinc-400 pt-2 space-y-0.5 text-[11px]">
                             <div class="flex justify-between"><span>TOTAL TRACKS</span><span class="font-black">${(recap.totalPlays || 0).toLocaleString()}곡</span></div>
-                            <div class="flex justify-between"><span>STREAK BONUS</span><span class="font-black">${recap.longestStreak || 0}일</span></div>
+                            <div class="flex justify-between"><span>MOOD ZONE</span><span class="font-black">${escapeHTML(tm.dominantLabel)}</span></div>
                             <div class="flex justify-between text-xs font-black pt-1 border-t border-zinc-300">
                                 <span>TOTAL TIME</span><span>${(recap.totalMinutes || 0).toLocaleString()} MIN</span>
                             </div>
                         </div>
-                        <div class="text-center pt-1 text-[10px] text-zinc-500">
+                        <div class="text-center pt-1 text-[10px]" style="color:#71717a;">
                             <p>THANK YOU FOR LISTENING · ${p.emoji} ${escapeHTML(p.title)}</p>
-                            <p class="tracking-[0.25em] font-black text-zinc-800 mt-0.5">||| || ||| | |||| |||</p>
+                            <p class="tracking-[0.25em] font-black mt-0.5" style="color:#18181b;">||| || ||| | |||| |||</p>
                         </div>
                     </div>
                 `;
@@ -1237,24 +1118,24 @@
                 const sub1 = artists.slice(1, 3).map(a => a.artist).join('  •  ');
                 const sub2 = artists.slice(3, 5).map(a => a.artist).join('  •  ');
                 return `
-                    <div class="festival-poster rounded-3xl p-5 text-center space-y-3.5">
+                    <div class="festival-poster rounded-3xl p-5 text-center space-y-3.5" style="background:linear-gradient(155deg,#0f172a,#1e1b4b,#3b0764);border:2px solid rgba(253,224,71,0.55);">
                         <div class="space-y-0.5">
-                            <p class="text-[10px] font-black tracking-[0.25em] text-amber-300/90">LIVE IN YOUR EARS</p>
-                            <p class="text-xs font-extrabold text-amber-100">${escapeHTML(recap.label)} MUSIC FEST</p>
+                            <p class="text-[10px] font-black tracking-[0.25em]" style="color:#fcd34d;">LIVE IN YOUR EARS</p>
+                            <p class="text-xs font-extrabold" style="color:#fef3c7;">${escapeHTML(recap.label)} MUSIC FEST</p>
                         </div>
                         <div class="py-2 border-y border-amber-300/30 space-y-1.5">
-                            <p class="text-[9px] font-black tracking-[0.2em] text-amber-300">★ HEADLINER ★</p>
-                            <p class="text-2xl font-black text-white tracking-tight truncate">${escapeHTML(headliner)}</p>
-                            ${sub1 ? `<p class="text-sm font-extrabold text-amber-200 truncate">${escapeHTML(sub1)}</p>` : ''}
-                            ${sub2 ? `<p class="text-xs font-bold text-amber-100/80 truncate">${escapeHTML(sub2)}</p>` : ''}
+                            <p class="text-[9px] font-black tracking-[0.2em]" style="color:#fcd34d;">★ HEADLINER ★</p>
+                            <p class="text-2xl font-black keep-white text-white tracking-tight truncate">${escapeHTML(headliner)}</p>
+                            ${sub1 ? `<p class="text-sm font-extrabold truncate" style="color:#fde68a;">${escapeHTML(sub1)}</p>` : ''}
+                            ${sub2 ? `<p class="text-xs font-bold truncate" style="color:#e0e7ff;">${escapeHTML(sub2)}</p>` : ''}
                         </div>
                         <div class="space-y-1">
-                            <p class="text-[10px] font-black tracking-widest text-amber-300/90">ENCORE SETLIST</p>
+                            <p class="text-[10px] font-black tracking-widest" style="color:#fcd34d;">ENCORE SETLIST</p>
                             ${tracks.slice(0, 3).map((t, i) => `
-                                <p class="text-[11px] font-bold text-white/90 truncate">${i + 1}. ${escapeHTML(t.track)}</p>
+                                <p class="text-[11px] font-bold keep-white text-white truncate">${i + 1}. ${escapeHTML(t.track)}</p>
                             `).join('')}
                         </div>
-                        <div class="pt-2 border-t border-amber-300/25 flex items-center justify-between text-[10px] font-extrabold text-amber-200/90">
+                        <div class="pt-2 border-t border-amber-300/25 flex items-center justify-between text-[10px] font-extrabold" style="color:#fde68a;">
                             <span>@${escapeHTML(user)}</span>
                             <span>${(recap.totalMinutes || 0).toLocaleString()} MIN LIVE</span>
                             <span>${p.emoji} ${escapeHTML(p.title)}</span>
@@ -1264,29 +1145,29 @@
             }
 
             return `
-                <div class="recap-pop-card rounded-3xl p-4 space-y-3.5">
+                <div class="diary-paper-card rounded-3xl p-4 space-y-3.5">
                     <div class="text-center">
-                        <span class="inline-block px-3.5 py-0.5 rounded-full bg-black text-white text-[11px] font-black">RECAP · ${escapeHTML(recap.label)}</span>
+                        <span class="diary-badge-dark inline-block px-3.5 py-0.5 rounded-full text-[11px] font-black">📖 DIARY RECAP · ${escapeHTML(recap.label)}</span>
                     </div>
                     <div class="grid grid-cols-2 gap-3 text-left">
                         <div class="space-y-1.5">
-                            <p class="text-[11px] font-black text-center px-2 py-0.5 rounded-full border border-black bg-white">즐겨 들은 노래</p>
-                            ${tracks.map((t, i) => `<p class="text-[11px] font-bold text-black truncate"><span class="font-black">${i + 1}.</span> ${escapeHTML(t.track)}</p>`).join('')}
+                            <p class="text-[11px] font-black text-center px-2 py-0.5 rounded-full diary-row-surface">사운드트랙 TOP 5</p>
+                            ${tracks.map((t, i) => `<p class="text-[11px] font-bold diary-ink truncate"><span class="font-black">${i + 1}.</span> ${escapeHTML(t.track)}</p>`).join('')}
                         </div>
                         <div class="space-y-1.5">
-                            <p class="text-[11px] font-black text-center px-2 py-0.5 rounded-full border border-black bg-white">즐겨 들은 아티스트</p>
-                            ${artists.map((a, i) => `<p class="text-[11px] font-bold text-black truncate"><span class="font-black">${i + 1}.</span> ${escapeHTML(a.artist)}</p>`).join('')}
+                            <p class="text-[11px] font-black text-center px-2 py-0.5 rounded-full diary-row-surface">함께한 아티스트</p>
+                            ${artists.map((a, i) => `<p class="text-[11px] font-bold diary-ink truncate"><span class="font-black">${i + 1}.</span> ${escapeHTML(a.artist)}</p>`).join('')}
                         </div>
                     </div>
                     <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-black/15 items-center text-center">
                         <div class="space-y-0.5">
                             <p class="text-3xl">${p.emoji}</p>
-                            <p class="text-xs font-black text-black">${escapeHTML(p.title)}</p>
-                            <p class="text-[10px] font-bold text-black/60">스트릭 ${recap.longestStreak || 0}일</p>
+                            <p class="text-xs font-black diary-ink">${escapeHTML(p.title)}</p>
+                            <p class="text-[10px] font-bold diary-muted truncate">${escapeHTML(tm.moodTitle)}</p>
                         </div>
-                        <div class="recap-starburst rounded-2xl py-3 px-2">
-                            <p class="text-2xl font-black">${(recap.totalMinutes || 0).toLocaleString()}분</p>
-                            <p class="text-[10px] font-black">총 감상 시간</p>
+                        <div class="diary-highlight-pill rounded-2xl py-3 px-2">
+                            <p class="text-2xl font-black diary-ink">${(recap.totalMinutes || 0).toLocaleString()}분</p>
+                            <p class="text-[10px] font-black diary-ink">총 감상 시간</p>
                         </div>
                     </div>
                 </div>
@@ -1308,7 +1189,6 @@
             if (slide.bgmTrack) {
                 RecapBGMEngine.playForTrack(slide.bgmTrack, fallbacks, { chapterKey: slide.chapterKey || slide.kind });
             }
-            // 다음 2장 BGM 프리로딩 (타임머신/폴라로이드가 다가오면 월별 곡 전체도 미리 프리로드)
             const upcoming = [];
             for (let k = 1; k <= 2; k++) {
                 const ns = slides[idx + k];
@@ -1326,25 +1206,24 @@
             const recap = recapArchiveState.activeStory;
             const slides = recapArchiveState.slides;
             const idx = recapArchiveState.slideIndex;
-            const copy = recapArchiveState.sessionCopy || generateStorySessionCopy(recap);
+            const copy = recapArchiveState.sessionCopy || generateDiarySessionCopy(recap);
             if (!recap || !slides[idx]) return;
 
             const isWrapped = recapArchiveState.style === 'wrapped';
             const slide = slides[idx];
             const durMs = Number(slide.durMs) || 6000;
-            const waitingQuiz = !isWrapped && (
-                (slide.kind === 'quiz' && !recapArchiveState.quizAnswered) ||
-                (slide.kind === 'artist_quiz' && !recapArchiveState.artistQuizAnswered)
-            );
+            const waitingInteractive = isWrapped && typeof WrappedEngine !== 'undefined' && typeof WrappedEngine.isWaitingInteraction === 'function'
+                ? WrappedEngine.isWaitingInteraction(slide)
+                : false;
 
-            // 상단 프로그레스 바 (랩드는 화이트/네온, 리캡은 블랙)
+            // 상단 프로그레스 바 (랩드는 네온 그린, 리캡은 차콜 잉크)
             const trackBg = isWrapped ? 'bg-white/25' : 'bg-black/25';
-            const fillBg = isWrapped ? 'bg-emerald-400' : 'bg-black';
+            const fillBg = isWrapped ? 'bg-emerald-400' : 'bg-amber-300';
             const barsEl = document.getElementById('story-progress-bars');
             barsEl.innerHTML = slides.map((_, i) => {
                 let bar = `<div class="h-full rounded-full w-0 ${fillBg}"></div>`;
                 if (i < idx) bar = `<div class="h-full rounded-full w-full ${fillBg}"></div>`;
-                else if (i === idx) bar = `<div class="h-full rounded-full ${fillBg} story-bar-active ${(recapArchiveState.paused || waitingQuiz) ? 'story-bar-paused' : ''}" style="--story-dur:${(durMs / 1000).toFixed(2)}s"></div>`;
+                else if (i === idx) bar = `<div class="h-full rounded-full ${fillBg} story-bar-active ${(recapArchiveState.paused || waitingInteractive) ? 'story-bar-paused' : ''}" style="--story-dur:${(durMs / 1000).toFixed(2)}s"></div>`;
                 return `<div class="h-1 flex-1 rounded-full overflow-hidden ${trackBg}">${bar}</div>`;
             }).join('');
 
@@ -1352,425 +1231,338 @@
             if (pauseBtn) pauseBtn.textContent = recapArchiveState.paused ? '▶' : '⏸';
             const styleSwitchBtn = document.getElementById('btn-story-style-switch');
             if (styleSwitchBtn) {
-                styleSwitchBtn.textContent = isWrapped ? '✨ Wrapped ⇄' : '▶ Recap ⇄';
+                styleSwitchBtn.textContent = isWrapped ? '✨ Wrapped ⇄' : '📖 Diary ⇄';
             }
             document.getElementById('story-period-badge').textContent = recap.label;
 
-            if (waitingQuiz) clearStoryAutoTimer();
+            if (waitingInteractive) clearStoryAutoTimer();
             else restartStoryAutoTimer(durMs);
 
-            // 화면별 30초 BGM 동기화 + 다음 2장 프리로딩
             syncSlideBGMAndPreload(recap, slides, idx);
 
-            // ✨ Spotify 랩드 엔진으로 위임
+            // ✨ Spotify 랩드 엔진(2026 네온 쇼·퀴즈·TMI·레이스·3D카드)으로 위임
             if (isWrapped && typeof WrappedEngine !== 'undefined') {
                 WrappedEngine.renderSlide(recap, slide, idx, slides.length);
                 return;
             }
 
-            // ▶ YouTube 리캡 렌더링 (기존 + 5단계 기간 확장)
+            // 📖 YouTube 리캡 렌더링 (밝은 크림 페이퍼 · 감성 다이어리)
             const stage = document.getElementById('story-stage');
-            stage.className = `relative flex-1 w-full overflow-hidden select-none cursor-pointer ${slide.pattern || ''}`;
+            stage.className = `diary-stage relative flex-1 w-full overflow-hidden select-none cursor-pointer ${slide.pattern || ''}`;
             stage.style.background = slide.bg;
 
             const t1Art = (recap.topTracks && recap.topTracks[0] && recap.topTracks[0].artwork) || '';
             const a1Art = (recap.topArtists && recap.topArtists[0] && recap.topArtists[0].artwork) || t1Art;
 
             let inner = '';
-            if (slide.kind === 'intro') {
+            if (slide.kind === 'diary_cover') {
+                const mosaic = (recap.topTracks || []).slice(0, 4);
                 inner = `
                     ${buildBlurredArtLayer(t1Art)}
-                    <div class="relative z-10 h-full flex flex-col items-center justify-center px-7 text-center gap-6 story-pop-in">
-                        <div class="space-y-2">
-                            <span class="inline-block px-5 py-1.5 rounded-full bg-white border-2 border-black text-black text-base font-black shadow">RECAP</span>
-                            <h2 class="text-4xl sm:text-5xl font-black text-white recap-outline-text tracking-tight">${escapeHTML(recap.label)}</h2>
-                            <p class="text-xs font-extrabold text-black/75">${escapeHTML(recap.subLabel || '')}</p>
+                    <div class="relative z-10 h-full flex flex-col items-center justify-center px-7 text-center gap-5 story-pop-in">
+                        <div class="space-y-1.5">
+                            <span class="diary-badge-dark inline-block px-4 py-1 rounded-full text-xs font-black tracking-widest shadow">📖 MUSIC DIARY · RECAP</span>
+                            <h2 class="text-4xl sm:text-5xl font-black tracking-tight diary-title-shadow">${escapeHTML(recap.label)}</h2>
+                            <p class="text-xs font-extrabold diary-muted">${escapeHTML(recap.subLabel || '')}</p>
                         </div>
-                        <div class="text-6xl drop-shadow-lg">${copy.introEmoji}</div>
-                        <div class="recap-pop-card rounded-2xl px-6 py-4 w-full max-w-xs">
-                            <p class="text-base font-black leading-snug">${escapeHTML(copy.introHead)}</p>
+                        ${mosaic.length >= 2 ? `
+                            <div class="diary-paper-card grid grid-cols-2 gap-1.5 p-2 rounded-2xl w-36 h-36">
+                                ${mosaic.map(t => `<div class="rounded-lg overflow-hidden">${storyArtHTML(t.artwork, t.track, 'w-full h-full rounded-lg')}</div>`).join('')}
+                            </div>
+                        ` : `<div class="text-6xl drop-shadow-lg">${copy.coverIcon}</div>`}
+                        <div class="diary-paper-card rounded-2xl px-6 py-4 w-full max-w-xs space-y-1">
+                            <p class="text-[10px] font-black tracking-widest diary-muted uppercase">SOUNDTRACK ARCHIVE</p>
+                            <p class="text-base font-black leading-snug diary-ink">${escapeHTML(copy.coverTitle)}</p>
                         </div>
-                        <p class="text-[11px] font-bold text-black/60">총 ${slides.length}장 · 화면을 탭해서 다음 카드로 넘기세요 →</p>
+                        <p class="text-[11px] font-extrabold diary-muted">총 ${slides.length}페이지 · 화면을 탭해서 일기장 넘기기 →</p>
                     </div>
                 `;
-            } else if (slide.kind === 'first_track') {
+            } else if (slide.kind === 'bookend_tracks') {
                 const ft = recap.firstTrack || (recap.topTracks && recap.topTracks[0]);
+                const lt = recap.lastTrack || (recap.topTracks && recap.topTracks[0]);
+                const hasRealLast = Boolean(recap.lastTrack);
                 inner = `
-                    ${buildBlurredArtLayer(ft && ft.artwork)}
-                    <div class="relative z-10 h-full flex flex-col items-center justify-center px-6 pt-14 pb-4 text-center gap-4 story-pop-in">
-                        <h3 class="text-xl font-black text-white recap-outline-text">🎬 ${escapeHTML(recap.label)}의 첫 재생곡</h3>
-                        <div class="ytm-polaroid rounded-3xl p-4 w-full max-w-xs space-y-3">
-                            <div class="flex items-center justify-between text-[11px] font-black text-black/70">
-                                <span>📅 ${escapeHTML((ft && ft.dateLabel) || recap.label)}</span>
-                                <span>${escapeHTML((ft && ft.timeLabel) || '')}</span>
-                            </div>
-                            <div class="w-full aspect-square rounded-2xl overflow-hidden bg-black/10">
-                                ${storyArtHTML(ft && ft.artwork, ft && ft.track, 'w-full h-full rounded-2xl')}
-                            </div>
-                            <div class="space-y-0.5">
-                                <p class="text-lg font-black text-black leading-snug line-clamp-2">${escapeHTML((ft && ft.track) || '-')}</p>
-                                <p class="text-xs font-bold text-black/65 truncate">${escapeHTML((ft && ft.artist) || '')}</p>
-                            </div>
-                            <span class="recap-starburst inline-block px-3.5 py-1 rounded-xl text-[11px] font-black">이 곡으로 이야기가 시작됐어요!</span>
+                    ${buildBlurredArtLayer((ft && ft.artwork) || (lt && lt.artwork))}
+                    <div class="relative z-10 h-full flex flex-col justify-center px-6 pt-16 pb-4 gap-3.5 text-center story-pop-in">
+                        <div class="space-y-0.5">
+                            <p class="text-[11px] font-black tracking-widest diary-muted">OPENING &amp; CLOSING</p>
+                            <h3 class="text-xl font-black diary-title-shadow">📖 ${escapeHTML(recap.label)}의 첫 곡과 마지막 곡</h3>
                         </div>
+                        ${ft ? `
+                            <button type="button" data-diary-play="first" data-story-interactive="true"
+                                class="diary-bookend-btn diary-paper-card rounded-2xl p-3.5 flex items-center gap-3 text-left transition active:scale-[0.98]">
+                                ${storyArtHTML(ft.artwork, ft.track, 'w-14 h-14 rounded-xl')}
+                                <div class="min-w-0 flex-1 space-y-0.5">
+                                    <span class="diary-badge-dark inline-block px-2 py-0.5 rounded-full text-[9px] font-black">▶ 문을 연 첫 곡</span>
+                                    <p class="text-sm font-black diary-ink truncate">${escapeHTML(ft.track)}</p>
+                                    <p class="text-[11px] font-bold diary-muted truncate">${escapeHTML(ft.artist)}</p>
+                                    <p class="text-[10px] font-extrabold" style="color:#047857;">${escapeHTML(ft.dateLabel || '')} ${escapeHTML(ft.timeLabel || '')}</p>
+                                </div>
+                                <span class="text-xs font-black diary-muted shrink-0">♪</span>
+                            </button>
+                        ` : ''}
+                        <div class="text-xs font-black diary-muted tracking-wide">⋮  그 사이 ${(recap.totalPlays || 0).toLocaleString()}번의 선율이 흘렀어요  ⋮</div>
+                        ${lt ? `
+                            <button type="button" data-diary-play="last" data-story-interactive="true"
+                                class="diary-bookend-btn diary-paper-card rounded-2xl p-3.5 flex items-center gap-3 text-left transition active:scale-[0.98]">
+                                ${storyArtHTML(lt.artwork, lt.track, 'w-14 h-14 rounded-xl')}
+                                <div class="min-w-0 flex-1 space-y-0.5">
+                                    <span class="diary-highlight-pill inline-block px-2 py-0.5 rounded-full text-[9px] font-black">${hasRealLast ? '■ 페이지를 닫은 마지막 곡' : '★ 이 기간의 대표 엔딩곡'}</span>
+                                    <p class="text-sm font-black diary-ink truncate">${escapeHTML(lt.track)}</p>
+                                    <p class="text-[11px] font-bold diary-muted truncate">${escapeHTML(lt.artist)}</p>
+                                    <p class="text-[10px] font-extrabold" style="color:#4338ca;">${hasRealLast ? `${escapeHTML(lt.dateLabel || '')} ${escapeHTML(lt.timeLabel || '')}` : `${lt.plays || 0}회 재생 · ${lt.minutes || 0}분`}</p>
+                                </div>
+                                <span class="text-xs font-black diary-muted shrink-0">♪</span>
+                            </button>
+                        ` : ''}
+                        <p class="text-[10px] font-bold diary-muted">카드를 탭하면 해당 곡 30초 미리듣기가 재생됩니다</p>
                     </div>
                 `;
-            } else if (slide.kind === 'time') {
+            } else if (slide.kind === 'time_diary') {
+                const activeD = Math.max(1, recap.activeDays || 1);
+                const avgMin = Math.max(1, Math.round((recap.totalMinutes || 0) / activeD));
                 inner = `
                     <div class="relative z-10 h-full flex flex-col items-center justify-center px-6 text-center gap-4 story-pop-in">
-                        <h3 class="text-xl font-black text-white recap-outline-text">${escapeHTML(copy.timeHead)}</h3>
-                        <div class="recap-pop-card rounded-3xl p-6 w-full max-w-xs space-y-4">
-                            <div class="recap-starburst rounded-2xl py-5 px-4">
-                                <p class="text-5xl font-black tracking-tight" data-countup="${recap.totalMinutes || 0}">0</p>
-                                <p class="text-lg font-black mt-0.5">분</p>
+                        <h3 class="text-xl font-black diary-title-shadow">${escapeHTML(copy.timeHead)}</h3>
+                        <div class="diary-paper-card rounded-3xl p-6 w-full max-w-xs space-y-4">
+                            <div class="diary-highlight-pill rounded-2xl py-5 px-4">
+                                <p class="text-5xl font-black tracking-tight diary-ink" data-countup="${recap.totalMinutes || 0}">0</p>
+                                <p class="text-base font-black mt-0.5 diary-ink">분 동안 함께했어요</p>
                             </div>
-                            <div class="rounded-xl bg-black/5 px-3 py-2 text-xs font-extrabold text-black">
+                            <div class="diary-row-surface rounded-xl px-3 py-2 text-xs font-extrabold leading-snug">
                                 ${copy.timeAnalogy.icon} ${escapeHTML(copy.timeAnalogy.text)}
                             </div>
-                            <div class="flex items-center justify-center gap-2 text-xs font-bold text-black/70">
-                                <span>총 <strong data-countup="${recap.totalPlays || 0}" data-suffix="곡">0곡</strong></span>
-                                <span>·</span>
-                                <span>${recap.activeDays || 0}일 감상</span>
-                            </div>
-                            <div class="pt-2 border-t border-black/15">
-                                <p class="text-xs font-black text-black leading-snug">${escapeHTML(copy.streakLine)}</p>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            } else if (slide.kind === 'highlight_day') {
-                const bd = recap.busiestDay;
-                inner = `
-                    ${buildBlurredArtLayer(bd && bd.artwork)}
-                    <div class="relative z-10 h-full flex flex-col items-center justify-center px-6 pt-14 pb-4 text-center gap-4 story-pop-in">
-                        <h3 class="text-xl font-black text-white recap-outline-text">⚡ 귀가 제일 바빴던 하루</h3>
-                        <div class="recap-pop-card rounded-3xl p-5 w-full max-w-xs space-y-3.5">
-                            <span class="recap-starburst inline-block px-4 py-1.5 rounded-2xl text-sm font-black">${escapeHTML(bd.label)}</span>
-                            <p class="text-4xl font-black text-black" data-countup="${bd.plays}" data-suffix="곡">0곡</p>
-                            <p class="text-xs font-extrabold text-black/70">하루 동안 무려 ${bd.minutes}분간 연속 재생!</p>
-                            <div class="flex items-center gap-2.5 bg-black/5 rounded-2xl p-2.5 text-left">
-                                ${storyArtHTML(bd.artwork, bd.topTrack, 'w-12 h-12 rounded-xl')}
-                                <div class="min-w-0 flex-1">
-                                    <p class="text-[10px] font-black text-emerald-700">그날의 1위곡</p>
-                                    <p class="text-xs font-black text-black truncate">${escapeHTML(bd.topTrack)}</p>
-                                    <p class="text-[11px] font-semibold text-black/60 truncate">${escapeHTML(bd.topArtist)}</p>
+                            <div class="grid grid-cols-3 gap-1.5 text-center pt-1">
+                                <div class="diary-row-surface rounded-xl py-2 px-1">
+                                    <p class="text-[10px] font-bold diary-muted">재생 곡</p>
+                                    <p class="text-xs font-black diary-ink" data-countup="${recap.totalPlays || 0}" data-suffix="곡">0곡</p>
+                                </div>
+                                <div class="diary-row-surface rounded-xl py-2 px-1">
+                                    <p class="text-[10px] font-bold diary-muted">감상일</p>
+                                    <p class="text-xs font-black diary-ink">${recap.activeDays || 0}일</p>
+                                </div>
+                                <div class="diary-row-surface rounded-xl py-2 px-1">
+                                    <p class="text-[10px] font-bold diary-muted">일평균</p>
+                                    <p class="text-xs font-black diary-ink">${avgMin}분</p>
                                 </div>
                             </div>
+                            <div class="pt-2 border-t border-black/15">
+                                <p class="text-xs font-black diary-ink leading-snug">${escapeHTML(copy.streakNote)}</p>
+                            </div>
                         </div>
                     </div>
                 `;
-            } else if (slide.kind === 'hot_week') {
+            } else if (slide.kind === 'time_mood') {
+                const tm = resolveRecapTimeMood(recap);
+                const zoneIcons = { dawn: '🌙', morning: '🌅', afternoon: '☀️', night: '🌃' };
+                inner = `
+                    <div class="relative z-10 h-full flex flex-col justify-center px-5 pt-16 pb-4 gap-3 text-center story-pop-in">
+                        <h3 class="text-xl font-black diary-title-shadow">🕰️ 하루의 온도와 시간대 무드</h3>
+                        <div class="diary-paper-card rounded-3xl p-4 space-y-3">
+                            <div class="diary-highlight-pill rounded-2xl py-2.5 px-3.5 space-y-0.5">
+                                <p class="text-[10px] font-black diary-muted">주력 청취 시간 · ${escapeHTML(tm.dominantLabel)} (${escapeHTML(tm.dominantRange)})</p>
+                                <p class="text-base font-black diary-ink">${escapeHTML(tm.moodTitle)}</p>
+                                <p class="text-[11px] font-bold diary-ink leading-snug opacity-85">${escapeHTML(tm.moodPoem)}</p>
+                            </div>
+                            <div class="space-y-2 text-left" data-story-interactive="true">
+                                ${(tm.zones || []).map((z, zi) => {
+                                    const isDom = z.key === tm.dominant;
+                                    return `
+                                        <button type="button" data-mood-idx="${zi}" data-story-interactive="true"
+                                            class="diary-mood-row w-full text-left rounded-xl p-2 space-y-1 transition active:scale-[0.99]"
+                                            style="${isDom ? 'background:#fef3c7;border:1.5px solid #1c1917;' : 'background:#f5efe3;border:1px solid rgba(41,37,36,0.14);'}">
+                                            <div class="flex items-center justify-between text-[11px]">
+                                                <span class="font-black diary-ink">${zoneIcons[z.key] || '🎵'} ${escapeHTML(z.label)} <span class="font-semibold diary-muted">(${escapeHTML(z.range)})</span></span>
+                                                <span class="font-black diary-ink">${z.pct}%</span>
+                                            </div>
+                                            <div class="w-full h-1.5 rounded-full overflow-hidden" style="background:rgba(28,25,23,0.12);">
+                                                <div class="h-full rounded-full" style="width:${Math.max(4, z.pct)}%;background:${isDom ? '#d97706' : '#57534e'};"></div>
+                                            </div>
+                                            ${z.topTrack ? `<p class="text-[10px] font-bold diary-muted truncate">▶ ${escapeHTML(z.topTrack)} — ${escapeHTML(z.topArtist)}</p>` : ''}
+                                        </button>
+                                    `;
+                                }).join('')}
+                            </div>
+                            <div class="flex items-center justify-between text-[10px] font-black diary-muted pt-1 border-t border-black/10">
+                                <span>평일 ${tm.weekdayPct}% · 주말 ${tm.weekendPct}%</span>
+                                <span>심야(22~05시) ${tm.nightOwlPct}%</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else if (slide.kind === 'binge_diary') {
+                const b = resolveRecapBingeDay(recap);
+                inner = `
+                    ${buildBlurredArtLayer(b && b.artwork)}
+                    <div class="relative z-10 h-full flex flex-col items-center justify-center px-6 pt-14 pb-4 text-center gap-4 story-pop-in">
+                        <h3 class="text-xl font-black diary-title-shadow">📔 음악에 가장 깊이 머문 하루</h3>
+                        <div class="diary-paper-card rounded-3xl p-5 w-full max-w-xs space-y-3.5">
+                            <span class="diary-highlight-pill inline-block px-4 py-1.5 rounded-2xl text-sm font-black">${escapeHTML(b.label)}</span>
+                            <div>
+                                <p class="text-4xl font-black diary-ink" data-countup="${b.plays}" data-suffix="곡">0곡</p>
+                                <p class="text-xs font-extrabold diary-muted mt-0.5">총 ${b.minutes}분 (${b.hours}시간)${b.ratioToAvg >= 1.5 ? ` · 평소보다 ${b.ratioToAvg}배 몰입` : ''}</p>
+                            </div>
+                            <div class="diary-row-surface flex items-center gap-2.5 rounded-2xl p-2.5 text-left">
+                                ${storyArtHTML(b.artwork, b.topTrack, 'w-12 h-12 rounded-xl')}
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-[10px] font-black" style="color:#047857;">그날의 배경음악 1위</p>
+                                    <p class="text-xs font-black diary-ink truncate">${escapeHTML(b.topTrack)}</p>
+                                    <p class="text-[11px] font-semibold diary-muted truncate">${escapeHTML(b.topArtist)}</p>
+                                </div>
+                            </div>
+                            ${b.top3Tracks && b.top3Tracks.length > 1 ? `
+                                <div class="text-left space-y-1 pt-1 border-t border-black/10">
+                                    <p class="text-[10px] font-black diary-muted">그날 함께 들은 트랙 메모</p>
+                                    ${b.top3Tracks.slice(0, 3).map((tr, i) => `
+                                        <p class="text-[11px] font-bold diary-ink truncate">${i + 1}. ${escapeHTML(tr.track)} — ${escapeHTML(tr.artist)}${tr.plays ? ` (${tr.plays}회)` : ''}</p>
+                                    `).join('')}
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            } else if (slide.kind === 'hot_week_diary') {
                 const bw = recap.busiestWeek;
                 inner = `
                     ${buildBlurredArtLayer(bw && bw.artwork)}
                     <div class="relative z-10 h-full flex flex-col items-center justify-center px-6 pt-14 pb-4 text-center gap-4 story-pop-in">
-                        <h3 class="text-xl font-black text-white recap-outline-text">📰 올해 가장 뜨거웠던 주간 특보</h3>
-                        <div class="recap-pop-card rounded-3xl p-5 w-full max-w-xs space-y-3.5">
-                            <span class="inline-block px-3.5 py-1 rounded-full bg-black text-white text-xs font-black">${escapeHTML(bw.label)} · ${escapeHTML(bw.subLabel)}</span>
-                            <div class="recap-starburst rounded-2xl py-3 px-4">
-                                <p class="text-3xl font-black text-black">${bw.plays}곡 · ${bw.minutes}분</p>
-                                <p class="text-[11px] font-extrabold text-black/75">연간 최고 텐션 주간!</p>
+                        <h3 class="text-xl font-black diary-title-shadow">📰 음악이 가장 풍성했던 한 주</h3>
+                        <div class="diary-paper-card rounded-3xl p-5 w-full max-w-xs space-y-3.5">
+                            <span class="diary-badge-dark inline-block px-3.5 py-1 rounded-full text-xs font-black">${escapeHTML(bw.label)} · ${escapeHTML(bw.subLabel)}</span>
+                            <div class="diary-highlight-pill rounded-2xl py-3 px-4">
+                                <p class="text-3xl font-black diary-ink">${bw.plays}곡 · ${bw.minutes}분</p>
+                                <p class="text-[11px] font-extrabold diary-muted">일주일 내내 이어폰과 함께한 주간</p>
                             </div>
-                            <div class="flex items-center gap-2.5 bg-black/5 rounded-2xl p-2.5 text-left">
+                            <div class="diary-row-surface flex items-center gap-2.5 rounded-2xl p-2.5 text-left">
                                 ${storyArtHTML(bw.artwork, bw.topTrack, 'w-12 h-12 rounded-xl')}
                                 <div class="min-w-0 flex-1">
-                                    <p class="text-[10px] font-black text-rose-700">이 주의 대표곡</p>
-                                    <p class="text-xs font-black text-black truncate">${escapeHTML(bw.topTrack)}</p>
-                                    <p class="text-[11px] font-semibold text-black/60 truncate">${escapeHTML(bw.topArtist)}</p>
+                                    <p class="text-[10px] font-black" style="color:#be123c;">이 주의 대표곡</p>
+                                    <p class="text-xs font-black diary-ink truncate">${escapeHTML(bw.topTrack)}</p>
+                                    <p class="text-[11px] font-semibold diary-muted truncate">${escapeHTML(bw.topArtist)}</p>
                                 </div>
                             </div>
                         </div>
                     </div>
                 `;
-            } else if (slide.kind === 'rhythm_mood') {
-                const hourly = recap.hourly || Array(24).fill(0);
-                const weekday = recap.weekday || Array(7).fill(0);
-                const peakH = hourly.indexOf(Math.max(...hourly));
-                const peakW = weekday.indexOf(Math.max(...weekday));
-                const maxW = Math.max(1, ...weekday);
-                const dNames = ['월', '화', '수', '목', '금', '토', '일'];
-                inner = `
-                    <div class="relative z-10 h-full flex flex-col justify-center px-6 pt-16 pb-4 gap-4 text-center story-pop-in">
-                        <h3 class="text-xl font-black text-white recap-outline-text">⏰ 시간대 · 요일 청취 무드</h3>
-                        <div class="recap-pop-card rounded-3xl p-5 space-y-3.5">
-                            <div class="recap-starburst rounded-2xl py-3 px-3">
-                                <p class="text-xs font-bold text-black/70">최고 몰입 시간대</p>
-                                <p class="text-2xl font-black text-black">${formatHourKR(peakH)}</p>
-                                <p class="text-xs font-extrabold text-black/80">${getPersonaByHour(peakH)}</p>
-                            </div>
-                            <div class="space-y-1.5">
-                                <p class="text-xs font-black text-black">가장 신났던 요일: ${dNames[peakW] || '월'}요일</p>
-                                <div class="grid grid-cols-7 gap-1.5 items-end h-20 pt-2">
-                                    ${weekday.map((v, wi) => {
-                                        const pct = Math.max(12, Math.round((v / maxW) * 100));
-                                        return `
-                                            <div class="flex flex-col items-center justify-end gap-1 h-full">
-                                                <div class="w-full rounded-t-lg border-2 border-black ${wi === peakW ? 'bg-[#e9ff70]' : 'bg-black/20'}" style="height:${v > 0 ? pct : 12}%"></div>
-                                                <span class="text-[10px] font-black text-black">${dNames[wi]}</span>
-                                            </div>
-                                        `;
-                                    }).join('')}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            } else if (slide.kind === 'milestone_board') {
+            } else if (slide.kind === 'chapter_milestones') {
                 const ms = recap.milestones || [];
                 inner = `
                     <div class="relative z-10 h-full flex flex-col justify-center px-6 pt-16 pb-4 gap-3.5 story-pop-in">
-                        <h3 class="text-center text-xl font-black text-white recap-outline-text">🏅 청취 마일스톤 도장 깨기</h3>
+                        <h3 class="text-center text-xl font-black diary-title-shadow">🔖 기억의 이정표 연대기</h3>
                         <div class="space-y-2.5">
                             ${ms.map(m => `
-                                <div class="recap-pop-card rounded-2xl px-3.5 py-2.5 flex items-center gap-3 text-left">
-                                    <span class="recap-starburst w-11 h-11 rounded-xl flex items-center justify-center text-xs font-black shrink-0">CLEAR</span>
+                                <div class="diary-paper-card rounded-2xl px-3.5 py-2.5 flex items-center gap-3 text-left">
+                                    <span class="diary-highlight-pill px-2.5 py-1.5 rounded-xl text-[10px] font-black shrink-0">${escapeHTML(m.monthDay || m.date)}</span>
                                     <div class="min-w-0 flex-1">
-                                        <div class="flex items-center justify-between gap-2">
-                                            <p class="text-sm font-black text-black">${escapeHTML(m.label)}</p>
-                                            <span class="text-[10px] font-extrabold text-black/60 shrink-0">${escapeHTML(m.monthDay || m.date)}</span>
-                                        </div>
-                                        <p class="text-[11px] font-bold text-black/70 truncate">🎵 ${escapeHTML(m.track)} — ${escapeHTML(m.artist)}</p>
+                                        <p class="text-sm font-black diary-ink">${escapeHTML(m.label)} <span class="text-[10px] font-bold diary-muted">(${(m.cumMinutes || 0).toLocaleString()}분)</span></p>
+                                        <p class="text-[11px] font-bold diary-muted truncate">♪ ${escapeHTML(m.track)} — ${escapeHTML(m.artist)}</p>
                                     </div>
                                 </div>
                             `).join('')}
                         </div>
                     </div>
                 `;
-            } else if (slide.kind === 'quiz') {
-                const opts = copy.quizOptions || [];
-                const answered = recapArchiveState.quizAnswered;
-                const pickedIdx = recapArchiveState.quizPickedIdx;
-                const isCorrect = answered && opts[pickedIdx] && opts[pickedIdx].isAnswer;
-                const answerObj = opts.find(o => o.isAnswer);
-
+            } else if (slide.kind === 'top_tracks_spread') {
+                const tracks = (recap.topTracks || []).slice(0, 5);
+                const t1 = tracks[0];
+                const rest = tracks.slice(1, 5);
+                const actIdx = Math.min(recapArchiveState.activeTrackRow || 0, Math.max(0, tracks.length - 1));
                 inner = `
-                    <div class="relative z-10 h-full flex flex-col justify-center px-6 pt-16 pb-4 gap-3.5 text-center story-pop-in">
-                        <h3 class="text-xl font-black text-white recap-outline-text">${escapeHTML(copy.quizPrompt)}</h3>
-                        <p class="text-xs font-extrabold text-black/70">${answered ? (isCorrect ? escapeHTML(copy.quizCorrect) : escapeHTML(copy.quizWrong)) : '보기 중 하나를 골라보세요!'}</p>
-                        <div class="space-y-2.5" data-story-interactive="true">
-                            ${opts.map((opt, oi) => {
-                                let cls = 'bg-white/90 hover:bg-white border-2 border-black text-black';
-                                let mark = '';
-                                if (answered) {
-                                    if (opt.isAnswer) { cls = 'bg-[#e9ff70] border-2 border-black text-black scale-[1.02] shadow-md'; mark = '👑 1위!'; }
-                                    else if (oi === pickedIdx) { cls = 'bg-rose-200 border-2 border-rose-700 text-rose-950 opacity-85'; mark = '✕'; }
-                                    else { cls = 'bg-white/55 border border-black/20 text-black/60'; }
-                                }
-                                return `
-                                    <button type="button" data-quiz-idx="${oi}" data-story-interactive="true"
-                                        class="story-quiz-opt w-full rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2.5 text-left transition active:scale-[0.98] ${cls}">
-                                        <div class="flex items-center gap-2.5 min-w-0">
-                                            ${storyArtHTML(opt.artwork, opt.track, 'w-10 h-10 rounded-xl')}
-                                            <div class="min-w-0">
-                                                <p class="text-xs font-black truncate">${escapeHTML(opt.track)}</p>
-                                                <p class="text-[11px] font-semibold opacity-70 truncate">${escapeHTML(opt.artist)}</p>
-                                            </div>
-                                        </div>
-                                        <span class="text-xs font-black shrink-0">${mark}</span>
-                                    </button>
-                                `;
-                            }).join('')}
+                    ${buildBlurredArtLayer(t1 && t1.artwork)}
+                    <div class="relative z-10 h-full flex flex-col justify-center px-5 pt-16 pb-4 gap-3 story-pop-in">
+                        <div class="text-center space-y-0.5">
+                            <p class="text-[10px] font-black tracking-widest diary-muted">MAIN SOUNDTRACK</p>
+                            <h3 class="text-xl font-black diary-title-shadow">🎵 ${escapeHTML(recap.label)}의 사운드트랙</h3>
                         </div>
-                        ${answered && answerObj ? `
-                            <div class="pt-1">
-                                <button type="button" id="btn-quiz-continue" data-story-interactive="true"
-                                    class="px-5 py-2.5 rounded-full bg-black text-white text-xs font-black shadow-lg active:scale-95 transition">
-                                    다음 카드로 →
-                                </button>
-                            </div>
-                        ` : ''}
-                    </div>
-                `;
-            } else if (slide.kind === 'artist_quiz') {
-                const opts = copy.artistQuizOptions || [];
-                const answered = recapArchiveState.artistQuizAnswered;
-                const pickedIdx = recapArchiveState.artistQuizPickedIdx;
-                const isCorrect = answered && opts[pickedIdx] && opts[pickedIdx].isAnswer;
-
-                inner = `
-                    <div class="relative z-10 h-full flex flex-col justify-center px-6 pt-16 pb-4 gap-3.5 text-center story-pop-in">
-                        <h3 class="text-xl font-black text-white recap-outline-text">${escapeHTML(copy.artistQuizPrompt)}</h3>
-                        <p class="text-xs font-extrabold text-black/70">${answered ? (isCorrect ? escapeHTML(copy.quizCorrect) : escapeHTML(copy.quizWrong)) : '가장 오래 함께한 가수를 맞혀보세요!'}</p>
-                        <div class="space-y-2.5" data-story-interactive="true">
-                            ${opts.map((opt, oi) => {
-                                let cls = 'bg-white/90 hover:bg-white border-2 border-black text-black';
-                                let mark = '';
-                                if (answered) {
-                                    if (opt.isAnswer) { cls = 'bg-[#e9ff70] border-2 border-black text-black scale-[1.02] shadow-md'; mark = '👑 1위!'; }
-                                    else if (oi === pickedIdx) { cls = 'bg-rose-200 border-2 border-rose-700 text-rose-950 opacity-85'; mark = '✕'; }
-                                    else { cls = 'bg-white/55 border border-black/20 text-black/60'; }
-                                }
-                                return `
-                                    <button type="button" data-aquiz-idx="${oi}" data-story-interactive="true"
-                                        class="story-aquiz-opt w-full rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2.5 text-left transition active:scale-[0.98] ${cls}">
-                                        <div class="flex items-center gap-2.5 min-w-0">
-                                            ${storyArtHTML(opt.artwork, opt.artist, 'w-10 h-10 rounded-full')}
-                                            <div class="min-w-0">
-                                                <p class="text-sm font-black truncate">${escapeHTML(opt.artist)}</p>
-                                                ${answered ? `<p class="text-[11px] font-semibold opacity-70">${opt.plays}회 · ${opt.minutes}분</p>` : ''}
-                                            </div>
-                                        </div>
-                                        <span class="text-xs font-black shrink-0">${mark}</span>
-                                    </button>
-                                `;
-                            }).join('')}
-                        </div>
-                        ${answered ? `
-                            <div class="pt-1">
-                                <button type="button" id="btn-aquiz-continue" data-story-interactive="true"
-                                    class="px-5 py-2.5 rounded-full bg-black text-white text-xs font-black shadow-lg active:scale-95 transition">
-                                    최애 아티스트 공개 →
-                                </button>
-                            </div>
-                        ` : ''}
-                    </div>
-                `;
-            } else if (slide.kind === 'track_spotlight') {
-                const ri = slide.rankIdx || 1;
-                const tr = recap.topTracks[ri] || recap.topTracks[0];
-                const quips = [
-                    '숨은 명곡 포지션 제대로 지킨 트랙!',
-                    '기분 전환할 때마다 손이 먼저 간 노래',
-                    '플레이리스트에서 절대 못 빼는 핵심 멤버',
-                    '1위 자리를 끝까지 위협했던 강력한 준우승 후보!',
-                ];
-                inner = `
-                    ${buildBlurredArtLayer(tr.artwork)}
-                    <div class="relative z-10 h-full flex flex-col items-center justify-center px-6 pt-14 pb-4 text-center gap-4 story-pop-in">
-                        <span class="inline-block px-4 py-1 rounded-full bg-black text-white text-xs font-black">TOP TRACK #${ri + 1}</span>
-                        <div class="relative recap-pop-card rounded-3xl p-4 w-full max-w-xs space-y-3">
-                            <span class="recap-starburst absolute -top-3.5 -right-2.5 px-3 py-1.5 rounded-2xl text-xs font-black rotate-6">${tr.plays}회 · ${tr.minutes}분</span>
-                            <div class="w-full aspect-square rounded-2xl overflow-hidden bg-black/10">
-                                ${storyArtHTML(tr.artwork, tr.track, 'w-full h-full rounded-2xl')}
-                            </div>
-                            <div class="space-y-0.5">
-                                <p class="text-lg font-black text-black leading-snug line-clamp-2">${escapeHTML(tr.track)}</p>
-                                <p class="text-xs font-bold text-black/65 truncate">${escapeHTML(tr.artist)}</p>
-                            </div>
-                            <p class="text-[11px] font-extrabold text-indigo-900 bg-indigo-100 rounded-xl px-3 py-1.5">${escapeHTML(quips[(4 - ri) % quips.length])}</p>
-                        </div>
-                    </div>
-                `;
-            } else if (slide.kind === 'top_track_1') {
-                const t1 = recap.topTracks[0];
-                inner = `
-                    ${buildBlurredArtLayer(t1.artwork)}
-                    <div class="relative z-10 h-full flex flex-col items-center justify-center px-6 text-center gap-4 story-pop-in">
-                        <h3 class="text-xl font-black text-white recap-outline-text">${escapeHTML(copy.track1Head)}</h3>
-                        <div class="relative recap-pop-card rounded-3xl p-4 w-full max-w-xs space-y-3">
-                            <span class="recap-starburst absolute -top-4 -right-3 px-3.5 py-2 rounded-2xl text-sm font-black rotate-6"><span data-countup="${t1.minutes}" data-suffix="분">0분</span><br><span class="text-[10px]">${t1.plays}회</span></span>
-                            <div class="w-full aspect-square rounded-2xl overflow-hidden bg-black/10">
-                                ${storyArtHTML(t1.artwork, t1.track, 'w-full h-full rounded-2xl')}
-                            </div>
-                            <div class="space-y-0.5 pt-1">
-                                <p class="text-lg font-black text-black leading-snug line-clamp-2">${escapeHTML(t1.track)}</p>
-                                <p class="text-xs font-bold text-black/65 truncate">${escapeHTML(t1.artist)}</p>
-                            </div>
-                            <p class="text-[11px] font-extrabold text-emerald-800 bg-emerald-100 rounded-xl px-3 py-1.5">${escapeHTML(copy.track1Roast)}</p>
-                        </div>
-                    </div>
-                `;
-            } else if (slide.kind === 'top_tracks_5') {
-                const t1 = recap.topTracks[0];
-                const rest = recap.topTracks.slice(1, 5);
-                inner = `
-                    <div class="relative z-10 h-full flex flex-col justify-center px-6 pt-16 pb-4 gap-3.5 story-pop-in">
-                        <h3 class="text-center text-xl font-black text-white recap-outline-text">즐겨 들은 노래 TOP 5</h3>
-                        <div class="recap-pop-card rounded-2xl p-3 flex items-center gap-3">
-                            <span class="w-8 h-8 rounded-full bg-black text-white font-black flex items-center justify-center shrink-0">1</span>
-                            ${storyArtHTML(t1.artwork, t1.track, 'w-14 h-14 rounded-xl')}
-                            <div class="min-w-0 flex-1 text-left">
-                                <p class="text-sm font-black text-black truncate">${escapeHTML(t1.track)}</p>
-                                <p class="text-xs font-bold text-black/65 truncate">${escapeHTML(t1.artist)}</p>
-                                <p class="text-[11px] font-black text-emerald-700">${t1.minutes}분 · ${t1.plays}회</p>
-                            </div>
-                        </div>
-                        <div class="space-y-2">
-                            ${rest.map((t, i) => `
-                                <div class="bg-white/85 border border-black/15 rounded-2xl px-3 py-2 flex items-center gap-2.5 text-left">
-                                    <span class="w-6 h-6 rounded-full border-2 border-black text-black text-xs font-black flex items-center justify-center shrink-0">${i + 2}</span>
-                                    ${storyArtHTML(t.artwork, t.track, 'w-10 h-10 rounded-lg')}
-                                    <div class="min-w-0 flex-1">
-                                        <p class="text-xs font-black text-black truncate">${escapeHTML(t.track)}</p>
-                                        <p class="text-[11px] font-semibold text-black/60 truncate">${escapeHTML(t.artist)}</p>
-                                    </div>
-                                    <span class="text-[11px] font-black text-black/70 shrink-0">${t.plays}회</span>
+                        <button type="button" data-dtrack-idx="0" data-story-interactive="true"
+                            class="diary-track-btn diary-paper-card rounded-3xl p-3.5 text-left space-y-2.5 transition active:scale-[0.99]">
+                            <div class="flex items-center gap-3">
+                                ${storyArtHTML(t1.artwork, t1.track, 'w-16 h-16 rounded-2xl')}
+                                <div class="min-w-0 flex-1 space-y-0.5">
+                                    <span class="diary-highlight-pill inline-block px-2 py-0.5 rounded-full text-[9px] font-black">★ 1위 테마곡 ${actIdx === 0 ? '· 재생 중' : ''}</span>
+                                    <p class="text-base font-black diary-ink truncate">${escapeHTML(t1.track)}</p>
+                                    <p class="text-xs font-bold diary-muted truncate">${escapeHTML(t1.artist)}</p>
+                                    <p class="text-[11px] font-black" style="color:#047857;">${t1.plays}회 · ${t1.minutes}분</p>
                                 </div>
-                            `).join('')}
+                            </div>
+                            <p class="text-[11px] font-extrabold diary-ink diary-row-surface rounded-xl px-3 py-1.5 leading-snug">${escapeHTML(copy.track1Note)}</p>
+                        </button>
+                        <div class="space-y-1.5" data-story-interactive="true">
+                            ${rest.map((t, i) => {
+                                const ti = i + 1;
+                                const isAct = actIdx === ti;
+                                return `
+                                    <button type="button" data-dtrack-idx="${ti}" data-story-interactive="true"
+                                        class="diary-track-btn w-full rounded-2xl px-3 py-2 flex items-center gap-2.5 text-left transition active:scale-[0.99]"
+                                        style="${isAct ? 'background:#fef3c7;border:2px solid #1c1917;color:#1c1917;' : 'background:rgba(255,252,245,0.92);border:1.5px solid rgba(41,37,36,0.22);color:#1c1917;'}">
+                                        <span class="diary-badge-dark w-6 h-6 rounded-full text-[11px] font-black flex items-center justify-center shrink-0">${ti + 1}</span>
+                                        ${storyArtHTML(t.artwork, t.track, 'w-9 h-9 rounded-lg')}
+                                        <div class="min-w-0 flex-1">
+                                            <p class="text-xs font-black diary-ink truncate">${escapeHTML(t.track)}</p>
+                                            <p class="text-[10px] font-semibold diary-muted truncate">${escapeHTML(t.artist)}</p>
+                                        </div>
+                                        <span class="text-[11px] font-black diary-ink shrink-0">${isAct ? '♪' : `${t.plays}회`}</span>
+                                    </button>
+                                `;
+                            }).join('')}
                         </div>
+                        <p class="text-center text-[10px] font-bold diary-muted">곡을 탭하면 바로 30초 미리듣기로 바뀝니다</p>
                     </div>
                 `;
-            } else if (slide.kind === 'top_albums') {
+            } else if (slide.kind === 'album_shelf') {
                 const als = (recap.topAlbums || []).slice(0, slide.albumLimit || 5);
                 inner = `
                     <div class="relative z-10 h-full flex flex-col justify-center px-6 pt-16 pb-4 gap-3.5 story-pop-in">
-                        <h3 class="text-center text-xl font-black text-white recap-outline-text">💿 최애 앨범 갤러리</h3>
-                        <div class="space-y-2.5">
+                        <h3 class="text-center text-xl font-black diary-title-shadow">💿 내 책장의 명반 컬렉션</h3>
+                        <div class="space-y-2.5" data-story-interactive="true">
                             ${als.map((al, i) => `
-                                <div class="${i === 0 ? 'recap-pop-card' : 'bg-white/88 border-2 border-black/70'} rounded-2xl p-2.5 flex items-center gap-3 text-left">
-                                    <span class="w-7 h-7 rounded-full ${i === 0 ? 'bg-black text-white' : 'border-2 border-black text-black'} text-xs font-black flex items-center justify-center shrink-0">${i + 1}</span>
+                                <button type="button" data-dalbum-idx="${i}" data-story-interactive="true"
+                                    class="diary-album-btn w-full ${i === 0 ? 'diary-paper-card' : 'diary-paper-soft'} rounded-2xl p-2.5 flex items-center gap-3 text-left transition active:scale-[0.99]">
+                                    <span class="diary-badge-dark w-7 h-7 rounded-full text-xs font-black flex items-center justify-center shrink-0">${i + 1}</span>
                                     ${storyArtHTML(al.artwork, al.album, i === 0 ? 'w-14 h-14 rounded-xl' : 'w-11 h-11 rounded-lg')}
                                     <div class="min-w-0 flex-1">
-                                        <p class="text-xs font-black text-black truncate">${escapeHTML(al.album)}</p>
-                                        <p class="text-[11px] font-semibold text-black/60 truncate">${escapeHTML(al.artist)}</p>
+                                        <p class="text-xs font-black diary-ink truncate">${escapeHTML(al.album)}</p>
+                                        <p class="text-[11px] font-semibold diary-muted truncate">${escapeHTML(al.artist)}${al.trackCount ? ` · ${al.trackCount}곡 감상` : ''}</p>
                                     </div>
-                                    <span class="text-xs font-black text-black shrink-0">${al.plays}회</span>
-                                </div>
+                                    <span class="text-xs font-black diary-ink shrink-0">${al.plays}회</span>
+                                </button>
                             `).join('')}
                         </div>
                     </div>
                 `;
-            } else if (slide.kind === 'genres') {
+            } else if (slide.kind === 'genre_cassette') {
                 const g1 = recap.topGenres[0];
                 const rest = recap.topGenres.slice(1, 5);
                 inner = `
                     <div class="relative z-10 h-full flex flex-col justify-center px-6 pt-16 pb-4 gap-4 story-pop-in">
-                        <h3 class="text-center text-xl font-black text-white recap-outline-text">즐겨 들은 장르</h3>
-                        <div class="relative recap-pop-card rounded-3xl p-6 text-center space-y-2">
-                            <span class="absolute -top-3 -left-2 w-9 h-9 rounded-full bg-white border-2 border-black text-black font-black flex items-center justify-center">1</span>
-                            <span class="text-xs font-bold text-black/50 tracking-widest">CASSETTE SIDE A</span>
-                            <p class="text-2xl font-black text-black">${escapeHTML(g1.genre)}</p>
-                            <span class="recap-starburst inline-block px-4 py-1 rounded-xl text-sm font-black" data-countup="${g1.pct}" data-suffix="%">0%</span>
+                        <h3 class="text-center text-xl font-black diary-title-shadow">📼 카세트 장르 믹스테이프</h3>
+                        <div class="relative diary-paper-card rounded-3xl p-5 text-center space-y-2">
+                            <span class="diary-badge-dark absolute -top-3 -left-2 w-9 h-9 rounded-full font-black flex items-center justify-center text-sm shadow">A</span>
+                            <span class="text-[10px] font-black diary-muted tracking-[0.2em]">CASSETTE SIDE A · 90 MIN</span>
+                            <p class="text-2xl font-black diary-ink">${escapeHTML(g1.genre)}</p>
+                            <span class="diary-highlight-pill inline-block px-4 py-1 rounded-xl text-sm font-black" data-countup="${g1.pct}" data-suffix="%">0%</span>
                         </div>
                         <div class="space-y-2">
                             ${rest.map((g, i) => `
-                                <div class="bg-white/90 border-2 border-black/80 rounded-2xl px-4 py-2.5 flex items-center justify-between">
+                                <div class="diary-paper-soft rounded-2xl px-4 py-2.5 flex items-center justify-between">
                                     <div class="flex items-center gap-2.5 min-w-0">
-                                        <span class="w-6 h-6 rounded-full border-2 border-black text-black text-xs font-black flex items-center justify-center shrink-0">${i + 2}</span>
-                                        <span class="text-sm font-black text-black truncate">${escapeHTML(g.genre)}</span>
+                                        <span class="diary-badge-dark w-6 h-6 rounded-full text-xs font-black flex items-center justify-center shrink-0">${i + 2}</span>
+                                        <span class="text-sm font-black diary-ink truncate">${escapeHTML(g.genre)}</span>
                                     </div>
-                                    <span class="text-sm font-black text-black shrink-0">${g.pct}%</span>
+                                    <span class="text-sm font-black diary-ink shrink-0">${g.pct}%</span>
                                 </div>
                             `).join('')}
                         </div>
                     </div>
                 `;
-            } else if (slide.kind === 'awards') {
-                const awards = copy.awards || [];
-                inner = `
-                    ${buildBlurredArtLayer(t1Art)}
-                    <div class="relative z-10 h-full flex flex-col justify-center px-5 pt-16 pb-4 gap-3 story-pop-in">
-                        <h3 class="text-center text-xl font-black text-white recap-outline-text">🏆 ${escapeHTML(recap.label)} 엉뚱 어워즈</h3>
-                        <div class="space-y-2.5">
-                            ${awards.map(aw => `
-                                <div class="recap-pop-card rounded-2xl p-3.5 text-left space-y-1">
-                                    <span class="inline-block px-2.5 py-0.5 rounded-full bg-black text-white text-[10px] font-black">${escapeHTML(aw.badge)}</span>
-                                    <p class="text-base font-black text-black truncate">${escapeHTML(aw.winner)}</p>
-                                    <p class="text-[11px] font-bold text-black/60 truncate">${escapeHTML(aw.sub)}</p>
-                                    <p class="text-xs font-extrabold text-indigo-900 bg-indigo-50 rounded-xl px-2.5 py-1.5 mt-1 leading-snug">${escapeHTML(aw.comment)}</p>
-                                </div>
-                            `).join('')}
-                        </div>
-                    </div>
-                `;
-            } else if (slide.kind === 'personality') {
+            } else if (slide.kind === 'personality_map') {
                 const p = recap.personality || { row: 1, col: 1, title: '올라운더 리스너', desc: '', emoji: '🎧', diversityPct: 50 };
                 let matrixCells = '';
                 for (let r = 0; r < 3; r++) {
                     for (let c = 0; c < 3; c++) {
                         const isMe = (r === p.row && c === p.col);
                         matrixCells += `
-                            <div class="aspect-square rounded-2xl flex items-center justify-center text-3xl transition ${isMe ? 'recap-starburst scale-110 z-10' : 'bg-white/55 border border-black/10 opacity-70'}">
+                            <div class="aspect-square rounded-2xl flex items-center justify-center text-3xl transition ${isMe ? 'diary-highlight-pill scale-110 z-10' : 'diary-paper-soft opacity-75'}">
                                 ${STORY_MATRIX_ANIMALS[r][c]}
                             </div>
                         `;
@@ -1778,111 +1570,113 @@
                 }
                 inner = `
                     <div class="relative z-10 h-full flex flex-col justify-center px-6 pt-16 pb-4 gap-4 text-center story-pop-in">
-                        <h3 class="text-xl font-black text-white recap-outline-text">음악 성향 차트</h3>
-                        <div class="recap-pop-card rounded-2xl px-4 py-3.5 space-y-1">
-                            <p class="text-[11px] font-bold text-black/60">나는</p>
-                            <p class="text-xl font-black text-black">${escapeHTML(p.title)}</p>
-                            <p class="text-xs font-bold text-black/70">${escapeHTML(p.desc)}</p>
+                        <h3 class="text-xl font-black diary-title-shadow">🧭 나의 음악 성향 지도</h3>
+                        <div class="diary-paper-card rounded-2xl px-4 py-3.5 space-y-1">
+                            <p class="text-[11px] font-bold diary-muted">${escapeHTML(recap.label)}의 나는</p>
+                            <p class="text-xl font-black diary-ink">${escapeHTML(p.title)}</p>
+                            <p class="text-xs font-bold diary-muted">${escapeHTML(p.desc)}</p>
                         </div>
                         <div class="space-y-1.5">
-                            <div class="grid grid-cols-3 text-[11px] font-black text-black pl-7">
+                            <div class="grid grid-cols-3 text-[11px] font-black diary-ink pl-7">
                                 <span>느긋함</span><span>중간</span><span>역동적</span>
                             </div>
                             <div class="flex items-stretch gap-2">
-                                <div class="flex flex-col justify-around text-[10px] font-black text-black w-5 shrink-0">
+                                <div class="flex flex-col justify-around text-[10px] font-black diary-ink w-5 shrink-0">
                                     <span>탐색</span><span>중간</span><span>일관</span>
                                 </div>
                                 <div class="grid grid-cols-3 gap-2.5 flex-1">${matrixCells}</div>
                             </div>
                         </div>
-                        <p class="text-xs font-extrabold text-black/70">곡 다양성 지수 ${p.diversityPct || 50}%</p>
+                        <p class="text-xs font-extrabold diary-muted">곡 다양성 지수 ${p.diversityPct || 50}%</p>
                     </div>
                 `;
-            } else if (slide.kind === 'artist_tribute') {
-                const ai = slide.artistIdx || 1;
-                const a = recap.topArtists[ai] || recap.topArtists[0];
-                inner = `
-                    ${buildBlurredArtLayer(a.artwork)}
-                    <div class="relative z-10 h-full flex flex-col items-center justify-center px-6 pt-14 pb-4 text-center gap-4 story-pop-in">
-                        <span class="inline-block px-4 py-1 rounded-full bg-black text-white text-xs font-black">⭐ 최애 아티스트 TOP ${ai + 1}</span>
-                        <div class="recap-pop-card rounded-3xl p-5 w-full max-w-xs space-y-3">
-                            <p class="text-2xl font-black text-black truncate">${escapeHTML(a.artist)}</p>
-                            <div class="w-32 h-32 mx-auto rounded-full overflow-hidden border-4 border-black/80 shadow-lg">
-                                ${storyArtHTML(a.artwork, a.artist, 'w-full h-full rounded-full')}
-                            </div>
-                            <div class="grid grid-cols-2 gap-2 text-xs">
-                                <div class="bg-black/5 rounded-xl py-2"><p class="text-[10px] text-black/60 font-bold">청취 일수</p><p class="font-black text-black">${a.activeDays || '-'}일</p></div>
-                                <div class="bg-black/5 rounded-xl py-2"><p class="text-[10px] text-black/60 font-bold">감상 트랙</p><p class="font-black text-black">${a.uniqueTracks || '-'}곡</p></div>
-                            </div>
-                            <p class="text-xs font-extrabold text-black/80">대표곡: ${escapeHTML(a.topTrack || '-')} (${a.plays}회)</p>
-                        </div>
-                    </div>
-                `;
-            } else if (slide.kind === 'top_artist_1') {
-                const a1 = recap.topArtists[0];
+            } else if (slide.kind === 'top_artist_muse') {
+                const artists = (recap.topArtists || []).slice(0, 5);
+                const a1 = artists[0];
+                const rest = artists.slice(1, 5);
                 inner = `
                     ${buildBlurredArtLayer(a1Art)}
-                    <div class="relative z-10 h-full flex flex-col items-center justify-center px-6 text-center gap-4 story-pop-in">
-                        <h3 class="text-xl font-black text-white recap-outline-text">${escapeHTML(copy.artist1Head)}</h3>
-                        <div class="recap-pop-card rounded-3xl p-6 w-full max-w-xs space-y-3.5">
-                            <p class="text-2xl font-black text-black truncate">${escapeHTML(a1.artist)}</p>
-                            <div class="w-36 h-36 mx-auto rounded-full overflow-hidden border-4 border-black/80 shadow-lg">
-                                ${storyArtHTML(a1.artwork, a1.artist, 'w-full h-full rounded-full')}
+                    <div class="relative z-10 h-full flex flex-col justify-center px-5 pt-16 pb-4 gap-3 story-pop-in">
+                        <div class="text-center space-y-0.5">
+                            <p class="text-[10px] font-black tracking-widest diary-muted">MUSE OF THE PERIOD</p>
+                            <h3 class="text-xl font-black diary-title-shadow">🌷 ${escapeHTML(recap.label)}의 뮤즈 &amp; 아티스트</h3>
+                        </div>
+                        <button type="button" data-dartist-idx="0" data-story-interactive="true"
+                            class="diary-artist-btn diary-paper-card rounded-3xl p-4 text-left space-y-2.5 transition active:scale-[0.99]">
+                            <div class="flex items-center gap-3.5">
+                                <div class="w-16 h-16 rounded-full overflow-hidden shrink-0" style="border:3px solid #1c1917;">
+                                    ${storyArtHTML(a1.artwork, a1.artist, 'w-full h-full rounded-full')}
+                                </div>
+                                <div class="min-w-0 flex-1 space-y-0.5">
+                                    <span class="diary-highlight-pill inline-block px-2.5 py-0.5 rounded-full text-[10px] font-black">1위 · 점유율 ${a1.sharePct || 0}%</span>
+                                    <p class="text-lg font-black diary-ink truncate">${escapeHTML(a1.artist)}</p>
+                                    <p class="text-[11px] font-bold diary-muted">${a1.plays}회 · ${a1.minutes.toLocaleString()}분 · ${a1.activeDays || '-'}일</p>
+                                </div>
                             </div>
-                            <div class="recap-starburst inline-block px-5 py-1.5 rounded-2xl">
-                                <p class="text-sm font-black">내 청취의 <span data-countup="${a1.sharePct}" data-suffix="%">0%</span></p>
-                            </div>
-                            <p class="text-xs font-extrabold text-black/80 leading-snug">${escapeHTML(copy.artist1Roast)}</p>
+                            <p class="text-[11px] font-bold diary-ink diary-row-surface rounded-xl px-3 py-1.5 leading-snug">${escapeHTML(copy.artist1Note)}</p>
+                        </button>
+                        <div class="diary-paper-soft rounded-2xl p-3 space-y-1.5" data-story-interactive="true">
+                            ${rest.map((a, i) => `
+                                <button type="button" data-dartist-idx="${i + 1}" data-story-interactive="true"
+                                    class="diary-artist-btn w-full flex items-center justify-between gap-2 text-xs py-1 px-1.5 rounded-xl hover:bg-black/5 transition">
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        <span class="diary-badge-dark w-5 h-5 rounded text-[10px] font-black flex items-center justify-center shrink-0">${i + 2}</span>
+                                        ${storyArtHTML(a.artwork, a.artist, 'w-7 h-7 rounded-full')}
+                                        <span class="font-black diary-ink truncate">${escapeHTML(a.artist)}</span>
+                                    </div>
+                                    <span class="font-bold diary-muted shrink-0">${a.plays}회</span>
+                                </button>
+                            `).join('')}
                         </div>
                     </div>
                 `;
-            } else if (slide.kind === 'calendar') {
+            } else if (slide.kind === 'artist_calendar') {
                 const cal = recap.topArtistCalendar;
                 const maxM = slide.maxMonths || 6;
                 const monthCount = Object.keys(cal.months || {}).length;
                 inner = `
                     <div class="relative z-10 h-full flex flex-col justify-center px-5 pt-16 pb-4 gap-3.5 story-pop-in">
-                        <div class="recap-starburst rounded-2xl py-3 px-4 text-center">
-                            <p class="text-2xl font-black text-black" data-countup="${cal.totalDays}" data-suffix="일간">0일간</p>
-                            <p class="text-xs font-extrabold text-black/80">${escapeHTML(cal.artist)}의 음악을 감상했어요</p>
+                        <div class="diary-highlight-pill rounded-2xl py-3 px-4 text-center">
+                            <p class="text-2xl font-black diary-ink" data-countup="${cal.totalDays}" data-suffix="일간">0일간</p>
+                            <p class="text-xs font-extrabold diary-ink">${escapeHTML(cal.artist)}의 음악을 일기장에 남겼어요</p>
                         </div>
-                        <div class="bg-white/88 border-2 border-black/15 rounded-3xl p-3.5 grid ${monthCount > 6 ? 'grid-cols-3 gap-2.5' : 'grid-cols-2 sm:grid-cols-3 gap-3.5'}">
+                        <div class="diary-paper-card rounded-3xl p-3.5 grid ${monthCount > 6 ? 'grid-cols-3 gap-2.5' : 'grid-cols-2 sm:grid-cols-3 gap-3.5'}">
                             ${renderCalendarMiniMonths(cal, maxM)}
                         </div>
                     </div>
                 `;
-            } else if (slide.kind === 'top_artists_5') {
+            } else if (slide.kind === 'artist_season_compare') {
                 const a1 = recap.topArtists[0];
                 const prev = recap.prev && recap.prev.topArtists && recap.prev.topArtists.length > 0 ? recap.prev : null;
                 inner = `
                     <div class="relative z-10 h-full flex flex-col justify-center px-6 pt-16 pb-4 gap-3.5 story-pop-in">
-                        <h3 class="text-center text-xl font-black text-white recap-outline-text">${prev ? '어떻게 달라졌는지 알아볼까요?' : '가장 즐겨 들은 아티스트'}</h3>
-                        <div class="recap-pop-card rounded-2xl p-3.5 space-y-2">
+                        <h3 class="text-center text-xl font-black diary-title-shadow">🍃 지난 기록에서 지금으로</h3>
+                        <div class="diary-paper-card rounded-2xl p-3.5 space-y-2">
                             <div class="flex items-center justify-between">
-                                <span class="px-2.5 py-0.5 rounded-full bg-black text-white text-[11px] font-black">${escapeHTML(recap.label)}</span>
-                                <span class="text-[11px] font-bold text-black/60">1위 ${a1.minutes}분</span>
+                                <span class="diary-badge-dark px-2.5 py-0.5 rounded-full text-[11px] font-black">${escapeHTML(recap.label)}</span>
+                                <span class="text-[11px] font-bold diary-muted">1위 ${a1.minutes}분</span>
                             </div>
                             ${recap.topArtists.slice(0, 5).map((a, i) => `
                                 <div class="flex items-center justify-between gap-2 text-xs">
                                     <div class="flex items-center gap-2 min-w-0">
-                                        <span class="w-5 h-5 rounded bg-black text-white text-[10px] font-black flex items-center justify-center shrink-0">${i + 1}</span>
+                                        <span class="diary-badge-dark w-5 h-5 rounded text-[10px] font-black flex items-center justify-center shrink-0">${i + 1}</span>
                                         ${storyArtHTML(a.artwork, a.artist, 'w-6 h-6 rounded-full')}
-                                        <span class="font-black text-black truncate">${escapeHTML(a.artist)}</span>
+                                        <span class="font-black diary-ink truncate">${escapeHTML(a.artist)}</span>
                                     </div>
-                                    <span class="font-bold text-black/60 shrink-0">${a.plays}회</span>
+                                    <span class="font-bold diary-muted shrink-0">${a.plays}회</span>
                                 </div>
                             `).join('')}
                         </div>
                         ${prev ? `
-                            <div class="bg-white/80 border border-black/20 rounded-2xl p-3.5 space-y-1.5">
-                                <span class="inline-block px-2.5 py-0.5 rounded-full bg-black/15 text-black text-[10px] font-black">${escapeHTML(prev.label)}</span>
+                            <div class="diary-paper-soft rounded-2xl p-3.5 space-y-1.5">
+                                <span class="diary-row-surface inline-block px-2.5 py-0.5 rounded-full text-[10px] font-black">${escapeHTML(prev.label)}</span>
                                 ${prev.topArtists.slice(0, 5).map((a, i) => `
                                     <div class="flex items-center justify-between gap-2 text-xs">
                                         <div class="flex items-center gap-2 min-w-0">
-                                            <span class="w-5 h-5 rounded bg-black/75 text-white text-[10px] font-black flex items-center justify-center shrink-0">${i + 1}</span>
-                                            <span class="font-bold text-black/80 truncate">${escapeHTML(a.artist)}</span>
+                                            <span class="w-5 h-5 rounded text-[10px] font-black flex items-center justify-center shrink-0" style="background:#57534e;color:#fffcf5;">${i + 1}</span>
+                                            <span class="font-bold diary-ink truncate">${escapeHTML(a.artist)}</span>
                                         </div>
-                                        <span class="font-semibold text-black/50 shrink-0">${a.plays}회</span>
+                                        <span class="font-semibold diary-muted shrink-0">${a.plays}회</span>
                                     </div>
                                 `).join('')}
                             </div>
@@ -1895,24 +1689,24 @@
                 const cur = tmItems[recapArchiveState.polaroidIndex] || tmItems[0];
                 inner = `
                     <div class="relative z-10 h-full flex flex-col justify-between px-5 pt-20 pb-4 gap-3 story-pop-in">
-                        <h3 class="text-center text-xl font-black text-white recap-outline-text">📸 ${escapeHTML(recap.label)} 사운드트랙 앨범</h3>
-                        <div class="ytm-polaroid rounded-3xl p-4 w-full max-w-[275px] mx-auto text-center space-y-2.5">
+                        <h3 class="text-center text-xl font-black diary-title-shadow">📸 ${escapeHTML(recap.label)} 폴라로이드 앨범</h3>
+                        <div class="diary-paper-card rounded-3xl p-4 w-full max-w-[275px] mx-auto text-center space-y-2.5">
                             <div class="flex items-center justify-between">
-                                <span id="ytm-pol-badge" class="recap-starburst px-3 py-0.5 rounded-full text-xs font-black">${escapeHTML(cur.label)} 1위</span>
-                                <span id="ytm-pol-plays" class="text-xs font-extrabold text-black/65">${cur.plays}회 · ${cur.minutes}분</span>
+                                <span id="ytm-pol-badge" class="diary-highlight-pill px-3 py-0.5 rounded-full text-xs font-black">${escapeHTML(cur.label)} 1위</span>
+                                <span id="ytm-pol-plays" class="text-xs font-extrabold diary-muted">${cur.plays}회 · ${cur.minutes}분</span>
                             </div>
                             <div id="ytm-pol-art" class="w-44 h-44 mx-auto rounded-2xl overflow-hidden bg-black/10">
                                 ${storyArtHTML(cur.artwork, cur.track, 'w-full h-full rounded-2xl')}
                             </div>
                             <div class="space-y-0.5">
-                                <p id="ytm-pol-track" class="text-base font-black text-black line-clamp-1">${escapeHTML(cur.track)}</p>
-                                <p id="ytm-pol-artist" class="text-xs font-bold text-black/65 truncate">${escapeHTML(cur.artist)}</p>
+                                <p id="ytm-pol-track" class="text-base font-black diary-ink line-clamp-1">${escapeHTML(cur.track)}</p>
+                                <p id="ytm-pol-artist" class="text-xs font-bold diary-muted truncate">${escapeHTML(cur.artist)}</p>
                             </div>
                         </div>
                         <div class="flex flex-wrap items-center justify-center gap-1.5" data-story-interactive="true">
                             ${tmItems.map((it, mi) => `
                                 <button type="button" data-pol-idx="${mi}" data-story-interactive="true"
-                                    class="ytm-pol-chip px-2.5 py-1 rounded-full text-[11px] font-black border-2 border-black transition ${mi === recapArchiveState.polaroidIndex ? 'bg-[#e9ff70] text-black scale-105 shadow' : 'bg-white/85 text-black/80 hover:bg-white'}">
+                                    class="ytm-pol-chip px-2.5 py-1 rounded-full text-[11px] font-black transition ${mi === recapArchiveState.polaroidIndex ? 'diary-highlight-pill scale-105' : 'diary-paper-soft'}">
                                     ${escapeHTML(it.label)}
                                 </button>
                             `).join('')}
@@ -1924,9 +1718,9 @@
                 inner = `
                     <div class="relative z-10 h-full flex flex-col justify-center px-5 pt-16 pb-4 gap-3 story-pop-in">
                         <div class="flex items-center justify-center gap-1.5" data-story-interactive="true">
-                            <button type="button" data-sum-style="card" data-story-interactive="true" class="story-sum-style-btn px-3 py-1 rounded-full text-[11px] font-black transition ${curStyle === 'card' ? 'bg-black text-white shadow' : 'bg-white/80 text-black border border-black/20'}">🃏 카드</button>
-                            <button type="button" data-sum-style="receipt" data-story-interactive="true" class="story-sum-style-btn px-3 py-1 rounded-full text-[11px] font-black transition ${curStyle === 'receipt' ? 'bg-black text-white shadow' : 'bg-white/80 text-black border border-black/20'}">🧾 영수증</button>
-                            <button type="button" data-sum-style="festival" data-story-interactive="true" class="story-sum-style-btn px-3 py-1 rounded-full text-[11px] font-black transition ${curStyle === 'festival' ? 'bg-black text-white shadow' : 'bg-white/80 text-black border border-black/20'}">🎪 페스티벌</button>
+                            <button type="button" data-sum-style="card" data-story-interactive="true" class="story-sum-style-btn px-3 py-1 rounded-full text-[11px] font-black transition ${curStyle === 'card' ? 'diary-badge-dark shadow' : 'diary-paper-soft'}">🃏 다이어리</button>
+                            <button type="button" data-sum-style="receipt" data-story-interactive="true" class="story-sum-style-btn px-3 py-1 rounded-full text-[11px] font-black transition ${curStyle === 'receipt' ? 'diary-badge-dark shadow' : 'diary-paper-soft'}">🧾 영수증</button>
+                            <button type="button" data-sum-style="festival" data-story-interactive="true" class="story-sum-style-btn px-3 py-1 rounded-full text-[11px] font-black transition ${curStyle === 'festival' ? 'diary-badge-dark shadow' : 'diary-paper-soft'}">🎪 페스티벌</button>
                         </div>
                         ${renderSummaryStyleCard(recap, curStyle)}
                     </div>
@@ -1936,37 +1730,79 @@
             stage.innerHTML = inner;
             animateStoryCountUps(stage);
 
-            // 1차 퀴즈(곡) 이벤트 바인딩
-            stage.querySelectorAll('.story-quiz-opt').forEach(btn => {
+            // 첫곡/마지막곡 탭 재생
+            stage.querySelectorAll('.diary-bookend-btn').forEach(btn => {
                 btn.addEventListener('click', (e) => {
                     e.stopPropagation();
-                    if (recapArchiveState.quizAnswered) return;
-                    const chosen = Number(btn.dataset.quizIdx);
-                    recapArchiveState.quizAnswered = true;
-                    recapArchiveState.quizPickedIdx = chosen;
-                    const opt = (copy.quizOptions || [])[chosen];
-                    if (opt && opt.isAnswer) fireStoryConfetti();
-                    renderStorySlide();
+                    const which = btn.dataset.diaryPlay;
+                    const target = which === 'last' ? (recap.lastTrack || recap.topTracks[0]) : (recap.firstTrack || recap.topTracks[0]);
+                    if (target && typeof RecapBGMEngine !== 'undefined') {
+                        RecapBGMEngine.playForTrack(target, recap.topTracks || [], { chapterKey: `book_${which}`, forceRestart: true });
+                    }
                 });
             });
-            const contBtn = document.getElementById('btn-quiz-continue');
-            if (contBtn) contBtn.addEventListener('click', (e) => { e.stopPropagation(); stepRecapStory(1); });
 
-            // 2차 퀴즈(아티스트) 이벤트 바인딩
-            stage.querySelectorAll('.story-aquiz-opt').forEach(btn => {
+            // 시간대 무드 대표곡 탭 재생
+            stage.querySelectorAll('.diary-mood-row').forEach(btn => {
                 btn.addEventListener('click', (e) => {
                     e.stopPropagation();
-                    if (recapArchiveState.artistQuizAnswered) return;
-                    const chosen = Number(btn.dataset.aquizIdx);
-                    recapArchiveState.artistQuizAnswered = true;
-                    recapArchiveState.artistQuizPickedIdx = chosen;
-                    const opt = (copy.artistQuizOptions || [])[chosen];
-                    if (opt && opt.isAnswer) fireStoryConfetti();
+                    const tm = resolveRecapTimeMood(recap);
+                    const z = (tm.zones || [])[Number(btn.dataset.moodIdx)];
+                    if (z && z.topTrack && typeof RecapBGMEngine !== 'undefined') {
+                        RecapBGMEngine.playForTrack(
+                            { artist: z.topArtist, track: z.topTrack, previewUrl: z.previewUrl || '' },
+                            recap.topTracks || [],
+                            { chapterKey: `mood_${z.key}`, forceRestart: true }
+                        );
+                    }
+                });
+            });
+
+            // 사운드트랙 TOP 5 탭 재생
+            stage.querySelectorAll('.diary-track-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const ti = Number(btn.dataset.dtrackIdx);
+                    const tr = (recap.topTracks || [])[ti];
+                    recapArchiveState.activeTrackRow = ti;
+                    if (tr && typeof RecapBGMEngine !== 'undefined') {
+                        RecapBGMEngine.playForTrack(tr, recap.topTracks || [], { chapterKey: `dtr_${ti}`, forceRestart: true });
+                    }
                     renderStorySlide();
                 });
             });
-            const aContBtn = document.getElementById('btn-aquiz-continue');
-            if (aContBtn) aContBtn.addEventListener('click', (e) => { e.stopPropagation(); stepRecapStory(1); });
+
+            // 명반 컬렉션 탭 재생
+            stage.querySelectorAll('.diary-album-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const ai = Number(btn.dataset.dalbumIdx);
+                    const al = (recap.topAlbums || [])[ai];
+                    if (al && typeof RecapBGMEngine !== 'undefined') {
+                        RecapBGMEngine.playForTrack(
+                            { artist: al.artist, track: al.topTrack || al.album, previewUrl: al.previewUrl || '' },
+                            recap.topTracks || [],
+                            { chapterKey: `dalb_${ai}`, forceRestart: true }
+                        );
+                    }
+                });
+            });
+
+            // 뮤즈/아티스트 탭 재생
+            stage.querySelectorAll('.diary-artist-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const ai = Number(btn.dataset.dartistIdx);
+                    const a = (recap.topArtists || [])[ai];
+                    if (a && typeof RecapBGMEngine !== 'undefined') {
+                        RecapBGMEngine.playForTrack(
+                            getArtistBgmObj(a, recap.topTracks || []),
+                            recap.topTracks || [],
+                            { chapterKey: `dart_${ai}`, forceRestart: true }
+                        );
+                    }
+                });
+            });
 
             // 폴라로이드 월별 대표곡 자동 순회 + 직접 탭 BGM
             if (slide.kind === 'polaroid_months' && recap.monthlyTopTracks && recap.monthlyTopTracks.length > 0) {
@@ -1996,8 +1832,8 @@
                     stage.querySelectorAll('.ytm-pol-chip').forEach(ch => {
                         const act = Number(ch.dataset.polIdx) === mi;
                         ch.className = act
-                            ? 'ytm-pol-chip px-2.5 py-1 rounded-full text-[11px] font-black border-2 border-black transition bg-[#e9ff70] text-black scale-105 shadow'
-                            : 'ytm-pol-chip px-2.5 py-1 rounded-full text-[11px] font-black border-2 border-black transition bg-white/85 text-black/80 hover:bg-white';
+                            ? 'ytm-pol-chip px-2.5 py-1 rounded-full text-[11px] font-black transition diary-highlight-pill scale-105'
+                            : 'ytm-pol-chip px-2.5 py-1 rounded-full text-[11px] font-black transition diary-paper-soft';
                     });
                     if (typeof RecapBGMEngine !== 'undefined') {
                         RecapBGMEngine.playForTrack(it, recap.topTracks || [], { chapterKey: `pol_${mi}`, forceRestart: true });
@@ -2013,7 +1849,7 @@
                     recapArchiveState.polaroidTimer = setInterval(() => {
                         if (recapArchiveState.paused) return;
                         switchPol((recapArchiveState.polaroidIndex + 1) % tmItems.length, false);
-                    }, 2800);
+                    }, 3000);
                 }
             }
 
@@ -2055,14 +1891,13 @@
             recapArchiveState.activeStory = recap;
             recapArchiveState.themeIndex = pickThemeIndexForRecap(recap);
             recapArchiveState.paused = false;
-            recapArchiveState.quizAnswered = false;
-            recapArchiveState.quizPickedIdx = -1;
-            recapArchiveState.artistQuizAnswered = false;
-            recapArchiveState.artistQuizPickedIdx = -1;
             recapArchiveState.polaroidIndex = 0;
             recapArchiveState.polaroidAutoPaused = false;
+            recapArchiveState.activeTrackRow = 0;
+            recapArchiveState.activeArtistRow = 0;
+            recapArchiveState.activeAlbumRow = 0;
             recapArchiveState.summaryStyle = recapArchiveState.summaryStyle || 'card';
-            recapArchiveState.sessionCopy = generateStorySessionCopy(recap);
+            recapArchiveState.sessionCopy = generateDiarySessionCopy(recap);
 
             if (typeof WrappedEngine !== 'undefined') WrappedEngine.resetSession(recap);
             recapArchiveState.slides = buildStorySlides(recap);
@@ -2083,7 +1918,7 @@
             clearStoryAutoTimer();
             openRecapStory(recapArchiveState.activeStory, next);
             renderRecapArchivePanel();
-            showToast(next === 'wrapped' ? '✨ Spotify 랩드 스타일로 전환했습니다!' : '▶ YouTube 리캡 스타일로 전환했습니다!', 'info');
+            showToast(next === 'wrapped' ? '🎮 Spotify 랩드(퀴즈·TMI·레이스·3D카드)로 전환했습니다!' : '📖 YouTube 리캡(감성 다이어리)으로 전환했습니다!', 'info');
         }
         function closeRecapStory() {
             clearStoryAutoTimer();
@@ -2302,7 +2137,7 @@
             }
 
             const theme = STORY_THEMES[recapArchiveState.themeIndex % STORY_THEMES.length] || STORY_THEMES[0];
-            const [ec0, ec1, ec2] = theme.exportColors || ['#7dd3fc', '#f0f9ff', '#fef08a'];
+            const [ec0, ec1, ec2] = theme.exportColors || ['#fde68a', '#fef9ef', '#fed7aa'];
             const bg = ctx.createLinearGradient(0, 0, W, H);
             bg.addColorStop(0, ec0);
             bg.addColorStop(0.5, ec1);
@@ -2310,83 +2145,84 @@
             ctx.fillStyle = bg;
             ctx.fillRect(0, 0, W, H);
 
-            drawRoundedRect(ctx, 64, 70, 320, 56, 28);
-            ctx.fillStyle = '#111111';
+            drawRoundedRect(ctx, 64, 70, 340, 56, 28);
+            ctx.fillStyle = '#1c1917';
             ctx.fill();
-            ctx.fillStyle = '#ffffff';
+            ctx.fillStyle = '#fef3c7';
             ctx.font = '900 24px "Noto Sans KR", Inter, sans-serif';
-            ctx.fillText('▶ ListenBrainz RECAP', 96, 107);
+            ctx.fillText('📖 ListenBrainz DIARY', 96, 107);
 
-            ctx.fillStyle = '#111111';
+            ctx.fillStyle = '#1c1917';
             ctx.font = '900 62px "Noto Sans KR", sans-serif';
             ctx.fillText(truncateCanvasText(ctx, recap.label, W - 128), 64, 210);
-            ctx.fillStyle = '#475569';
+            ctx.fillStyle = '#57534e';
             ctx.font = '700 26px "Noto Sans KR", sans-serif';
             ctx.fillText(`${recap.subLabel || ''} · 총 ${(recap.totalPlays || 0).toLocaleString()}곡`, 64, 258);
 
             drawRoundedRect(ctx, 56, 305, W - 112, 1140, 42);
-            ctx.fillStyle = 'rgba(255,255,255,0.94)';
+            ctx.fillStyle = '#fffcf5';
             ctx.fill();
-            ctx.strokeStyle = '#111111';
+            ctx.strokeStyle = '#1c1917';
             ctx.lineWidth = 4;
             ctx.stroke();
 
             drawRoundedRect(ctx, 96, 355, W - 192, 165, 28);
-            ctx.fillStyle = '#e9ff70';
+            ctx.fillStyle = '#fef08a';
             ctx.fill();
-            ctx.strokeStyle = '#111111';
+            ctx.strokeStyle = '#1c1917';
             ctx.lineWidth = 3;
             ctx.stroke();
 
-            ctx.fillStyle = '#111111';
+            ctx.fillStyle = '#1c1917';
             ctx.font = '900 66px "Noto Sans KR", sans-serif';
             ctx.fillText(`${(recap.totalMinutes || 0).toLocaleString()}분`, 132, 450);
             ctx.font = '800 24px "Noto Sans KR", sans-serif';
             ctx.fillText(`🔥 최장 ${recap.longestStreak || 0}일 연속 감상`, 132, 495);
 
-            ctx.fillStyle = '#111111';
+            ctx.fillStyle = '#1c1917';
             ctx.font = '900 28px "Noto Sans KR", sans-serif';
-            ctx.fillText('🎵 즐겨 들은 노래 TOP 5', 96, 588);
+            ctx.fillText('🎵 사운드트랙 TOP 5', 96, 588);
             (recap.topTracks || []).slice(0, 5).forEach((t, i) => {
                 const y = 640 + i * 48;
-                ctx.fillStyle = '#111111';
+                ctx.fillStyle = '#1c1917';
                 ctx.font = '800 24px "Noto Sans KR", sans-serif';
                 ctx.fillText(truncateCanvasText(ctx, `${i + 1}. ${t.track} — ${t.artist}`, W - 260), 104, y);
-                ctx.fillStyle = '#64748b';
+                ctx.fillStyle = '#57534e';
                 ctx.textAlign = 'right';
                 ctx.fillText(`${t.plays}회`, W - 104, y);
                 ctx.textAlign = 'left';
             });
 
-            ctx.strokeStyle = 'rgba(0,0,0,0.12)';
+            ctx.strokeStyle = 'rgba(28,25,23,0.14)';
             ctx.lineWidth = 2;
             ctx.beginPath(); ctx.moveTo(96, 895); ctx.lineTo(W - 96, 895); ctx.stroke();
 
-            ctx.fillStyle = '#111111';
+            ctx.fillStyle = '#1c1917';
             ctx.font = '900 28px "Noto Sans KR", sans-serif';
-            ctx.fillText('🏆 즐겨 들은 아티스트 TOP 5', 96, 955);
+            ctx.fillText('🌷 함께한 아티스트 TOP 5', 96, 955);
             (recap.topArtists || []).slice(0, 5).forEach((a, i) => {
                 const y = 1008 + i * 48;
-                ctx.fillStyle = '#111111';
+                ctx.fillStyle = '#1c1917';
                 ctx.font = '800 24px "Noto Sans KR", sans-serif';
                 ctx.fillText(truncateCanvasText(ctx, `${i + 1}. ${a.artist}`, W - 260), 104, y);
-                ctx.fillStyle = '#64748b';
+                ctx.fillStyle = '#57534e';
                 ctx.textAlign = 'right';
                 ctx.fillText(`${a.minutes}분`, W - 104, y);
                 ctx.textAlign = 'left';
             });
 
+            const tm = resolveRecapTimeMood(recap);
             drawRoundedRect(ctx, 96, 1265, W - 192, 130, 24);
-            ctx.fillStyle = '#f1f5f9';
+            ctx.fillStyle = '#f5efe3';
             ctx.fill();
-            ctx.fillStyle = '#111111';
-            ctx.font = '900 30px "Noto Sans KR", sans-serif';
-            ctx.fillText(`${p.emoji} 나의 음악 성향: ${p.title}`, 124, 1320);
-            ctx.fillStyle = '#475569';
+            ctx.fillStyle = '#1c1917';
+            ctx.font = '900 28px "Noto Sans KR", sans-serif';
+            ctx.fillText(`${p.emoji} ${p.title}  ·  ${tm.moodTitle}`, 124, 1320);
+            ctx.fillStyle = '#57534e';
             ctx.font = '700 22px "Noto Sans KR", sans-serif';
-            ctx.fillText(truncateCanvasText(ctx, p.desc || '', W - 250), 124, 1365);
+            ctx.fillText(truncateCanvasText(ctx, p.desc || tm.moodPoem || '', W - 250), 124, 1365);
 
-            ctx.fillStyle = '#475569';
+            ctx.fillStyle = '#57534e';
             ctx.font = '700 22px "Noto Sans KR", Inter, sans-serif';
             ctx.fillText(`ListenBrainz KR · @${user}`, 64, 1525);
 
@@ -2470,4 +2306,3 @@
                 btn.textContent = origText;
             }
         }
-

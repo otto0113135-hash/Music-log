@@ -1,17 +1,21 @@
 /**
  * ============================================================================
- * [js/wrapped.js] 공통 30초 크로스페이드 BGM 엔진 & Spotify 랩드(Wrapped) 엔진
- * - RecapBGMEngine:
+ * [js/wrapped.js] 공통 30초 크로스페이드 BGM 엔진 & Spotify 랩드(Wrapped) 2026 엔진
+ * - RecapBGMEngine (YouTube 리캡 & Spotify 랩드 공용):
  *   · Apple Music / iTunes 30초 미리듣기 검색 + 캐시 + 다음 2장 프리로딩
  *   · 듀얼 <audio> 0.4초 크로스페이드 전환 + 29초 부드러운 루프 + 폴백 재생
  *   · 상단 플레이어 알약 배지(#story-bgm-pill) 및 이퀄라이저 실시간 동기화
- * - WrappedEngine:
- *   · 1주(~1분) · 1달(~2분) · 분기(~3분) · 반기(~5분) · 1년(~6분) 5단계 분량 확장
- *   · 다크 네온 오로라 배경(5종 테마), 첫 곡 공개, 단계별 멘트 카운트업
- *   · 최애곡 카운트다운 줌인 + TOP 20 월별/주별 추이 바텀시트
- *   · 앨범 스와이프 덱, 홀로그램 팩 개봉 & 3D 플립 아티스트 카드
- *   · 월별/주차별 대표곡 타임머신 (자동 순회 + 직접 탭 즉시 전환)
- *   · 랩드 전용 다크 네온 포스터 PNG 내보내기 (900x1600)
+ * - WrappedEngine (2026 스포티파이 랩드 쇼 · 퀴즈 · TMI · 레이스 게임형):
+ *   · 열화상 네온 파동 배경(5종), 1주(~1분)~1년(~6분) 5단계 분량 확장
+ *   · 단계별 라임 네온 카운트업(좋아요→대단해요→최고예요→굉장하네요)
+ *   · 1·2라운드 인터랙티브 퀴즈 (1위곡/1위 아티스트 맞히기 + 점수 누적)
+ *   · 3위→2위→1위 최애곡 줌인 + 탭-투-플레이 TOP 5 & TOP 20 월별 바 차트 시트
+ *   · 장르별 ▶ 탭 재생 주크박스, 하트 자물쇠 음악 연애 상태
+ *   · 폭주 경보(bingeDay), 연속 무한반복 탐지기(repeatStreak), 청취 TMI 연구소(tmiStats)
+ *   · 팩트폭격 어워즈, 월별/주차별 1위 쟁탈 바 차트 레이스(monthlyRace)
+ *   · 앨범 5위→1위 스와이프 덱, 홀로그램 팩 개봉 → 5위→1위 3D 플립 트레이딩 카드 덱
+ *   · 아티스트 버블 콜라주 TOP 5, 워프 터널 타임머신, 2026 랩드 포스터 PNG 저장
+ *   · 구 JSON 하위 호환 폴백 완전 지원
  * ============================================================================
  */
 
@@ -192,7 +196,6 @@ const RecapBGMEngine = (() => {
         const chapterKey = options.chapterKey || '';
         const forceRestart = Boolean(options.forceRestart);
 
-        // 같은 챕터이고 이미 재생 중인 URL이 있다면 끊지 않고 유지
         if (!forceRestart && chapterKey && chapterKey === currentChapterKey && currentUrl) {
             const active = getActiveAudio();
             if (active && !active.paused) {
@@ -212,7 +215,7 @@ const RecapBGMEngine = (() => {
         let chosenItem = null;
         for (const cand of candidates) {
             const url = await resolvePreviewUrl(cand.artist, cand.track, cand.previewUrl || '');
-            if (mySeq !== reqSeq) return; // 더 최신 요청이 들어옴
+            if (mySeq !== reqSeq) return;
             if (url) {
                 chosenUrl = url;
                 chosenItem = cand;
@@ -230,7 +233,6 @@ const RecapBGMEngine = (() => {
 
         const labelText = `${chosenItem.track || ''}${chosenItem.artist ? ' — ' + chosenItem.artist : ''}`.trim();
 
-        // 이미 같은 URL이 재생 중이라면 재시작하지 않고 챕터/라벨만 동기화
         if (!forceRestart && chosenUrl === currentUrl) {
             const curA = getActiveAudio();
             currentChapterKey = chapterKey;
@@ -259,7 +261,6 @@ const RecapBGMEngine = (() => {
             return;
         }
 
-        // 듀얼 오디오 0.4초 크로스페이드
         const sameElement = (oldAudio === nextAudio);
         if (!sameElement && oldAudio && !oldAudio.paused) {
             fadeAudioTo(oldAudio, 0, 400, () => {
@@ -285,7 +286,6 @@ const RecapBGMEngine = (() => {
             fadeAudioTo(targetEl, TARGET_VOL, 420);
             updatePillUI(labelText, true);
         }).catch(() => {
-            // 모바일/브라우저 자동재생 정책 차단 시 첫 터치로 언락
             if (typeof recapArchiveState !== 'undefined') recapArchiveState.bgmMuted = true;
             updatePillUI(labelText, false);
             const stage = document.getElementById('story-stage');
@@ -357,20 +357,20 @@ const RecapBGMEngine = (() => {
 
 
 /* ============================================================================
- * 2. Spotify 랩드(Wrapped) 스타일 전용 엔진
+ * 2. Spotify 랩드(Wrapped) 2026 전용 엔진 — 열화상 네온 · 퀴즈 · TMI · 레이스 · 3D 카드 덱
  * ============================================================================ */
 const WrappedEngine = (() => {
     const PALETTES = [
         {
             name: '열화상 네온',
-            accent: '#1ed760',
+            accent: '#bef264',
             accent2: '#f43f5e',
             accent3: '#38bdf8',
             auroras: [
-                'radial-gradient(circle at 20% 25%, #1db954 0%, transparent 48%), radial-gradient(circle at 82% 20%, #f43f5e 0%, transparent 46%), radial-gradient(circle at 50% 85%, #6366f1 0%, transparent 52%)',
-                'radial-gradient(circle at 78% 30%, #f97316 0%, transparent 48%), radial-gradient(circle at 22% 72%, #ec4899 0%, transparent 48%), radial-gradient(circle at 55% 15%, #14b8a6 0%, transparent 45%)',
-                'radial-gradient(circle at 30% 20%, #38bdf8 0%, transparent 48%), radial-gradient(circle at 80% 75%, #a855f7 0%, transparent 50%), radial-gradient(circle at 18% 82%, #1db954 0%, transparent 44%)',
-                'radial-gradient(circle at 65% 22%, #eab308 0%, transparent 45%), radial-gradient(circle at 20% 55%, #ef4444 0%, transparent 48%), radial-gradient(circle at 75% 85%, #3b82f6 0%, transparent 50%)',
+                'radial-gradient(ellipse at 50% 8%, rgba(163,230,53,0.52) 0%, rgba(99,102,241,0.34) 26%, transparent 52%), radial-gradient(ellipse at 50% 92%, rgba(99,102,241,0.5) 0%, rgba(34,211,238,0.35) 24%, transparent 52%)',
+                'radial-gradient(circle at 18% 22%, rgba(244,63,94,0.52) 0%, rgba(249,115,22,0.32) 25%, transparent 50%), radial-gradient(circle at 82% 78%, rgba(34,211,238,0.5) 0%, rgba(163,230,53,0.32) 28%, transparent 54%)',
+                'radial-gradient(circle at 78% 20%, rgba(192,132,252,0.55) 0%, rgba(56,189,248,0.35) 26%, transparent 52%), radial-gradient(circle at 22% 84%, rgba(29,185,84,0.5) 0%, rgba(250,204,21,0.28) 24%, transparent 50%)',
+                'radial-gradient(circle at 30% 18%, rgba(250,204,21,0.45) 0%, rgba(244,63,94,0.38) 28%, transparent 50%), radial-gradient(circle at 75% 82%, rgba(59,130,246,0.52) 0%, rgba(168,85,247,0.32) 28%, transparent 52%)',
             ],
         },
         {
@@ -379,8 +379,8 @@ const WrappedEngine = (() => {
             accent2: '#e879f9',
             accent3: '#4ade80',
             auroras: [
-                'radial-gradient(circle at 25% 20%, #06b6d4 0%, transparent 50%), radial-gradient(circle at 78% 72%, #d946ef 0%, transparent 50%), radial-gradient(circle at 45% 90%, #4f46e5 0%, transparent 48%)',
-                'radial-gradient(circle at 70% 25%, #ec4899 0%, transparent 48%), radial-gradient(circle at 20% 65%, #3b82f6 0%, transparent 50%), radial-gradient(circle at 80% 88%, #10b981 0%, transparent 44%)',
+                'radial-gradient(circle at 25% 20%, rgba(6,182,212,0.55) 0%, transparent 50%), radial-gradient(circle at 78% 72%, rgba(217,70,239,0.52) 0%, transparent 50%), radial-gradient(circle at 45% 90%, rgba(79,70,229,0.45) 0%, transparent 48%)',
+                'radial-gradient(circle at 70% 25%, rgba(236,72,153,0.52) 0%, transparent 48%), radial-gradient(circle at 20% 65%, rgba(59,130,246,0.52) 0%, transparent 50%), radial-gradient(circle at 80% 88%, rgba(16,185,129,0.48) 0%, transparent 44%)',
             ],
         },
         {
@@ -389,18 +389,18 @@ const WrappedEngine = (() => {
             accent2: '#fb7185',
             accent3: '#34d399',
             auroras: [
-                'radial-gradient(circle at 50% 18%, #f59e0b 0%, transparent 50%), radial-gradient(circle at 18% 78%, #e11d48 0%, transparent 48%), radial-gradient(circle at 82% 72%, #7c3aed 0%, transparent 48%)',
-                'radial-gradient(circle at 22% 28%, #fb923c 0%, transparent 48%), radial-gradient(circle at 78% 35%, #f43f5e 0%, transparent 46%), radial-gradient(circle at 50% 85%, #10b981 0%, transparent 50%)',
+                'radial-gradient(circle at 50% 18%, rgba(245,158,11,0.52) 0%, transparent 50%), radial-gradient(circle at 18% 78%, rgba(225,29,72,0.5) 0%, transparent 48%), radial-gradient(circle at 82% 72%, rgba(124,58,237,0.5) 0%, transparent 48%)',
+                'radial-gradient(circle at 22% 28%, rgba(251,146,60,0.5) 0%, transparent 48%), radial-gradient(circle at 78% 35%, rgba(244,63,94,0.48) 0%, transparent 46%), radial-gradient(circle at 50% 85%, rgba(16,185,129,0.48) 0%, transparent 50%)',
             ],
         },
         {
             name: '미드나잇 에메랄드',
-            accent: '#1DB954',
+            accent: '#1ed760',
             accent2: '#34d399',
             accent3: '#60a5fa',
             auroras: [
-                'radial-gradient(circle at 25% 25%, #1DB954 0%, transparent 52%), radial-gradient(circle at 80% 75%, #0ea5e9 0%, transparent 50%), radial-gradient(circle at 50% 50%, #064e3b 0%, transparent 58%)',
-                'radial-gradient(circle at 75% 22%, #10b981 0%, transparent 50%), radial-gradient(circle at 25% 78%, #6366f1 0%, transparent 50%), radial-gradient(circle at 60% 60%, #14b8a6 0%, transparent 45%)',
+                'radial-gradient(circle at 25% 25%, rgba(29,185,84,0.55) 0%, transparent 52%), radial-gradient(circle at 80% 75%, rgba(14,165,233,0.5) 0%, transparent 50%), radial-gradient(circle at 50% 50%, rgba(6,78,59,0.55) 0%, transparent 58%)',
+                'radial-gradient(circle at 75% 22%, rgba(16,185,129,0.52) 0%, transparent 50%), radial-gradient(circle at 25% 78%, rgba(99,102,241,0.5) 0%, transparent 50%)',
             ],
         },
         {
@@ -409,30 +409,60 @@ const WrappedEngine = (() => {
             accent2: '#c084fc',
             accent3: '#fbbf24',
             auroras: [
-                'radial-gradient(circle at 30% 25%, #f43f5e 0%, transparent 50%), radial-gradient(circle at 75% 70%, #9333ea 0%, transparent 50%), radial-gradient(circle at 20% 85%, #f97316 0%, transparent 46%)',
-                'radial-gradient(circle at 72% 22%, #ec4899 0%, transparent 48%), radial-gradient(circle at 26% 72%, #8b5cf6 0%, transparent 50%), radial-gradient(circle at 60% 88%, #eab308 0%, transparent 44%)',
+                'radial-gradient(circle at 30% 25%, rgba(244,63,94,0.55) 0%, transparent 50%), radial-gradient(circle at 75% 70%, rgba(147,51,234,0.52) 0%, transparent 50%), radial-gradient(circle at 20% 85%, rgba(249,115,22,0.45) 0%, transparent 46%)',
+                'radial-gradient(circle at 72% 22%, rgba(236,72,153,0.5) 0%, transparent 48%), radial-gradient(circle at 26% 72%, rgba(139,92,246,0.52) 0%, transparent 50%)',
             ],
         },
+    ];
+
+    const RACE_BAR_COLORS = [
+        'from-lime-400 to-emerald-400',
+        'from-cyan-400 to-sky-400',
+        'from-pink-500 to-rose-400',
+        'from-amber-400 to-orange-400',
+        'from-violet-400 to-fuchsia-400',
     ];
 
     const localState = {
         paletteIndex: 0,
         albumDeckIndex: 0,
+        artistDeckPos: 0, // 5위 -> 1위 순서 인덱스
         packOpened: false,
         flippedCards: new Set(),
         tmIndex: 0,
         tmTimer: null,
         tmAutoPaused: false,
+        raceStepIndex: 0,
+        raceTimer: null,
+        racePaused: false,
         sheetOpen: false,
         sheetExpandedIdx: -1,
+        activeTop5TrackIdx: 0,
+        activeGenreIdx: 0,
+        // 퀴즈 게임 세션 상태
+        trackQuizOptions: [],
+        trackQuizAnswered: false,
+        trackQuizPicked: -1,
+        artistQuizOptions: [],
+        artistQuizAnswered: false,
+        artistQuizPicked: -1,
+        quizScore: 0,
+        quizTotal: 0,
+        roastAwards: [],
     };
 
-    const WEEKDAY_NAMES = ['월', '화', '수', '목', '금', '토', '일'];
+    function pickRand(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+    }
 
     function clearTimers() {
         if (localState.tmTimer) {
             clearInterval(localState.tmTimer);
             localState.tmTimer = null;
+        }
+        if (localState.raceTimer) {
+            clearInterval(localState.raceTimer);
+            localState.raceTimer = null;
         }
     }
 
@@ -451,6 +481,250 @@ const WrappedEngine = (() => {
         }
     }
 
+    // =========================================================================
+    // 🛡️ 구 JSON 하위 호환 폴백 헬퍼 (폭주일 / 연속 무한반복 / TMI / 월별 레이스)
+    // =========================================================================
+    function resolveBingeDay(recap) {
+        if (recap && recap.bingeDay) return recap.bingeDay;
+        const bd = recap && recap.busiestDay;
+        if (!bd) return null;
+        const activeD = Math.max(1, Number((recap && recap.activeDays) || 1));
+        const avgDaily = Number((Number((recap && recap.totalPlays) || bd.plays) / activeD).toFixed(1));
+        return {
+            date: bd.date || '',
+            label: bd.label || '',
+            plays: bd.plays || 0,
+            minutes: bd.minutes || 0,
+            hours: Number(((bd.minutes || 0) / 60).toFixed(1)),
+            avgDailyPlays: avgDaily,
+            ratioToAvg: Number(((bd.plays || 0) / Math.max(0.5, avgDaily)).toFixed(1)),
+            peakHour: -1,
+            peakHourPlays: 0,
+            uniqueTracks: 0,
+            topArtist: bd.topArtist || '',
+            topTrack: bd.topTrack || '',
+            topTrackPlays: 0,
+            artwork: bd.artwork || '',
+            previewUrl: bd.previewUrl || '',
+            top3Tracks: bd.topTrack ? [{ artist: bd.topArtist || '', track: bd.topTrack, plays: 0 }] : [],
+        };
+    }
+
+    function resolveRepeatStreak(recap) {
+        if (recap && recap.repeatStreak && (recap.repeatStreak.consecutive || recap.repeatStreak.singleDayMax)) {
+            return recap.repeatStreak;
+        }
+        const tracks = ((recap && recap.topTracks20 && recap.topTracks20.length > 0) ? recap.topTracks20 : ((recap && recap.topTracks) || []));
+        let bestSingle = null;
+        tracks.forEach(t => {
+            if ((t.maxDayPlays || 0) > 0 && (!bestSingle || t.maxDayPlays > bestSingle.plays)) {
+                bestSingle = {
+                    track: t.track,
+                    artist: t.artist,
+                    plays: t.maxDayPlays,
+                    date: t.maxDayDate || '',
+                    dateLabel: t.maxDayDate || recap.label || '',
+                    artwork: t.artwork || '',
+                    previewUrl: t.previewUrl || '',
+                };
+            }
+        });
+        if (!bestSingle && tracks[0]) {
+            bestSingle = {
+                track: tracks[0].track,
+                artist: tracks[0].artist,
+                plays: tracks[0].plays || 1,
+                date: '',
+                dateLabel: recap.label || '',
+                artwork: tracks[0].artwork || '',
+                previewUrl: tracks[0].previewUrl || '',
+            };
+        }
+        const repeatRate = recap && recap.repeatRatePct !== undefined ? recap.repeatRatePct : 40;
+        const uniq = Math.max(1, Number((recap && recap.uniqueTracks) || tracks.length || 1));
+        return {
+            consecutive: null,
+            singleDayMax: bestSingle,
+            repeatTracksCount: Math.max(1, Math.round(uniq * (repeatRate / 100))),
+            oneHitTracksCount: Math.max(0, uniq - Math.round(uniq * (repeatRate / 100))),
+        };
+    }
+
+    function resolveTmiStats(recap) {
+        if (recap && recap.tmiStats) return recap.tmiStats;
+        const totalPlays = Math.max(1, Number((recap && recap.totalPlays) || 1));
+        const totalMins = Math.max(1, Number((recap && recap.totalMinutes) || 1));
+        const activeDays = Math.max(1, Number((recap && recap.activeDays) || 1));
+        const uniqueTracks = Math.max(1, Number((recap && recap.uniqueTracks) || 1));
+        const hourly = (recap && Array.isArray(recap.hourly) && recap.hourly.length === 24) ? recap.hourly : Array(24).fill(0);
+        const weekday = (recap && Array.isArray(recap.weekday) && recap.weekday.length === 7) ? recap.weekday : Array(7).fill(0);
+        const hSum = Math.max(1, hourly.reduce((a, b) => a + (Number(b) || 0), 0));
+        const wSum = Math.max(1, weekday.reduce((a, b) => a + (Number(b) || 0), 0));
+        const nightPlays = (hourly[22] || 0) + (hourly[23] || 0) + hourly.slice(0, 5).reduce((a, b) => a + (Number(b) || 0), 0);
+        const weekendPlays = (weekday[5] || 0) + (weekday[6] || 0);
+        const avgSec = Math.max(90, Math.min(480, Math.round((totalMins * 60) / totalPlays)));
+        const m = Math.floor(avgSec / 60);
+        const s = avgSec % 60;
+        const t1 = (recap && recap.topTracks && recap.topTracks[0]) || null;
+        const top3A = (recap && recap.topArtists) ? recap.topArtists.slice(0, 3).reduce((acc, a) => acc + (a.sharePct || 0), 0) : 0;
+        const repeatRate = recap && recap.repeatRatePct !== undefined ? recap.repeatRatePct : 50;
+        return {
+            avgPlaysPerActiveDay: Number((totalPlays / activeDays).toFixed(1)),
+            avgTrackSec: avgSec,
+            avgTrackLabel: `${m}분 ${String(s).padStart(2, '0')}초`,
+            nightOwlPct: Math.round((nightPlays / hSum) * 100),
+            weekendPct: Math.round((weekendPlays / wSum) * 100),
+            oneHitTracksCount: Math.max(0, Math.round(uniqueTracks * (1 - repeatRate / 100))),
+            oneHitPct: Math.max(0, Math.min(100, 100 - repeatRate)),
+            topTrackSharePct: t1 ? Math.round(((t1.plays || 0) / totalPlays) * 100) : 0,
+            top3ArtistsPct: Math.min(100, top3A),
+            longestTrack: null,
+            shortestTrack: null,
+        };
+    }
+
+    function resolveMonthlyRace(recap) {
+        if (recap && recap.monthlyRace && Array.isArray(recap.monthlyRace.steps) && recap.monthlyRace.steps.length >= 2) {
+            return recap.monthlyRace;
+        }
+        const artists = (recap && recap.topArtists) || [];
+        if (artists.length < 2) return null;
+        const contenders = artists.slice(0, 5).map((a, idx) => ({
+            artist: a.artist,
+            artwork: a.artwork || '',
+            finalPlays: Math.max(1, Number(a.plays) || 1),
+            colorIdx: idx,
+        }));
+        const tm = (recap && recap.monthlyTopTracks) || [];
+        const stepLabels = tm.length >= 2
+            ? tm.map(x => x.label)
+            : ['초반', '중반', '후반', '최종'];
+        const nSteps = stepLabels.length;
+        const steps = [];
+        let prevLeader = null;
+        let leadChanges = 0;
+
+        for (let s = 0; s < nSteps; s++) {
+            const prog = (s + 1) / nSteps;
+            const cum = contenders.map((c, ci) => {
+                const curve = Math.pow(prog, 0.75 + ((ci % 3) * 0.28));
+                return s === nSteps - 1 ? c.finalPlays : Math.max(1, Math.round(c.finalPlays * curve));
+            });
+            const bestVal = Math.max(...cum);
+            const bestIdx = cum.indexOf(bestVal);
+            const leader = contenders[bestIdx].artist;
+            if (prevLeader && leader !== prevLeader) leadChanges++;
+            prevLeader = leader;
+            const tmItem = tm[s] || null;
+            steps.push({
+                key: `fb_${s}`,
+                label: stepLabels[s],
+                leader,
+                leaderIdx: bestIdx,
+                leaderPlays: bestVal,
+                topTrack: tmItem ? tmItem.track : '',
+                topTrackArtist: tmItem ? tmItem.artist : '',
+                cumulative: cum,
+                stepPlays: cum,
+            });
+        }
+        return {
+            unit: tm.length >= 2 ? 'month' : 'phase',
+            contenders,
+            steps,
+            leadChanges,
+            comebackArtist: steps[0].leader !== contenders[0].artist ? contenders[0].artist : '',
+            dominantWinner: contenders[0].artist,
+            dominanceSteps: steps.filter(st => st.leader === contenders[0].artist).length,
+            isFallback: true,
+        };
+    }
+
+    function buildWrappedRoastAwards(recap) {
+        const awards = [];
+        const t1 = (recap.topTracks || [])[0];
+        const a1 = (recap.topArtists || [])[0];
+        const binge = resolveBingeDay(recap);
+        const rep = resolveRepeatStreak(recap);
+        const tmi = resolveTmiStats(recap);
+        const totalPlays = Math.max(1, recap.totalPlays || 1);
+
+        if (rep.consecutive && rep.consecutive.count >= 3) {
+            awards.push({
+                badge: '🔂 무한루프 중독상',
+                winner: `${rep.consecutive.track}`,
+                sub: `${rep.consecutive.artist} · ${rep.consecutive.count}회 연속 재생`,
+                comment: `${rep.consecutive.dateLabel} ${rep.consecutive.timeRange}에 다른 곡은 쳐다도 안 보고 한 곡만 ${rep.consecutive.count}연타!`,
+            });
+        } else if (t1) {
+            const share = Math.round((t1.plays / totalPlays) * 100);
+            awards.push({
+                badge: pickRand(['🔁 한 곡 패기상', '💿 리플레이 파괴상', '🎧 고막 점령상']),
+                winner: t1.track,
+                sub: `${t1.artist} · ${t1.plays}회 (${share}%)`,
+                comment: pickRand([
+                    `이 노래 저작권 지분 0.01%는 본인 몫으로 인정해줘야 함`,
+                    `전주 0.5초만 나와도 자동 흥얼거림 발동 (${t1.plays}회)`,
+                    `이 기간 동안 이 곡에 무슨 사연이 있었던 거죠?`,
+                ]),
+            });
+        }
+
+        if (binge && binge.ratioToAvg >= 1.8) {
+            awards.push({
+                badge: '🚨 고막 과부하 폭주상',
+                winner: `${binge.label} (${binge.plays}곡)`,
+                sub: `평소 하루 평균의 ${binge.ratioToAvg}배 폭주`,
+                comment: `하루에 ${binge.minutes}분(${binge.hours}시간) 재생! 이어폰 배터리가 비명을 질렀던 날`,
+            });
+        } else {
+            const prevArtists = (recap.prev && recap.prev.topArtists) || [];
+            const curArtists = recap.topArtists || [];
+            const prevMap = new Map(prevArtists.map((a, i) => [a.artist.toLowerCase(), i + 1]));
+            const newcomer = curArtists.find(a => !prevMap.has(a.artist.toLowerCase()));
+            if (newcomer && recap.prev) {
+                awards.push({
+                    badge: pickRand(['🚀 차트 급발진상', '🔥 갑분 떡상상']),
+                    winner: newcomer.artist,
+                    sub: `${recap.prev.label}엔 없던 뉴페이스`,
+                    comment: `지난 기간엔 없더니 갑자기 ${newcomer.plays}회 폭풍 입덕 완료!`,
+                });
+            } else if (a1) {
+                awards.push({
+                    badge: '👑 일편단심 찐팬상',
+                    winner: a1.artist,
+                    sub: `전체 청취의 ${a1.sharePct || 0}% 독식`,
+                    comment: `플레이리스트 셔플 돌려도 열에 ${Math.max(1, Math.round((a1.sharePct || 10) / 10))}번은 이 목소리!`,
+                });
+            }
+        }
+
+        if (tmi.nightOwlPct >= 28) {
+            awards.push({
+                badge: '🦉 새벽 감성 올빼미상',
+                winner: `심야 청취 ${tmi.nightOwlPct}%`,
+                sub: '22시~05시 집중 재생',
+                comment: '남들 다 잘 때 귀가 제일 맑아지는 진짜 밤샘 리스너',
+            });
+        } else if (tmi.oneHitPct >= 55) {
+            awards.push({
+                badge: '🌍 스쳐간 인연 수집상',
+                winner: `1회 감상곡 ${tmi.oneHitPct}%`,
+                sub: `${tmi.oneHitTracksCount}곡을 딱 한 번만 청취`,
+                comment: '신곡 찍먹 속도만큼은 음원 사이트 MD급 탐험가!',
+            });
+        } else {
+            awards.push({
+                badge: '🎯 뚝심 있는 귀 장인상',
+                winner: `TOP 3 아티스트 점유 ${tmi.top3ArtistsPct || 50}%`,
+                sub: `하루 평균 ${tmi.avgPlaysPerActiveDay}곡 재생`,
+                comment: '한 번 꽂힌 취향은 쉽게 흔들리지 않는 단단한 플레이리스트',
+            });
+        }
+
+        return awards.slice(0, 3);
+    }
+
     function resetSession(recap) {
         clearTimers();
         closeBottomSheet(false);
@@ -459,10 +733,59 @@ const WrappedEngine = (() => {
         for (let i = 0; i < key.length; i++) h = key.charCodeAt(i) + ((h << 5) - h);
         localState.paletteIndex = Math.abs(h) % PALETTES.length;
         localState.albumDeckIndex = 0;
+        localState.artistDeckPos = 0;
         localState.packOpened = false;
         localState.flippedCards = new Set();
         localState.tmIndex = 0;
         localState.tmAutoPaused = false;
+        localState.raceStepIndex = 0;
+        localState.racePaused = false;
+        localState.activeTop5TrackIdx = 0;
+        localState.activeGenreIdx = 0;
+
+        localState.trackQuizAnswered = false;
+        localState.trackQuizPicked = -1;
+        localState.artistQuizAnswered = false;
+        localState.artistQuizPicked = -1;
+        localState.quizScore = 0;
+        localState.quizTotal = 0;
+
+        const tracks = (recap && recap.topTracks) || [];
+        let tOpts = [];
+        if (tracks.length >= 2) {
+            tOpts = tracks.slice(0, Math.min(4, tracks.length)).map((t, i) => ({
+                track: t.track,
+                artist: t.artist,
+                plays: t.plays,
+                minutes: t.minutes,
+                artwork: t.artwork,
+                isAnswer: i === 0,
+            }));
+            for (let i = tOpts.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [tOpts[i], tOpts[j]] = [tOpts[j], tOpts[i]];
+            }
+        }
+        localState.trackQuizOptions = tOpts;
+
+        const artists = (recap && recap.topArtists) || [];
+        let aOpts = [];
+        if (artists.length >= 2) {
+            aOpts = artists.slice(0, Math.min(4, artists.length)).map((a, i) => ({
+                artist: a.artist,
+                plays: a.plays,
+                minutes: a.minutes,
+                sharePct: a.sharePct,
+                artwork: a.artwork,
+                isAnswer: i === 0,
+            }));
+            for (let i = aOpts.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [aOpts[i], aOpts[j]] = [aOpts[j], aOpts[i]];
+            }
+        }
+        localState.artistQuizOptions = aOpts;
+        localState.roastAwards = recap ? buildWrappedRoastAwards(recap) : [];
     }
 
     function cyclePalette() {
@@ -486,36 +809,43 @@ const WrappedEngine = (() => {
         return 'yearly';
     }
 
+    function isWaitingInteraction(slide) {
+        if (!slide) return false;
+        if (slide.kind === 'w_quiz_track' && !localState.trackQuizAnswered) return true;
+        if (slide.kind === 'w_quiz_artist' && !localState.artistQuizAnswered) return true;
+        return false;
+    }
+
     function getLoveType(repeatPct) {
         const r = Number(repeatPct) || 0;
         if (r >= 68) {
             return {
                 badge: '지독한 순애보',
                 title: '한 곡에 올인하는 찐사랑형',
-                desc: `전체 재생의 ${r}%가 반복 감상! 꽂힌 명곡은 끝까지 함께하는 일편단심 리스너예요.`,
-                emoji: '💘',
+                desc: `전체 스트리밍의 ${r}%가 반복 감상! 한 번 꽂힌 사운드는 끝까지 함께하는 일편단심 리스너예요.`,
+                emoji: '🔒',
             };
         }
         if (r >= 45) {
             return {
                 badge: '개방적인 연애',
                 title: '최애와 신곡을 오가는 밀당형',
-                desc: `반복 감상 비율 ${r}%! 익숙한 최애곡을 아끼면서도 새로운 설렘을 놓치지 않아요.`,
-                emoji: '💞',
+                desc: `전체 스트리밍의 ${r}%가 반복 감상이지만 새로운 트랙과의 설렘도 절대 놓치지 않았어요.`,
+                emoji: '💘',
             };
         }
         if (r >= 25) {
             return {
                 badge: '자유로운 썸',
                 title: '매일 새로운 사운드를 찾는 탐험형',
-                desc: `반복 감상 비율 ${r}%! 다양한 곡을 폭넓게 즐기는 열린 귀의 소유자예요.`,
+                desc: `반복 감상 비율 ${r}%! 다양한 장르와 트랙을 폭넓게 즐기는 열린 귀의 소유자예요.`,
                 emoji: '🦋',
             };
         }
         return {
             badge: '무한한 항해자',
             title: '한 번도 같은 바다에 머물지 않는 타입',
-            desc: `반복 감상 비율 ${r}%! 신곡과 새로운 아티스트를 누구보다 빠르게 발견해요.`,
+            desc: `반복 감상 비율 ${r}%! 신곡과 새로운 아티스트를 누구보다 빠르게 발견했어요.`,
             emoji: '🧭',
         };
     }
@@ -530,47 +860,62 @@ const WrappedEngine = (() => {
         return { artist: artistObj.artist, track: artistObj.artist, previewUrl: artistObj.previewUrl || '' };
     }
 
+    function getGenrePreviewTrack(genreObj, idx, tracks) {
+        if (genreObj && genreObj.sampleTrack) {
+            return { artist: genreObj.sampleArtist || '', track: genreObj.sampleTrack, previewUrl: genreObj.previewUrl || '' };
+        }
+        return (tracks && tracks[idx % Math.max(1, tracks.length)]) || (tracks && tracks[0]) || null;
+    }
+
+    // =========================================================================
+    // 🎮 2026 Spotify 랩드 슬라이드 빌더 (영상 -n0RavgoKW4 흐름 + 퀴즈·TMI·레이스)
+    // =========================================================================
     function buildSlides(recap) {
         const ptype = detectPeriodType(recap);
         const tracks = (recap.topTracks20 && recap.topTracks20.length > 0) ? recap.topTracks20 : (recap.topTracks || []);
         const artists = recap.topArtists || [];
         const albums = recap.topAlbums || [];
         const tmItems = recap.monthlyTopTracks || [];
+        const binge = resolveBingeDay(recap);
+        const race = resolveMonthlyRace(recap);
         const t1 = tracks[0] || null;
         const t2 = tracks[1] || t1;
+        const t3 = tracks[2] || t2;
 
         const slides = [];
         const push = (kind, durMs, bgmTrack, chapterKey, extra = {}) => {
             slides.push({ kind, durMs, bgmTrack: bgmTrack || t1, chapterKey: chapterKey || kind, ...extra });
         };
 
-        // 1주 (~1분, 8장)
+        // 1주 (~1분, 8~9장) — 미니 퀴즈 · TMI · 레이스 · 3D 카드
         if (ptype === 'weekly') {
             push('w_intro', 6500, t1, 'ch_open');
-            if (recap.firstTrack) push('w_first_track', 8000, recap.firstTrack, 'ch_first');
-            push('w_time_countup', 8000, t1, 'ch_stats');
-            push('w_rhythm', 7500, t1, 'ch_stats');
-            if (tracks.length > 0) push('w_track_reveal_1', 9500, tracks[0], 'ch_t1', { topLimit: Math.min(10, tracks.length) });
-            if (artists.length > 0) push('w_artist_card', 9500, getArtistTrackFallback(artists[0], tracks), 'ch_a1', { artistIdx: 0 });
-            push('w_love_type', 7500, t2, 'ch_love');
-            push('w_summary', 10000, t1, 'ch_end');
+            push('w_time_countup', 7500, t1, 'ch_stats');
+            if (tracks.length >= 2) push('w_quiz_track', 9000, t2, 'ch_q1');
+            if (tracks.length > 0) push('w_top5_tracks', 9000, tracks[0], 'ch_t5', { topLimit: Math.min(10, tracks.length) });
+            push('w_repeat_obsession', 8000, t1, 'ch_rep');
+            push('w_tmi_lab', 8000, t2, 'ch_tmi');
+            if (race) push('w_monthly_race', 9500, getArtistTrackFallback(artists[0], tracks), 'ch_race');
+            if (artists.length > 0) push('w_artist_card_deck', 9500, getArtistTrackFallback(artists[artists.length - 1], tracks), 'ch_adeck', { cardLimit: Math.min(3, artists.length) });
+            push('w_summary', 9500, t1, 'ch_end');
             return slides;
         }
 
         // 1달 (~2분, 13장)
         if (ptype === 'monthly') {
             push('w_intro', 7000, t1, 'ch_open');
-            if (recap.firstTrack) push('w_first_track', 9000, recap.firstTrack, 'ch_first');
-            push('w_time_countup', 9500, t1, 'ch_stats');
-            push('w_streak_peak', 8500, t1, 'ch_stats');
-            push('w_rhythm', 8500, t1, 'ch_stats');
+            push('w_time_countup', 9000, t1, 'ch_stats');
+            if (recap.topGenres && recap.topGenres.length > 0) push('w_genre_jukebox', 9500, getGenrePreviewTrack(recap.topGenres[0], 0, tracks), 'ch_gen');
             push('w_love_type', 8500, t2, 'ch_love');
-            if (tracks[2]) push('w_track_rank', 9500, tracks[2], 'ch_t3', { rankIdx: 2 });
-            if (tracks[1]) push('w_track_rank', 9500, tracks[1], 'ch_t2', { rankIdx: 1 });
-            if (tracks[0]) push('w_track_reveal_1', 11000, tracks[0], 'ch_t1', { topLimit: Math.min(15, tracks.length) });
-            if (albums.length > 0) push('w_album_deck', 10500, { artist: albums[0].artist, track: albums[0].topTrack, previewUrl: albums[0].previewUrl }, 'ch_alb', { albumLimit: Math.min(3, albums.length) });
-            if (artists.length > 0) push('w_artist_card', 10500, getArtistTrackFallback(artists[0], tracks), 'ch_a1', { artistIdx: 0 });
-            if (tmItems.length >= 2) push('w_timemachine', Math.max(11000, tmItems.length * 2800), tmItems[0], 'ch_tm');
+            if (binge) push('w_binge_alert', 9000, { artist: binge.topArtist, track: binge.topTrack, previewUrl: binge.previewUrl }, 'ch_binge');
+            push('w_repeat_obsession', 9000, t1, 'ch_rep');
+            push('w_tmi_lab', 9000, t2, 'ch_tmi');
+            if (tracks.length >= 2) push('w_quiz_track', 9500, t2, 'ch_q1');
+            if (tracks.length > 0) push('w_top5_tracks', 10500, tracks[0], 'ch_t5', { topLimit: Math.min(15, tracks.length) });
+            if (albums.length > 0) push('w_album_deck', 10000, { artist: albums[albums.length - 1].artist, track: albums[albums.length - 1].topTrack, previewUrl: albums[albums.length - 1].previewUrl }, 'ch_alb', { albumLimit: Math.min(3, albums.length) });
+            push('w_roast_awards', 9500, t3, 'ch_aw');
+            if (race) push('w_monthly_race', 11500, getArtistTrackFallback(artists[0], tracks), 'ch_race');
+            if (artists.length > 0) push('w_artist_card_deck', 11000, getArtistTrackFallback(artists[Math.min(2, artists.length - 1)], tracks), 'ch_adeck', { cardLimit: Math.min(3, artists.length) });
             push('w_summary', 10500, t1, 'ch_end');
             return slides;
         }
@@ -578,77 +923,75 @@ const WrappedEngine = (() => {
         // 분기 (~3분, 16장)
         if (ptype === 'quarterly') {
             push('w_intro', 8000, t1, 'ch_open');
-            if (recap.firstTrack) push('w_first_track', 10000, recap.firstTrack, 'ch_first');
-            push('w_time_countup', 11000, t1, 'ch_stats');
-            push('w_plays_days', 10000, t1, 'ch_stats');
-            push('w_streak_peak', 10500, t1, 'ch_stats');
-            push('w_rhythm', 10000, t1, 'ch_stats');
-            push('w_love_type', 10500, t2, 'ch_love');
-            if (tracks[2]) push('w_track_rank', 11000, tracks[2], 'ch_t3', { rankIdx: 2 });
-            if (tracks[1]) push('w_track_rank', 11000, tracks[1], 'ch_t2', { rankIdx: 1 });
-            if (tracks[0]) push('w_track_reveal_1', 13000, tracks[0], 'ch_t1', { topLimit: Math.min(20, tracks.length) });
-            if (albums.length > 0) push('w_album_deck', 12000, { artist: albums[0].artist, track: albums[0].topTrack, previewUrl: albums[0].previewUrl }, 'ch_alb', { albumLimit: Math.min(3, albums.length) });
-            if (artists.length > 0) push('w_artist_top5', 10500, getArtistTrackFallback(artists[0], tracks), 'ch_atop');
-            if (artists.length > 0) push('w_artist_pack', 10000, getArtistTrackFallback(artists[0], tracks), 'ch_atop');
-            if (artists.length > 0) push('w_artist_card', 13000, getArtistTrackFallback(artists[0], tracks), 'ch_a1', { artistIdx: 0 });
-            if (tmItems.length >= 2) push('w_timemachine', Math.max(14000, tmItems.length * 3600), tmItems[0], 'ch_tm');
-            push('w_summary', 12000, t1, 'ch_end');
+            push('w_time_countup', 10500, t1, 'ch_stats');
+            if (recap.topGenres && recap.topGenres.length > 0) push('w_genre_jukebox', 11000, getGenrePreviewTrack(recap.topGenres[0], 0, tracks), 'ch_gen');
+            push('w_love_type', 10000, t2, 'ch_love');
+            if (binge) push('w_binge_alert', 10500, { artist: binge.topArtist, track: binge.topTrack, previewUrl: binge.previewUrl }, 'ch_binge');
+            push('w_repeat_obsession', 10500, t1, 'ch_rep');
+            push('w_tmi_lab', 10500, t2, 'ch_tmi');
+            if (tracks.length >= 2) push('w_quiz_track', 10500, t2, 'ch_q1');
+            if (tracks[2]) push('w_track_rank', 10000, tracks[2], 'ch_t3', { rankIdx: 2 });
+            if (tracks[1]) push('w_track_rank', 10000, tracks[1], 'ch_t2', { rankIdx: 1 });
+            if (tracks[0]) push('w_track_reveal_1', 11500, tracks[0], 'ch_t1');
+            if (tracks.length > 0) push('w_top5_tracks', 12000, tracks[0], 'ch_t5', { topLimit: Math.min(20, tracks.length) });
+            if (albums.length > 0) push('w_album_deck', 12000, { artist: albums[Math.min(2, albums.length - 1)].artist, track: albums[Math.min(2, albums.length - 1)].topTrack, previewUrl: albums[Math.min(2, albums.length - 1)].previewUrl }, 'ch_alb', { albumLimit: Math.min(3, albums.length) });
+            push('w_roast_awards', 10500, t3, 'ch_aw');
+            if (artists.length >= 2) push('w_quiz_artist', 10500, getArtistTrackFallback(artists[1], tracks), 'ch_q2');
+            if (race) push('w_monthly_race', 13500, getArtistTrackFallback(artists[0], tracks), 'ch_race');
+            if (artists.length > 0) push('w_artist_pack', 9000, getArtistTrackFallback(artists[0], tracks), 'ch_apack');
+            if (artists.length > 0) push('w_artist_card_deck', 14000, getArtistTrackFallback(artists[Math.min(4, artists.length - 1)], tracks), 'ch_adeck', { cardLimit: Math.min(5, artists.length) });
+            push('w_summary', 11500, t1, 'ch_end');
             return slides;
         }
 
-        // 반기 (~5분, 22장)
+        // 반기 (~5분, 19~20장)
         if (ptype === 'halfyearly') {
-            push('w_intro', 9000, t1, 'ch_open');
-            if (recap.firstTrack) push('w_first_track', 12000, recap.firstTrack, 'ch_first');
+            push('w_intro', 9500, t1, 'ch_open');
             push('w_time_countup', 12500, t1, 'ch_stats');
-            push('w_plays_days', 11500, t1, 'ch_stats');
-            push('w_streak_peak', 12000, t1, 'ch_stats');
-            push('w_rhythm', 12000, t1, 'ch_stats');
+            if (recap.topGenres && recap.topGenres.length > 0) push('w_genre_jukebox', 13500, getGenrePreviewTrack(recap.topGenres[0], 0, tracks), 'ch_gen');
             push('w_love_type', 12000, t2, 'ch_love');
-            if (recap.milestones && recap.milestones.length > 0) push('w_milestones', 13000, t2, 'ch_love');
-            for (const ri of [4, 3, 2, 1]) {
-                if (tracks[ri]) push('w_track_rank', 13000, tracks[ri], `ch_t${ri + 1}`, { rankIdx: ri });
-            }
-            if (tracks[0]) push('w_track_reveal_1', 15000, tracks[0], 'ch_t1', { topLimit: Math.min(20, tracks.length) });
-            if (albums.length > 0) push('w_album_deck', 14000, { artist: albums[0].artist, track: albums[0].topTrack, previewUrl: albums[0].previewUrl }, 'ch_alb', { albumLimit: Math.min(5, albums.length) });
-            if (albums.length > 0) push('w_album_spotlight', 12000, { artist: albums[0].artist, track: albums[0].topTrack, previewUrl: albums[0].previewUrl }, 'ch_alb');
-            if (artists.length > 0) push('w_artist_top5', 12000, getArtistTrackFallback(artists[0], tracks), 'ch_atop');
-            if (artists.length > 0) push('w_artist_pack', 11000, getArtistTrackFallback(artists[0], tracks), 'ch_atop');
-            if (artists[1]) push('w_artist_card', 13000, getArtistTrackFallback(artists[1], tracks), 'ch_a2', { artistIdx: 1 });
-            if (artists[0]) push('w_artist_card', 14000, getArtistTrackFallback(artists[0], tracks), 'ch_a1', { artistIdx: 0 });
-            if (recap.busiestWeek) push('w_busiest_week', 12500, { artist: recap.busiestWeek.topArtist, track: recap.busiestWeek.topTrack, previewUrl: recap.busiestWeek.previewUrl }, 'ch_bw');
-            if (tmItems.length >= 2) push('w_timemachine', Math.max(20000, tmItems.length * 3200), tmItems[0], 'ch_tm');
+            if (binge) push('w_binge_alert', 12500, { artist: binge.topArtist, track: binge.topTrack, previewUrl: binge.previewUrl }, 'ch_binge');
+            push('w_repeat_obsession', 13000, t1, 'ch_rep');
+            push('w_tmi_lab', 12500, t2, 'ch_tmi');
+            push('w_roast_awards', 12500, t3, 'ch_aw');
+            if (tracks.length >= 2) push('w_quiz_track', 13000, t2, 'ch_q1');
+            if (tracks[2]) push('w_track_rank', 12500, tracks[2], 'ch_t3', { rankIdx: 2 });
+            if (tracks[1]) push('w_track_rank', 12500, tracks[1], 'ch_t2', { rankIdx: 1 });
+            if (tracks[0]) push('w_track_reveal_1', 14000, tracks[0], 'ch_t1');
+            if (tracks.length > 0) push('w_top5_tracks', 14500, tracks[0], 'ch_t5', { topLimit: Math.min(20, tracks.length) });
+            if (albums.length > 0) push('w_album_deck', 15000, { artist: albums[Math.min(4, albums.length - 1)].artist, track: albums[Math.min(4, albums.length - 1)].topTrack, previewUrl: albums[Math.min(4, albums.length - 1)].previewUrl }, 'ch_alb', { albumLimit: Math.min(5, albums.length) });
+            if (artists.length >= 2) push('w_quiz_artist', 13000, getArtistTrackFallback(artists[1], tracks), 'ch_q2');
+            if (race) push('w_monthly_race', 17500, getArtistTrackFallback(artists[0], tracks), 'ch_race');
+            if (artists.length > 0) push('w_artist_pack', 10500, getArtistTrackFallback(artists[0], tracks), 'ch_apack');
+            if (artists.length > 0) push('w_artist_card_deck', 18000, getArtistTrackFallback(artists[Math.min(4, artists.length - 1)], tracks), 'ch_adeck', { cardLimit: Math.min(5, artists.length) });
+            if (artists.length > 0) push('w_artist_bubbles', 13500, getArtistTrackFallback(artists[0], tracks), 'ch_abub');
+            if (tmItems.length >= 2) push('w_timemachine', Math.max(22000, tmItems.length * 3400), tmItems[0], 'ch_tm');
             push('w_summary', 14000, t1, 'ch_end');
             return slides;
         }
 
-        // 1년 (~6분, 25장)
-        push('w_intro', 10000, t1, 'ch_open');
-        if (recap.firstTrack) push('w_first_track', 13000, recap.firstTrack, 'ch_first');
+        // 1년 (~6분, 21장) — 2026 스포티파이 랩드 풀코스 (영상 흐름 + 퀴즈·TMI·레이스)
+        push('w_intro', 10500, t1, 'ch_open');
         push('w_time_countup', 14000, t1, 'ch_stats');
-        push('w_plays_days', 12500, t1, 'ch_stats');
-        push('w_streak_peak', 13000, t1, 'ch_stats');
-        push('w_rhythm', 13000, t1, 'ch_stats');
-        push('w_love_type', 13000, t2, 'ch_love');
-        if (recap.milestones && recap.milestones.length > 0) push('w_milestones', 14000, t2, 'ch_love');
-        for (const ri of [4, 3, 2, 1]) {
-            if (tracks[ri]) push('w_track_rank', 14000, tracks[ri], `ch_t${ri + 1}`, { rankIdx: ri });
-        }
-        if (tracks[0]) push('w_track_reveal_1', 16000, tracks[0], 'ch_t1', { topLimit: Math.min(20, tracks.length) });
-        if (albums.length > 0) push('w_album_deck', 15000, { artist: albums[0].artist, track: albums[0].topTrack, previewUrl: albums[0].previewUrl }, 'ch_alb', { albumLimit: Math.min(5, albums.length) });
-        if (albums.length > 0) push('w_album_spotlight', 13000, { artist: albums[0].artist, track: albums[0].topTrack, previewUrl: albums[0].previewUrl }, 'ch_alb');
-        if (recap.topGenres && recap.topGenres.length > 0) push('w_genres_wave', 12500, t2, 'ch_gen');
-        if (artists.length > 0) push('w_artist_top5', 13000, getArtistTrackFallback(artists[0], tracks), 'ch_atop');
-        if (artists.length > 0) push('w_artist_pack', 12000, getArtistTrackFallback(artists[0], tracks), 'ch_atop');
-        for (const ai of [2, 1, 0]) {
-            if (artists[ai]) push('w_artist_card', ai === 0 ? 15000 : 13000, getArtistTrackFallback(artists[ai], tracks), `ch_a${ai + 1}`, { artistIdx: ai });
-        }
-        if (recap.busiestWeek) push('w_busiest_week', 13000, { artist: recap.busiestWeek.topArtist, track: recap.busiestWeek.topTrack, previewUrl: recap.busiestWeek.previewUrl }, 'ch_bw');
-        if (recap.prev && recap.prev.topArtists && recap.prev.topArtists.length > 0) {
-            push('w_prev_compare', 13000, t1, 'ch_prev');
-        }
-        if (tmItems.length >= 2) push('w_timemachine', Math.max(32000, tmItems.length * 2900), tmItems[0], 'ch_tm');
-        push('w_summary', 15000, t1, 'ch_end');
+        if (recap.topGenres && recap.topGenres.length > 0) push('w_genre_jukebox', 15500, getGenrePreviewTrack(recap.topGenres[0], 0, tracks), 'ch_gen');
+        push('w_love_type', 13500, t2, 'ch_love');
+        if (binge) push('w_binge_alert', 14000, { artist: binge.topArtist, track: binge.topTrack, previewUrl: binge.previewUrl }, 'ch_binge');
+        push('w_repeat_obsession', 14500, t1, 'ch_rep');
+        push('w_tmi_lab', 14000, t2, 'ch_tmi');
+        push('w_roast_awards', 14000, t3, 'ch_aw');
+        if (tracks.length >= 2) push('w_quiz_track', 14000, t2, 'ch_q1');
+        if (tracks[2]) push('w_track_rank', 14000, tracks[2], 'ch_t3', { rankIdx: 2 });
+        if (tracks[1]) push('w_track_rank', 14000, tracks[1], 'ch_t2', { rankIdx: 1 });
+        if (tracks[0]) push('w_track_reveal_1', 15500, tracks[0], 'ch_t1');
+        if (tracks.length > 0) push('w_top5_tracks', 16500, tracks[0], 'ch_t5', { topLimit: Math.min(20, tracks.length) });
+        if (albums.length > 0) push('w_album_deck', 17500, { artist: albums[Math.min(4, albums.length - 1)].artist, track: albums[Math.min(4, albums.length - 1)].topTrack, previewUrl: albums[Math.min(4, albums.length - 1)].previewUrl }, 'ch_alb', { albumLimit: Math.min(5, albums.length) });
+        if (artists.length >= 2) push('w_quiz_artist', 14000, getArtistTrackFallback(artists[1], tracks), 'ch_q2');
+        if (race) push('w_monthly_race', 22000, getArtistTrackFallback(artists[0], tracks), 'ch_race');
+        if (artists.length > 0) push('w_artist_pack', 12000, getArtistTrackFallback(artists[0], tracks), 'ch_apack');
+        if (artists.length > 0) push('w_artist_card_deck', 22000, getArtistTrackFallback(artists[Math.min(4, artists.length - 1)], tracks), 'ch_adeck', { cardLimit: Math.min(5, artists.length) });
+        if (artists.length > 0) push('w_artist_bubbles', 15500, getArtistTrackFallback(artists[0], tracks), 'ch_abub');
+        if (tmItems.length >= 2) push('w_timemachine', Math.max(34000, tmItems.length * 3000), tmItems[0], 'ch_tm');
+        push('w_summary', 15500, t1, 'ch_end');
         return slides;
     }
 
@@ -658,7 +1001,7 @@ const WrappedEngine = (() => {
         if (url) {
             return `<img src="${escapeHTML(url)}" alt="" class="${cls} object-cover border border-white/15 shrink-0" onerror="this.style.display='none'">`;
         }
-        return `<div class="${cls} flex items-center justify-center font-black text-white text-base shrink-0 border border-white/15" style="background:linear-gradient(135deg,${c1},${c2})">${ch}</div>`;
+        return `<div class="${cls} flex items-center justify-center font-black keep-white text-white text-base shrink-0 border border-white/15" style="background:linear-gradient(135deg,${c1},${c2})">${ch}</div>`;
     }
 
     function openTop20Sheet(recap, limit = 20) {
@@ -676,17 +1019,17 @@ const WrappedEngine = (() => {
 
         const renderSheetBody = () => {
             layer.innerHTML = `
-                <div class="w-full h-full bg-black/75 backdrop-blur-md flex flex-col justify-end" data-story-interactive="true" id="wrapped-sheet-backdrop">
-                    <div class="wrapped-bottom-sheet bg-[#11131a] border-t border-white/15 rounded-t-[28px] max-h-[82%] flex flex-col overflow-hidden shadow-2xl" data-story-interactive="true">
-                        <div class="px-5 pt-3.5 pb-3 border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
+                <div class="w-full h-full bg-black/80 backdrop-blur-md flex flex-col justify-end" data-story-interactive="true" id="wrapped-sheet-backdrop">
+                    <div class="wrapped-bottom-sheet bg-[#121216] border-t border-white/15 rounded-t-[28px] max-h-[84%] flex flex-col overflow-hidden shadow-2xl" data-story-interactive="true">
+                        <div class="px-5 pt-4 pb-3 border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
                             <div>
-                                <p class="text-[10px] font-black tracking-widest text-emerald-400 uppercase">TOP ${tracks.length} TRACKS</p>
-                                <h4 class="text-base font-black text-white">${escapeHTML(recap.label)} 최애곡 차트 &amp; 추이</h4>
+                                <p class="text-[10px] font-black tracking-widest text-rose-400 uppercase">TOP ${tracks.length} TRACKS</p>
+                                <h4 class="text-base font-black keep-white text-white">${escapeHTML(recap.label)} 최애 곡 차트</h4>
+                                <p class="text-[11px] text-slate-400 mt-0.5">곡을 탭하면 월별 추이 그래프가 펼쳐지고 30초 미리듣기가 재생됩니다</p>
                             </div>
                             <button type="button" id="btn-close-wrapped-sheet" data-story-interactive="true"
-                                class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-black flex items-center justify-center">✕</button>
+                                class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 keep-white text-white text-xs font-black flex items-center justify-center shrink-0">✕</button>
                         </div>
-                        <p class="px-5 py-2 text-[11px] text-slate-400 border-b border-white/5 shrink-0">곡을 탭하면 재생 추이 그래프가 펼쳐지고 30초 미리듣기가 재생됩니다</p>
                         <div class="flex-1 overflow-y-auto divide-y divide-white/5 px-3 py-1">
                             ${tracks.map((t, idx) => {
                                 const isExp = localState.sheetExpandedIdx === idx;
@@ -696,31 +1039,36 @@ const WrappedEngine = (() => {
                                     <div class="py-2.5 px-2">
                                         <button type="button" data-sheet-idx="${idx}" data-story-interactive="true"
                                             class="wrapped-sheet-row w-full flex items-center gap-3 text-left rounded-xl p-1.5 hover:bg-white/5 transition">
-                                            <span class="w-6 text-center text-xs font-black ${idx < 3 ? 'text-emerald-400' : 'text-slate-400'}">${idx + 1}</span>
+                                            <span class="w-6 text-center text-xs font-black ${idx < 3 ? 'text-rose-400' : 'text-slate-400'}">${idx + 1}</span>
                                             ${artThumb(t.artwork, t.track, 'w-11 h-11 rounded-lg')}
                                             <div class="min-w-0 flex-1">
-                                                <p class="text-xs font-extrabold text-white truncate">${escapeHTML(t.track)}</p>
+                                                <p class="text-xs font-extrabold keep-white text-white truncate">${escapeHTML(t.track)}</p>
                                                 <p class="text-[11px] text-slate-400 truncate">${escapeHTML(t.artist)}</p>
                                             </div>
-                                            <div class="text-right shrink-0">
-                                                <p class="text-xs font-black text-emerald-300">${t.plays}회</p>
-                                                <p class="text-[10px] text-slate-500">${t.minutes}분</p>
+                                            <div class="text-right shrink-0 flex items-center gap-2">
+                                                <div>
+                                                    <p class="text-xs font-black text-white">${t.plays}</p>
+                                                    <p class="text-[10px] text-slate-500">${t.minutes}분</p>
+                                                </div>
+                                                <span class="text-xs text-slate-400">${isExp ? '∧' : '∨'}</span>
                                             </div>
                                         </button>
                                         ${isExp ? `
-                                            <div class="mt-2 ml-9 mr-1 p-3 rounded-2xl bg-black/50 border border-white/10 space-y-2.5">
+                                            <div class="mt-2 ml-8 mr-1 p-3 rounded-2xl bg-black/60 border border-white/10 space-y-2.5">
                                                 <div class="flex items-center justify-between text-[10px] text-slate-300 font-bold">
                                                     <span>${t.maxDayPlays ? `🔥 하루 최다 ${t.maxDayPlays}회 (${t.maxDayDate || ''})` : `총 ${t.plays}회 재생`}</span>
                                                     <span>${t.longestStreakDays >= 2 ? `연속 ${t.longestStreakDays}일` : `${t.minutes}분`}</span>
                                                 </div>
                                                 ${buckets.length > 0 ? `
-                                                    <div class="flex items-end gap-1 h-16 pt-2">
+                                                    <div class="flex items-end gap-1.5 h-20 pt-3">
                                                         ${buckets.map(b => {
-                                                            const hPct = Math.max(8, Math.round(((b.plays || 0) / maxB) * 100));
+                                                            const hPct = Math.max(10, Math.round(((b.plays || 0) / maxB) * 100));
+                                                            const isPeak = b.plays === maxB && b.plays > 0;
                                                             return `
                                                                 <div class="flex-1 flex flex-col items-center justify-end gap-1 h-full">
-                                                                    <div class="w-full rounded-t-md ${b.plays > 0 ? 'bg-gradient-to-t from-emerald-500 to-cyan-400' : 'bg-white/10'}" style="height:${b.plays > 0 ? hPct : 6}%"></div>
-                                                                    <span class="text-[9px] text-slate-400 font-bold">${escapeHTML(b.label)}</span>
+                                                                    ${b.plays > 0 ? `<span class="text-[9px] font-black ${isPeak ? 'text-rose-300' : 'text-slate-400'}">${b.plays}</span>` : ''}
+                                                                    <div class="w-full rounded-full ${b.plays > 0 ? (isPeak ? 'bg-gradient-to-t from-rose-500 to-pink-400 shadow-[0_0_10px_rgba(244,63,94,0.6)]' : 'bg-rose-400/55') : 'bg-white/10'}" style="height:${b.plays > 0 ? hPct : 8}%"></div>
+                                                                    <span class="text-[9px] ${isPeak ? 'text-rose-300 font-black' : 'text-slate-400 font-bold'}">${escapeHTML(b.label)}</span>
                                                                 </div>
                                                             `;
                                                         }).join('')}
@@ -766,12 +1114,12 @@ const WrappedEngine = (() => {
         const msgEl = rootEl.querySelector('#wrapped-min-stage');
         if (!numEl) return;
         const stages = [
-            { p: 0.0, text: '좋아요 👍' },
-            { p: 0.35, text: '대단해요 🔥' },
-            { p: 0.68, text: '최고예요 ⚡' },
-            { p: 0.92, text: '굉장하네요! 👑' },
+            { p: 0.0, text: '좋아요' },
+            { p: 0.32, text: '대단해요' },
+            { p: 0.65, text: '최고예요' },
+            { p: 0.90, text: '굉장하네요' },
         ];
-        const duration = 1850;
+        const duration = 1950;
         const start = performance.now();
         const step = (now) => {
             const p = Math.min(1, (now - start) / duration);
@@ -787,6 +1135,37 @@ const WrappedEngine = (() => {
             if (p < 1) requestAnimationFrame(step);
         };
         requestAnimationFrame(step);
+    }
+
+    function renderRaceBarsHTML(race, stepIdx) {
+        const step = race.steps[stepIdx] || race.steps[0];
+        const contenders = race.contenders || [];
+        const rows = contenders.map((c, idx) => ({
+            ...c,
+            val: (step.cumulative && step.cumulative[idx]) || 0,
+            delta: (step.stepPlays && step.stepPlays[idx]) || 0,
+        })).sort((a, b) => b.val - a.val || b.finalPlays - a.finalPlays);
+        const maxVal = Math.max(1, rows[0] ? rows[0].val : 1);
+
+        return rows.map((r, rank) => {
+            const pct = Math.max(8, Math.round((r.val / maxVal) * 100));
+            const grad = RACE_BAR_COLORS[r.colorIdx % RACE_BAR_COLORS.length];
+            const isLead = rank === 0 && r.val > 0;
+            return `
+                <div class="space-y-1">
+                    <div class="flex items-center justify-between gap-2 text-xs">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-5 text-center font-black ${isLead ? 'text-amber-300' : 'text-slate-400'}">${isLead ? '👑' : (rank + 1)}</span>
+                            <span class="font-extrabold keep-white text-white truncate">${escapeHTML(r.artist)}</span>
+                        </div>
+                        <span class="font-black ${isLead ? 'text-lime-300' : 'text-slate-300'} shrink-0">${r.val}회</span>
+                    </div>
+                    <div class="w-full h-3 rounded-full bg-white/10 overflow-hidden">
+                        <div class="h-full rounded-full bg-gradient-to-r ${grad} transition-all duration-500 ease-out" style="width:${pct}%"></div>
+                    </div>
+                </div>
+            `;
+        }).join('');
     }
 
     function renderSlide(recap, slide, slideIdx, totalSlides) {
@@ -805,178 +1184,96 @@ const WrappedEngine = (() => {
         const artists = recap.topArtists || [];
         const albums = recap.topAlbums || [];
         const tmItems = recap.monthlyTopTracks || [];
-        const hourly = recap.hourly || Array(24).fill(0);
-        const weekday = recap.weekday || Array(7).fill(0);
+        const user = getActiveUsername() || '리스너';
 
         let bodyHTML = '';
+        let extraBgHTML = '';
 
         if (slide.kind === 'w_intro') {
             const ptype = detectPeriodType(recap);
             const tagMap = { weekly: 'WEEKLY WRAPPED', monthly: 'MONTHLY WRAPPED', quarterly: 'QUARTERLY WRAPPED', halfyearly: 'HALF-YEAR WRAPPED', yearly: 'YEARLY WRAPPED' };
             bodyHTML = `
-                <div class="relative z-10 h-full flex flex-col items-center justify-center px-7 text-center gap-6 wrapped-zoom-in">
-                    <span class="wrapped-neon-badge px-4 py-1 rounded-full text-[11px] font-black tracking-[0.2em]">${tagMap[ptype] || 'MUSIC WRAPPED'}</span>
+                <div class="relative z-10 h-full flex flex-col items-center justify-center px-7 text-center gap-5 wrapped-zoom-in">
+                    <span class="wrapped-neon-badge px-4 py-1 rounded-full text-[11px] font-black tracking-[0.22em]">✨ ${tagMap[ptype] || 'MUSIC WRAPPED'}</span>
                     <div class="space-y-2">
-                        <h2 class="text-5xl font-black text-white tracking-tight leading-none">${escapeHTML(recap.label)}</h2>
+                        <p class="text-lg font-black" style="color:${pal.accent3};">${escapeHTML(user)} 님, 준비됐나요?</p>
+                        <h2 class="text-5xl font-black keep-white text-white tracking-tight leading-none">${escapeHTML(recap.label)}</h2>
                         <p class="text-xs font-bold text-slate-300">${escapeHTML(recap.subLabel || '')}</p>
                     </div>
-                    <div class="flex items-center justify-center -space-x-3 pt-2">
+                    <div class="flex items-center justify-center -space-x-3 pt-1">
                         ${tracks.slice(0, 4).map((t, i) => `
                             <div class="rounded-2xl overflow-hidden shadow-2xl ring-2 ring-black" style="transform: rotate(${(i - 1.5) * 6}deg)">
                                 ${artThumb(t.artwork, t.track, 'w-16 h-16 rounded-2xl')}
                             </div>
                         `).join('')}
                     </div>
-                    <div class="wrapped-glass rounded-2xl px-5 py-3.5 max-w-xs w-full space-y-1">
-                        <p class="text-sm font-black text-white">당신의 사운드트랙이 준비됐어요</p>
-                        <p class="text-[11px] text-slate-300">총 ${totalSlides}장의 카드로 돌아보는 음악 여정</p>
+                    <div class="wrapped-glass rounded-2xl px-5 py-3.5 max-w-xs w-full space-y-1 border border-lime-400/30">
+                        <p class="text-sm font-black keep-white text-white">퀴즈 · 폭주 TMI · 레이스 · 3D 카드 팩</p>
+                        <p class="text-[11px] text-slate-300">총 ${totalSlides}스테이지 · 스포티파이 랩드 에디션</p>
                     </div>
-                </div>
-            `;
-        } else if (slide.kind === 'w_first_track') {
-            const ft = recap.firstTrack || tracks[0];
-            bodyHTML = `
-                <div class="relative z-10 h-full flex flex-col items-center justify-center px-6 pt-14 pb-4 text-center gap-5 wrapped-zoom-in">
-                    <div class="space-y-1">
-                        <p class="text-[11px] font-black tracking-[0.2em] text-emerald-400">THE VERY FIRST PLAY</p>
-                        <h3 class="text-2xl font-black text-white">모든 이야기의 시작</h3>
-                    </div>
-                    <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-extrabold text-white">
-                        <span>📅 ${escapeHTML((ft && ft.dateLabel) || recap.label)}</span>
-                        ${ft && ft.timeLabel ? `<span class="text-emerald-400">· ${escapeHTML(ft.timeLabel)}</span>` : ''}
-                    </div>
-                    <div class="wrapped-glass rounded-3xl p-4 w-full max-w-[280px] space-y-3.5">
-                        <div class="w-full aspect-square rounded-2xl overflow-hidden shadow-2xl">
-                            ${artThumb(ft && ft.artwork, ft && ft.track, 'w-full h-full rounded-2xl')}
-                        </div>
-                        <div class="space-y-0.5">
-                            <p class="text-lg font-black text-white leading-snug line-clamp-2">${escapeHTML((ft && ft.track) || '-')}</p>
-                            <p class="text-xs font-bold text-slate-300 truncate">${escapeHTML((ft && ft.artist) || '')}</p>
-                        </div>
-                    </div>
-                    <p class="text-xs text-slate-300 font-semibold">${escapeHTML(recap.label)}의 문을 연 첫 번째 트랙이에요</p>
                 </div>
             `;
         } else if (slide.kind === 'w_time_countup') {
             const hours = (Number(recap.totalMinutes || 0) / 60).toFixed(1);
             const daysEq = (Number(recap.totalMinutes || 0) / 1440).toFixed(1);
+            const tmi = resolveTmiStats(recap);
             bodyHTML = `
                 <div class="relative z-10 h-full flex flex-col items-center justify-center px-6 pt-14 pb-4 text-center gap-5 wrapped-zoom-in">
-                    <p id="wrapped-min-stage" class="text-lg font-black text-emerald-400 tracking-wide">좋아요 👍</p>
-                    <div class="space-y-1">
-                        <p class="text-xs font-bold text-slate-300">음악과 함께 흘려보낸 시간</p>
-                        <p class="text-6xl sm:text-7xl font-black text-white tracking-tight leading-none">
-                            <span id="wrapped-min-count">0</span><span class="text-2xl text-emerald-400 ml-1">분</span>
+                    <p id="wrapped-min-stage" class="text-xl font-black tracking-wide" style="color:${pal.accent};">좋아요</p>
+                    <div class="space-y-1.5">
+                        <p class="text-6xl sm:text-7xl font-black tracking-tight leading-none" style="color:${pal.accent};text-shadow:0 0 36px ${pal.accent}55;">
+                            <span id="wrapped-min-count">0</span>
                         </p>
+                        <p class="text-sm font-extrabold keep-white text-white">총 청취 시간(분)</p>
                     </div>
-                    <div class="wrapped-glass rounded-3xl p-4 w-full max-w-xs grid grid-cols-2 gap-3">
-                        <div class="bg-white/5 rounded-2xl p-3">
+                    <div class="wrapped-glass rounded-3xl p-4 w-full max-w-xs grid grid-cols-3 gap-2">
+                        <div class="bg-white/5 rounded-2xl p-2.5">
                             <p class="text-[10px] font-bold text-slate-400">시간 환산</p>
-                            <p class="text-xl font-black text-white mt-0.5">${hours}시간</p>
+                            <p class="text-base font-black keep-white text-white mt-0.5">${hours}h</p>
                         </div>
-                        <div class="bg-white/5 rounded-2xl p-3">
-                            <p class="text-[10px] font-bold text-slate-400">하루 종일 환산</p>
-                            <p class="text-xl font-black text-cyan-300 mt-0.5">${daysEq}일</p>
+                        <div class="bg-white/5 rounded-2xl p-2.5">
+                            <p class="text-[10px] font-bold text-slate-400">꼬박 환산</p>
+                            <p class="text-base font-black text-cyan-300 mt-0.5">${daysEq}일</p>
                         </div>
-                    </div>
-                </div>
-            `;
-        } else if (slide.kind === 'w_plays_days') {
-            bodyHTML = `
-                <div class="relative z-10 h-full flex flex-col items-center justify-center px-6 pt-14 pb-4 text-center gap-5 wrapped-zoom-in">
-                    <div class="space-y-1">
-                        <p class="text-[11px] font-black tracking-[0.2em] text-cyan-400">LISTENING VOLUME</p>
-                        <h3 class="text-2xl font-black text-white">숫자로 보는 청취 기록</h3>
-                    </div>
-                    <div class="w-full max-w-xs space-y-3">
-                        <div class="wrapped-glass rounded-2xl p-4 flex items-center justify-between">
-                            <span class="text-xs font-bold text-slate-300">🎵 총 재생 횟수</span>
-                            <span class="text-2xl font-black text-white" data-countup="${recap.totalPlays || 0}" data-suffix="회">0회</span>
-                        </div>
-                        <div class="wrapped-glass rounded-2xl p-4 flex items-center justify-between">
-                            <span class="text-xs font-bold text-slate-300">💿 만난 고유 트랙</span>
-                            <span class="text-2xl font-black text-emerald-400" data-countup="${recap.uniqueTracks || 0}" data-suffix="곡">0곡</span>
-                        </div>
-                        <div class="wrapped-glass rounded-2xl p-4 flex items-center justify-between">
-                            <span class="text-xs font-bold text-slate-300">🎤 만난 아티스트</span>
-                            <span class="text-2xl font-black text-pink-400" data-countup="${recap.uniqueArtists || 0}" data-suffix="명">0명</span>
-                        </div>
-                        <div class="wrapped-glass rounded-2xl p-4 flex items-center justify-between">
-                            <span class="text-xs font-bold text-slate-300">📆 음악을 켠 날</span>
-                            <span class="text-2xl font-black text-amber-300" data-countup="${recap.activeDays || 0}" data-suffix="일">0일</span>
+                        <div class="bg-white/5 rounded-2xl p-2.5">
+                            <p class="text-[10px] font-bold text-slate-400">일평균</p>
+                            <p class="text-base font-black text-amber-300 mt-0.5">${tmi.avgPlaysPerActiveDay}곡</p>
                         </div>
                     </div>
                 </div>
             `;
-        } else if (slide.kind === 'w_streak_peak') {
-            const bd = recap.busiestDay;
-            bodyHTML = `
-                <div class="relative z-10 h-full flex flex-col items-center justify-center px-6 pt-14 pb-4 text-center gap-5 wrapped-zoom-in">
-                    <div class="space-y-1">
-                        <p class="text-[11px] font-black tracking-[0.2em] text-amber-400">UNSTOPPABLE STREAK</p>
-                        <h3 class="text-2xl font-black text-white">음악이 끊기지 않던 날들</h3>
-                    </div>
-                    <div class="wrapped-glass rounded-3xl p-5 w-full max-w-xs space-y-1.5 border border-amber-400/30">
-                        <p class="text-xs font-bold text-amber-300">🔥 최장 연속 청취</p>
-                        <p class="text-5xl font-black text-white" data-countup="${recap.longestStreak || 0}" data-suffix="일">0일</p>
-                        <p class="text-[11px] text-slate-300">하루도 빠짐없이 음악과 함께했어요</p>
-                    </div>
-                    ${bd ? `
-                        <div class="wrapped-glass rounded-3xl p-4 w-full max-w-xs space-y-2.5 text-left">
-                            <div class="flex items-center justify-between">
-                                <span class="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/30">가장 많이 들은 날</span>
-                                <span class="text-xs font-black text-white">${escapeHTML(bd.label)}</span>
-                            </div>
-                            <div class="flex items-center gap-3">
-                                ${artThumb(bd.artwork, bd.topTrack, 'w-12 h-12 rounded-xl')}
-                                <div class="min-w-0 flex-1">
-                                    <p class="text-base font-black text-white">${bd.plays}곡 · ${bd.minutes}분</p>
-                                    <p class="text-[11px] text-slate-300 truncate">그날의 1위: ${escapeHTML(bd.topTrack)}</p>
-                                </div>
-                            </div>
-                        </div>
-                    ` : ''}
-                </div>
-            `;
-        } else if (slide.kind === 'w_rhythm') {
-            const maxH = Math.max(1, ...hourly);
-            const peakH = hourly.indexOf(Math.max(...hourly));
-            const maxW = Math.max(1, ...weekday);
-            const peakW = weekday.indexOf(Math.max(...weekday));
+        } else if (slide.kind === 'w_genre_jukebox') {
+            const gs = (recap.topGenres || []).slice(0, 5);
+            const actIdx = Math.min(localState.activeGenreIdx || 0, Math.max(0, gs.length - 1));
             bodyHTML = `
                 <div class="relative z-10 h-full flex flex-col justify-center px-6 pt-16 pb-4 gap-4 wrapped-zoom-in">
                     <div class="text-center space-y-1">
-                        <p class="text-[11px] font-black tracking-[0.2em] text-sky-400">SOUND RHYTHM</p>
-                        <h3 class="text-2xl font-black text-white">당신의 황금 청취 시간대</h3>
-                        <p class="text-xs font-bold text-slate-300">${formatHourKR(peakH)} · ${WEEKDAY_NAMES[peakW] || '월'}요일에 가장 뜨거웠어요</p>
+                        <p class="text-[11px] font-black tracking-[0.2em] text-lime-300">TOP GENRES JUKEBOX</p>
+                        <h3 class="text-2xl font-black keep-white text-white">나의 최애 장르</h3>
+                        <p class="text-[11px] text-slate-300">장르를 탭하면 대표 트랙 미리듣기가 바로 전환됩니다</p>
                     </div>
-                    <div class="wrapped-glass rounded-3xl p-4 space-y-2.5">
-                        <p class="text-[10px] font-extrabold text-slate-400">24시간 청취 파형</p>
-                        <div class="flex items-end gap-[3px] h-24">
-                            ${hourly.map((v, h) => {
-                                const pct = Math.max(8, Math.round((v / maxH) * 100));
-                                const hi = h === peakH;
-                                return `<div class="flex-1 rounded-t-sm ${hi ? 'bg-emerald-400 shadow-[0_0_10px_#34d399]' : 'bg-white/25'}" style="height:${v > 0 ? pct : 6}%"></div>`;
-                            }).join('')}
-                        </div>
-                        <div class="flex justify-between text-[9px] text-slate-400 font-bold">
-                            <span>0시</span><span>6시</span><span>12시</span><span>18시</span><span>23시</span>
-                        </div>
-                    </div>
-                    <div class="wrapped-glass rounded-3xl p-4 space-y-2">
-                        <p class="text-[10px] font-extrabold text-slate-400">요일별 리듬</p>
-                        <div class="grid grid-cols-7 gap-1.5 items-end h-16">
-                            ${weekday.map((v, wi) => {
-                                const pct = Math.max(12, Math.round((v / maxW) * 100));
-                                const hi = wi === peakW;
-                                return `
-                                    <div class="flex flex-col items-center justify-end gap-1 h-full">
-                                        <div class="w-full rounded-t-md ${hi ? 'bg-gradient-to-t from-pink-500 to-amber-300' : 'bg-white/20'}" style="height:${v > 0 ? pct : 10}%"></div>
-                                        <span class="text-[10px] font-black ${hi ? 'text-amber-300' : 'text-slate-400'}">${WEEKDAY_NAMES[wi]}</span>
+                    <div class="wrapped-glass rounded-3xl p-4 divide-y divide-white/10" data-story-interactive="true">
+                        ${gs.map((g, i) => {
+                            const isAct = i === actIdx;
+                            const sample = getGenrePreviewTrack(g, i, tracks);
+                            return `
+                                <button type="button" data-wgenre-idx="${i}" data-story-interactive="true"
+                                    class="wrapped-genre-btn w-full py-3 px-2 flex items-center justify-between gap-3 text-left transition rounded-xl ${isAct ? 'bg-white/10' : 'hover:bg-white/5'}">
+                                    <div class="flex items-center gap-3 min-w-0">
+                                        <span class="w-5 text-sm font-black ${isAct ? 'text-lime-300' : 'text-slate-400'}">${i + 1}</span>
+                                        <div class="min-w-0">
+                                            <p class="text-lg font-black truncate ${isAct ? 'keep-white text-white' : 'text-slate-300'}">${escapeHTML(g.genre)}</p>
+                                            <p class="text-[10px] ${isAct ? 'text-lime-300 font-bold' : 'text-slate-400'} truncate">
+                                                ${isAct && sample ? `♪ ${escapeHTML(sample.track)} (${g.pct}%)` : `점유율 ${g.pct}% · 탭해서 미리듣기`}
+                                            </p>
+                                        </div>
                                     </div>
-                                `;
-                            }).join('')}
-                        </div>
+                                    <span class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-black shrink-0 ${isAct ? 'bg-lime-300 text-black' : 'bg-white/10 text-rose-300'}">
+                                        ${isAct ? 'ılı' : '▶'}
+                                    </span>
+                                </button>
+                            `;
+                        }).join('')}
                     </div>
                 </div>
             `;
@@ -987,46 +1284,241 @@ const WrappedEngine = (() => {
             const lt = getLoveType(repeatPct);
             bodyHTML = `
                 <div class="relative z-10 h-full flex flex-col items-center justify-center px-6 pt-14 pb-4 text-center gap-5 wrapped-zoom-in">
-                    <p class="text-[11px] font-black tracking-[0.2em] text-pink-400">LISTENING CHEMISTRY</p>
-                    <div class="text-6xl drop-shadow-2xl">${lt.emoji}</div>
-                    <div class="wrapped-glass rounded-3xl p-6 w-full max-w-xs space-y-3 border border-pink-400/30">
-                        <span class="inline-block px-3.5 py-1 rounded-full bg-pink-500/20 text-pink-300 text-xs font-black">${escapeHTML(lt.badge)}</span>
-                        <h3 class="text-2xl font-black text-white leading-snug">${escapeHTML(lt.title)}</h3>
-                        <div class="pt-1 space-y-1.5">
+                    <div class="space-y-1">
+                        <p class="text-[11px] font-black tracking-[0.2em] text-cyan-300">나의 음악 연애 상태</p>
+                        <h3 class="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-pink-300 to-lime-300">${escapeHTML(lt.badge)}</h3>
+                    </div>
+                    <div class="wrapped-heart-lock w-32 h-32 rounded-[32px] wrapped-holo-foil border-2 border-white/30 flex items-center justify-center text-6xl shadow-2xl">
+                        ${lt.emoji}
+                    </div>
+                    <div class="wrapped-glass rounded-3xl p-5 w-full max-w-xs space-y-3 border border-pink-400/30">
+                        <p class="text-base font-black keep-white text-white">${escapeHTML(lt.title)}</p>
+                        <div class="space-y-1.5">
                             <div class="flex justify-between text-[11px] font-bold">
-                                <span class="text-slate-400">반복 감상 비율</span>
-                                <span class="text-emerald-400 font-black" data-countup="${repeatPct}" data-suffix="%">0%</span>
+                                <span class="text-slate-400">반복 스트리밍 비율</span>
+                                <span class="text-lime-300 font-black" data-countup="${repeatPct}" data-suffix="%">0%</span>
                             </div>
                             <div class="w-full h-2.5 rounded-full bg-white/10 overflow-hidden">
-                                <div class="h-full rounded-full bg-gradient-to-r from-pink-500 via-amber-400 to-emerald-400" style="width:${repeatPct}%"></div>
+                                <div class="h-full rounded-full bg-gradient-to-r from-pink-500 via-amber-400 to-lime-300" style="width:${repeatPct}%"></div>
                             </div>
                         </div>
-                        <p class="text-xs text-slate-300 leading-relaxed pt-1">${escapeHTML(lt.desc)}</p>
+                        <p class="text-xs text-slate-300 leading-relaxed">${escapeHTML(lt.desc)}</p>
                     </div>
                 </div>
             `;
-        } else if (slide.kind === 'w_milestones') {
-            const ms = recap.milestones || [];
+        } else if (slide.kind === 'w_binge_alert') {
+            const b = resolveBingeDay(recap);
+            const gaugePct = Math.min(100, Math.max(25, Math.round((b.ratioToAvg / 5) * 100)));
             bodyHTML = `
-                <div class="relative z-10 h-full flex flex-col justify-center px-6 pt-16 pb-4 gap-4 wrapped-zoom-in">
+                <div class="relative z-10 h-full flex flex-col items-center justify-center px-6 pt-14 pb-4 text-center gap-4 wrapped-zoom-in">
+                    <div class="space-y-1">
+                        <span class="px-3.5 py-1 rounded-full bg-rose-500 keep-white text-white text-[10px] font-black tracking-widest animate-pulse">🚨 BINGE LISTENING ALERT</span>
+                        <h3 class="text-2xl font-black keep-white text-white">음악 폭주 경보 발령일!</h3>
+                    </div>
+                    <div class="wrapped-glass rounded-3xl p-5 w-full max-w-xs space-y-3.5 border border-rose-400/45 shadow-[0_0_35px_rgba(244,63,94,0.22)]">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-black text-rose-300">${escapeHTML(b.label)}</span>
+                            <span class="px-2.5 py-0.5 rounded-full bg-rose-500/25 text-rose-200 text-[11px] font-black">평소의 ${b.ratioToAvg}배 ⚡</span>
+                        </div>
+                        <div>
+                            <p class="text-5xl font-black keep-white text-white leading-none" data-countup="${b.plays}" data-suffix="곡">0곡</p>
+                            <p class="text-xs font-bold text-slate-300 mt-1.5">총 ${b.minutes}분 (${b.hours}시간)${b.peakHour >= 0 ? ` · ${formatHourKR(b.peakHour)}에 ${b.peakHourPlays}곡 집중` : ''}</p>
+                        </div>
+                        <div class="space-y-1 text-left">
+                            <div class="flex justify-between text-[10px] font-bold text-slate-400">
+                                <span>일평균 ${b.avgDailyPlays}곡</span>
+                                <span class="text-rose-300">폭주 지수 MAX</span>
+                            </div>
+                            <div class="w-full h-2.5 rounded-full bg-white/10 overflow-hidden">
+                                <div class="h-full rounded-full bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500" style="width:${gaugePct}%"></div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3 bg-white/5 rounded-2xl p-2.5 text-left">
+                            ${artThumb(b.artwork, b.topTrack, 'w-12 h-12 rounded-xl')}
+                            <div class="min-w-0 flex-1">
+                                <p class="text-[10px] font-black text-amber-300">폭주의 주범 트랙</p>
+                                <p class="text-xs font-black keep-white text-white truncate">${escapeHTML(b.topTrack)}</p>
+                                <p class="text-[11px] text-slate-400 truncate">${escapeHTML(b.topArtist)}${b.topTrackPlays ? ` · ${b.topTrackPlays}회` : ''}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        } else if (slide.kind === 'w_repeat_obsession') {
+            const rep = resolveRepeatStreak(recap);
+            const c = rep.consecutive;
+            const s = rep.singleDayMax;
+            const mainItem = c || s || tracks[0];
+            const tier = c && c.count >= 8 ? '🔥 SSR급 무한루프 장인'
+                : (c && c.count >= 4 ? '⚡ 한 곡 집중 파고들기' : '🔁 단골 애청곡 보유자');
+            bodyHTML = `
+                <div class="relative z-10 h-full flex flex-col items-center justify-center px-6 pt-14 pb-4 text-center gap-4 wrapped-zoom-in">
+                    <div class="space-y-1">
+                        <p class="text-[11px] font-black tracking-[0.2em] text-fuchsia-400">ENDLESS LOOP DETECTOR</p>
+                        <h3 class="text-2xl font-black keep-white text-white">${c ? '연속 무한반복 신기록!' : '최고의 집중 반복 트랙'}</h3>
+                    </div>
+                    ${mainItem ? `
+                        <div class="wrapped-glass rounded-3xl p-5 w-full max-w-xs space-y-3.5 border border-fuchsia-400/40">
+                            <span class="inline-block px-3 py-1 rounded-full bg-fuchsia-500/20 text-fuchsia-200 text-[11px] font-black">${tier}</span>
+                            <div class="flex items-center gap-3 bg-white/5 rounded-2xl p-3 text-left">
+                                ${artThumb(mainItem.artwork, mainItem.track, 'w-14 h-14 rounded-xl')}
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-sm font-black keep-white text-white line-clamp-2">${escapeHTML(mainItem.track)}</p>
+                                    <p class="text-[11px] text-slate-300 truncate">${escapeHTML(mainItem.artist)}</p>
+                                </div>
+                            </div>
+                            ${c ? `
+                                <div class="bg-gradient-to-r from-fuchsia-500/20 to-cyan-500/20 border border-fuchsia-400/30 rounded-2xl p-3.5">
+                                    <p class="text-[11px] font-bold text-fuchsia-200">다른 곡 없이 연달아</p>
+                                    <p class="text-4xl font-black keep-white text-white mt-0.5"><span data-countup="${c.count}">0</span><span class="text-lg text-fuchsia-300 ml-1">회 연속 재생</span></p>
+                                    <p class="text-[11px] text-slate-300 mt-1">${escapeHTML(c.dateLabel)} · ${escapeHTML(c.timeRange)} (${c.totalMinutes}분)</p>
+                                </div>
+                            ` : `
+                                <div class="bg-gradient-to-r from-fuchsia-500/20 to-cyan-500/20 border border-fuchsia-400/30 rounded-2xl p-3.5">
+                                    <p class="text-[11px] font-bold text-fuchsia-200">하루 최다 반복 기록</p>
+                                    <p class="text-4xl font-black keep-white text-white mt-0.5"><span data-countup="${s.plays}">0</span><span class="text-lg text-fuchsia-300 ml-1">회 집중 재생</span></p>
+                                    <p class="text-[11px] text-slate-300 mt-1">${escapeHTML(s.dateLabel)}</p>
+                                </div>
+                            `}
+                            <div class="grid grid-cols-2 gap-2 text-xs">
+                                <div class="bg-white/5 rounded-xl py-2 px-2">
+                                    <p class="text-[10px] text-slate-400">2회+ 재방문 곡</p>
+                                    <p class="font-black text-emerald-300">${(rep.repeatTracksCount || 0).toLocaleString()}곡</p>
+                                </div>
+                                <div class="bg-white/5 rounded-xl py-2 px-2">
+                                    <p class="text-[10px] text-slate-400">1회 찍먹 곡</p>
+                                    <p class="font-black text-cyan-300">${(rep.oneHitTracksCount || 0).toLocaleString()}곡</p>
+                                </div>
+                            </div>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        } else if (slide.kind === 'w_tmi_lab') {
+            const tmi = resolveTmiStats(recap);
+            bodyHTML = `
+                <div class="relative z-10 h-full flex flex-col justify-center px-6 pt-16 pb-4 gap-3.5 wrapped-zoom-in">
                     <div class="text-center space-y-1">
-                        <p class="text-[11px] font-black tracking-[0.2em] text-emerald-400">MILESTONE TIMELINE</p>
-                        <h3 class="text-2xl font-black text-white">기록을 갈아치운 순간들</h3>
+                        <p class="text-[11px] font-black tracking-[0.2em] text-cyan-400">LISTENING TMI LAB</p>
+                        <h3 class="text-2xl font-black keep-white text-white">🧪 쓸데없이 정밀한 청취 TMI</h3>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div class="wrapped-glass rounded-2xl p-3.5 text-left space-y-1">
+                            <p class="text-[10px] font-bold text-cyan-300">⏱️ 평균 곡 길이</p>
+                            <p class="text-xl font-black keep-white text-white">${escapeHTML(tmi.avgTrackLabel)}</p>
+                            <p class="text-[10px] text-slate-400">하루 평균 ${tmi.avgPlaysPerActiveDay}곡</p>
+                        </div>
+                        <div class="wrapped-glass rounded-2xl p-3.5 text-left space-y-1">
+                            <p class="text-[10px] font-bold text-amber-300">🦉 심야 올빼미력</p>
+                            <p class="text-xl font-black keep-white text-white">${tmi.nightOwlPct}%</p>
+                            <p class="text-[10px] text-slate-400">주말 비중 ${tmi.weekendPct}%</p>
+                        </div>
+                        <div class="wrapped-glass rounded-2xl p-3.5 text-left space-y-1">
+                            <p class="text-[10px] font-bold text-pink-300">🎯 1회 스쳐간 곡</p>
+                            <p class="text-xl font-black keep-white text-white">${tmi.oneHitPct}%</p>
+                            <p class="text-[10px] text-slate-400">고유 ${(recap.uniqueTracks || 0).toLocaleString()}곡 중</p>
+                        </div>
+                        <div class="wrapped-glass rounded-2xl p-3.5 text-left space-y-1">
+                            <p class="text-[10px] font-bold text-emerald-300">👑 TOP3 집중도</p>
+                            <p class="text-xl font-black keep-white text-white">${tmi.top3ArtistsPct}%</p>
+                            <p class="text-[10px] text-slate-400">아티스트 편애 지수</p>
+                        </div>
+                    </div>
+                    ${tmi.longestTrack || tmi.shortestTrack ? `
+                        <div class="wrapped-glass rounded-2xl p-3.5 space-y-2 text-left border border-cyan-400/25">
+                            ${tmi.longestTrack ? `
+                                <div class="flex items-center justify-between gap-2 text-xs">
+                                    <span class="text-slate-300 truncate"><strong class="text-emerald-300">최장곡</strong> ${escapeHTML(tmi.longestTrack.track)}</span>
+                                    <span class="font-black keep-white text-white shrink-0">${escapeHTML(tmi.longestTrack.durationLabel)}</span>
+                                </div>
+                            ` : ''}
+                            ${tmi.shortestTrack ? `
+                                <div class="flex items-center justify-between gap-2 text-xs">
+                                    <span class="text-slate-300 truncate"><strong class="text-pink-300">최단곡</strong> ${escapeHTML(tmi.shortestTrack.track)}</span>
+                                    <span class="font-black keep-white text-white shrink-0">${escapeHTML(tmi.shortestTrack.durationLabel)}</span>
+                                </div>
+                            ` : ''}
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        } else if (slide.kind === 'w_roast_awards') {
+            const awards = localState.roastAwards && localState.roastAwards.length > 0
+                ? localState.roastAwards
+                : buildWrappedRoastAwards(recap);
+            bodyHTML = `
+                <div class="relative z-10 h-full flex flex-col justify-center px-5 pt-16 pb-4 gap-3 wrapped-zoom-in">
+                    <div class="text-center space-y-0.5">
+                        <p class="text-[10px] font-black tracking-[0.2em] text-amber-300">FACT CHECK AWARDS</p>
+                        <h3 class="text-xl font-black keep-white text-white">🏆 ${escapeHTML(recap.label)} 팩트폭격 어워즈</h3>
                     </div>
                     <div class="space-y-2.5">
-                        ${ms.map((m, idx) => `
-                            <div class="wrapped-glass rounded-2xl p-3.5 flex items-center gap-3">
-                                <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-black text-xs flex items-center justify-center shrink-0">${idx + 1}</div>
-                                <div class="min-w-0 flex-1 text-left">
-                                    <div class="flex items-center justify-between gap-2">
-                                        <span class="text-sm font-black text-white">${escapeHTML(m.label)}</span>
-                                        <span class="text-[10px] font-bold text-emerald-300 shrink-0">${escapeHTML(m.monthDay || m.date)}</span>
-                                    </div>
-                                    <p class="text-[11px] text-slate-300 truncate mt-0.5">🎵 ${escapeHTML(m.track)} — ${escapeHTML(m.artist)}</p>
-                                </div>
+                        ${awards.map(aw => `
+                            <div class="wrapped-glass rounded-2xl p-3.5 text-left space-y-1 border border-white/15">
+                                <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-400 text-black text-[10px] font-black">${escapeHTML(aw.badge)}</span>
+                                <p class="text-sm font-black keep-white text-white truncate">${escapeHTML(aw.winner)}</p>
+                                <p class="text-[11px] font-bold text-slate-400 truncate">${escapeHTML(aw.sub)}</p>
+                                <p class="text-[11px] font-semibold text-emerald-200 bg-emerald-500/10 border border-emerald-400/20 rounded-xl px-2.5 py-1.5 mt-1 leading-snug">${escapeHTML(aw.comment)}</p>
                             </div>
                         `).join('')}
                     </div>
+                </div>
+            `;
+        } else if (slide.kind === 'w_quiz_track') {
+            const opts = localState.trackQuizOptions || [];
+            const answered = localState.trackQuizAnswered;
+            const picked = localState.trackQuizPicked;
+            const isCorrect = answered && opts[picked] && opts[picked].isAnswer;
+            bodyHTML = `
+                <div class="relative z-10 h-full flex flex-col justify-center px-6 pt-16 pb-4 gap-3.5 text-center wrapped-zoom-in">
+                    <div class="space-y-1">
+                        <span class="px-3.5 py-1 rounded-full bg-lime-300 text-black text-[10px] font-black tracking-widest">🎯 ROUND 1 · TRACK QUIZ</span>
+                        <h3 class="text-2xl font-black keep-white text-white">${escapeHTML(recap.label)} 1위곡을 맞혀라!</h3>
+                        <p class="text-xs font-bold ${answered ? (isCorrect ? 'text-lime-300' : 'text-rose-300') : 'text-slate-300'}">
+                            ${answered
+                                ? (isCorrect ? '🎉 정답! 역시 손가락과 귀가 정확히 기억하네요 (+1점)' : '😜 땡! 마음속 1위랑 실제 데이터는 달랐네요!')
+                                : '보기 중 가장 많이 재생한 진짜 1위를 골라보세요'}
+                        </p>
+                    </div>
+                    <div class="space-y-2.5" data-story-interactive="true">
+                        ${opts.map((opt, oi) => {
+                            let cls = 'wrapped-glass border border-white/20 hover:border-lime-300/60 keep-white text-white';
+                            let badge = `<span class="text-[11px] font-black text-slate-400">${String.fromCharCode(65 + oi)}</span>`;
+                            if (answered) {
+                                if (opt.isAnswer) {
+                                    cls = 'bg-lime-300 text-black border-2 border-white scale-[1.02] shadow-[0_0_24px_rgba(190,242,100,0.5)]';
+                                    badge = `<span class="text-xs font-black">👑 ${opt.plays}회</span>`;
+                                } else if (oi === picked) {
+                                    cls = 'bg-rose-500/25 border-2 border-rose-400 text-rose-100';
+                                    badge = `<span class="text-xs font-black">✕ ${opt.plays}회</span>`;
+                                } else {
+                                    cls = 'bg-white/5 border border-white/10 text-slate-400 opacity-65';
+                                    badge = `<span class="text-[11px] font-bold">${opt.plays}회</span>`;
+                                }
+                            }
+                            return `
+                                <button type="button" data-wq-track="${oi}" data-story-interactive="true"
+                                    class="wrapped-quiz-track-opt w-full rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2.5 text-left transition active:scale-[0.98] ${cls}">
+                                    <div class="flex items-center gap-2.5 min-w-0">
+                                        ${artThumb(opt.artwork, opt.track, 'w-10 h-10 rounded-xl')}
+                                        <div class="min-w-0">
+                                            <p class="text-xs font-black truncate">${escapeHTML(opt.track)}</p>
+                                            <p class="text-[11px] opacity-75 truncate">${escapeHTML(opt.artist)}</p>
+                                        </div>
+                                    </div>
+                                    <div class="shrink-0">${badge}</div>
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+                    ${answered ? `
+                        <div class="pt-1">
+                            <button type="button" id="btn-wq-track-next" data-story-interactive="true"
+                                class="px-5 py-2.5 rounded-full bg-white text-black hover:bg-lime-300 text-xs font-black shadow-xl active:scale-95 transition">
+                                순위 공개 보기 →
+                            </button>
+                        </div>
+                    ` : ''}
                 </div>
             `;
         } else if (slide.kind === 'w_track_rank' || slide.kind === 'w_track_reveal_1') {
@@ -1035,320 +1527,389 @@ const WrappedEngine = (() => {
             const isNo1 = rankIdx === 0;
             const gridArts = tracks.slice(0, 9);
             const insightLine = tr.maxDayPlays >= 3
-                ? `하루 만에 무려 ${tr.maxDayPlays}번 재생 (${tr.maxDayDate || ''})`
-                : (tr.longestStreakDays >= 2 ? `${tr.longestStreakDays}일 연속으로 꺼내 들은 노래` : `총 ${tr.minutes}분 동안 귀를 사로잡았어요`);
+                ? `이 곡을 하루 만에 ${tr.maxDayPlays}번이나 재생하셨네요. 정말 취향 저격이었나 봐요.`
+                : (tr.longestStreakDays >= 2
+                    ? `이 곡을 연속 ${tr.longestStreakDays}일이나 재생하셨네요. 일상에 완전히 스며들었군요.`
+                    : `총 ${tr.plays}회 (${tr.minutes}분) 동안 귀를 사로잡았어요.`);
             bodyHTML = `
                 <div class="pointer-events-none absolute inset-0 grid grid-cols-3 gap-1.5 p-2 opacity-20 scale-105">
                     ${gridArts.map(g => `<div class="rounded-xl overflow-hidden">${artThumb(g.artwork, g.track, 'w-full h-full rounded-xl')}</div>`).join('')}
                 </div>
                 <div class="relative z-10 h-full flex flex-col items-center justify-center px-6 pt-14 pb-4 text-center gap-4 wrapped-zoom-in">
-                    <span class="px-4 py-1 rounded-full ${isNo1 ? 'bg-emerald-400 text-black' : 'bg-white/15 text-white border border-white/20'} text-xs font-black tracking-wider">
-                        ${isNo1 ? '👑 최애 곡 1위' : `TOP TRACK #${rankIdx + 1}`}
+                    <span class="px-4 py-1 rounded-full ${isNo1 ? 'bg-lime-300 text-black' : 'bg-white/15 keep-white text-white border border-white/20'} text-xs font-black tracking-wider">
+                        ${isNo1 ? '👑 나의 최애 곡 1위' : `${rankIdx + 1}위`}
                     </span>
-                    <div class="wrapped-glass rounded-3xl p-4 w-full max-w-[285px] space-y-3 border ${isNo1 ? 'border-emerald-400/50 shadow-[0_0_40px_rgba(29,185,84,0.3)]' : 'border-white/15'}">
+                    <div class="wrapped-glass rounded-3xl p-4 w-full max-w-[285px] space-y-3 border ${isNo1 ? 'border-lime-300/55 shadow-[0_0_40px_rgba(190,242,100,0.28)]' : 'border-white/15'}">
                         <div class="w-full aspect-square rounded-2xl overflow-hidden shadow-2xl">
                             ${artThumb(tr.artwork, tr.track, 'w-full h-full rounded-2xl')}
                         </div>
                         <div class="space-y-0.5">
-                            <p class="text-lg font-black text-white leading-snug line-clamp-2">${escapeHTML(tr.track)}</p>
+                            <p class="text-xl font-black keep-white text-white leading-snug line-clamp-2">${escapeHTML(tr.track)}</p>
                             <p class="text-xs font-bold text-slate-300 truncate">${escapeHTML(tr.artist)}</p>
                         </div>
                         <div class="flex items-center justify-center gap-2 text-xs font-black">
-                            <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300">${tr.plays}회 재생</span>
+                            <span class="px-2.5 py-1 rounded-full bg-lime-400/20 text-lime-300">${tr.plays}회 재생</span>
                             <span class="px-2.5 py-1 rounded-full bg-white/10 text-slate-200">${tr.minutes}분</span>
                         </div>
-                        <p class="text-[11px] font-bold text-cyan-300 bg-cyan-500/10 border border-cyan-400/20 rounded-xl px-3 py-1.5">${escapeHTML(insightLine)}</p>
+                        <p class="text-[11px] font-semibold text-rose-200 bg-rose-500/15 border border-rose-400/25 rounded-xl px-3 py-1.5 leading-snug">${escapeHTML(insightLine)}</p>
                     </div>
-                    ${isNo1 && tracks.length > 1 ? `
-                        <button type="button" id="btn-wrapped-open-top20" data-story-interactive="true"
-                            class="px-5 py-2.5 rounded-full bg-white text-black hover:bg-emerald-300 text-xs font-black shadow-xl active:scale-95 transition flex items-center gap-1.5">
-                            <span>📊</span><span>TOP ${slide.topLimit || Math.min(20, tracks.length)} 전체 &amp; 추이 보기</span>
-                        </button>
+                </div>
+            `;
+        } else if (slide.kind === 'w_top5_tracks') {
+            const top5 = tracks.slice(0, 5);
+            const actIdx = Math.min(localState.activeTop5TrackIdx || 0, Math.max(0, top5.length - 1));
+            bodyHTML = `
+                <div class="relative z-10 h-full flex flex-col justify-center px-5 pt-16 pb-4 gap-3.5 wrapped-zoom-in">
+                    <div class="text-center space-y-0.5">
+                        <p class="text-[10px] font-black tracking-[0.2em] text-rose-300">YOUR TOP SONGS</p>
+                        <h3 class="text-2xl font-black keep-white text-white">나의 최애 곡 TOP 5</h3>
+                        <p class="text-[11px] text-slate-300">곡을 탭하면 30초 미리듣기가 바로 전환됩니다</p>
+                    </div>
+                    <div class="wrapped-glass rounded-3xl p-3 space-y-2" data-story-interactive="true">
+                        ${top5.map((t, i) => {
+                            const isAct = i === actIdx;
+                            return `
+                                <button type="button" data-wtop5-idx="${i}" data-story-interactive="true"
+                                    class="wrapped-top5-btn w-full rounded-2xl p-2 flex items-center gap-3 text-left transition ${isAct ? 'bg-white/15 border border-rose-400/50' : 'hover:bg-white/5 border border-transparent'}">
+                                    <span class="w-5 text-center text-sm font-black ${i === 0 ? 'text-rose-400' : 'text-slate-400'}">${i + 1}</span>
+                                    ${artThumb(t.artwork, t.track, 'w-12 h-12 rounded-xl')}
+                                    <div class="min-w-0 flex-1">
+                                        <p class="text-sm font-black keep-white text-white truncate">${escapeHTML(t.track)}</p>
+                                        <p class="text-[11px] text-slate-400 truncate">${escapeHTML(t.artist)}</p>
+                                    </div>
+                                    <span class="text-xs font-black ${isAct ? 'text-lime-300' : 'text-slate-400'} shrink-0">${isAct ? 'ılı' : `${t.plays}회`}</span>
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+                    ${tracks.length > 1 ? `
+                        <div class="flex justify-center">
+                            <button type="button" id="btn-wrapped-open-top20" data-story-interactive="true"
+                                class="px-5 py-2.5 rounded-full bg-white text-black hover:bg-lime-300 text-xs font-black shadow-xl active:scale-95 transition flex items-center gap-1.5">
+                                <span>📊</span><span>TOP ${slide.topLimit || Math.min(20, tracks.length)} &amp; 월별 추이 시트 열기</span>
+                            </button>
+                        </div>
                     ` : ''}
                 </div>
             `;
         } else if (slide.kind === 'w_album_deck') {
             const deckAlbums = albums.slice(0, slide.albumLimit || 5);
-            localState.albumDeckIndex = Math.min(localState.albumDeckIndex, Math.max(0, deckAlbums.length - 1));
-            const curA = deckAlbums[localState.albumDeckIndex] || deckAlbums[0];
+            // 5위 -> 1위 순서로 넘기기
+            const ordered = deckAlbums.map((al, origIdx) => ({ ...al, rank: origIdx + 1 })).reverse();
+            localState.albumDeckIndex = Math.min(localState.albumDeckIndex, Math.max(0, ordered.length - 1));
+            const curA = ordered[localState.albumDeckIndex] || ordered[0];
             bodyHTML = `
                 <div class="relative z-10 h-full flex flex-col items-center justify-center px-6 pt-14 pb-4 text-center gap-4 wrapped-zoom-in">
                     <div class="space-y-1">
-                        <p class="text-[11px] font-black tracking-[0.2em] text-purple-300">TOP ALBUMS DECK</p>
-                        <h3 class="text-2xl font-black text-white">가장 오래 꺼내 들은 앨범</h3>
+                        <p class="text-[11px] font-black tracking-[0.2em] text-purple-300">TOP ALBUMS DECK · 5→1</p>
+                        <h3 class="text-2xl font-black keep-white text-white">나의 ${curA.rank === 1 ? '최애 앨범 1위' : `${curA.rank}위 앨범`}</h3>
                     </div>
                     <div class="wrapped-deck-stage" id="wrapped-album-deck-stage" data-story-interactive="true">
-                        ${deckAlbums.map((al, idx) => {
-                            const offset = (idx - localState.albumDeckIndex + deckAlbums.length) % deckAlbums.length;
-                            const z = deckAlbums.length - offset;
+                        ${ordered.map((al, idx) => {
+                            const offset = (idx - localState.albumDeckIndex + ordered.length) % ordered.length;
+                            const z = ordered.length - offset;
                             const tx = offset * 10;
                             const ty = offset * 8;
                             const sc = Math.max(0.84, 1 - offset * 0.06);
                             const op = offset > 2 ? 0 : (1 - offset * 0.24);
                             return `
-                                <div class="wrapped-deck-item wrapped-glass rounded-3xl p-3.5 flex flex-col justify-between text-left"
+                                <div class="wrapped-deck-item wrapped-glass rounded-3xl p-3.5 flex flex-col justify-between text-left border ${al.rank === 1 ? 'border-lime-300/60' : 'border-white/15'}"
                                     style="z-index:${z}; transform: translate(${tx}px, ${ty}px) scale(${sc}); opacity:${op};">
                                     <div class="w-full aspect-square rounded-2xl overflow-hidden relative">
                                         ${artThumb(al.artwork, al.album, 'w-full h-full rounded-2xl')}
-                                        <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-black/75 text-emerald-400 text-xs font-black">#${idx + 1}</span>
+                                        <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full ${al.rank === 1 ? 'bg-lime-300 text-black' : 'bg-black/75 text-cyan-300'} text-xs font-black">#${al.rank}</span>
                                     </div>
                                     <div class="pt-2.5 space-y-0.5">
-                                        <p class="text-sm font-black text-white truncate">${escapeHTML(al.album)}</p>
-                                        <p class="text-[11px] text-slate-300 truncate">${escapeHTML(al.artist)} · ${al.plays}회</p>
+                                        <p class="text-sm font-black keep-white text-white truncate">${escapeHTML(al.album)}</p>
+                                        <p class="text-[11px] text-slate-300 truncate">${escapeHTML(al.artist)} · ${al.plays}회 · ${al.minutes}분</p>
                                     </div>
                                 </div>
                             `;
                         }).join('')}
                     </div>
                     <div class="flex items-center gap-2.5" data-story-interactive="true">
-                        <button type="button" id="btn-deck-prev" data-story-interactive="true" class="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-black">‹ 이전 앨범</button>
-                        <span class="text-xs font-black text-emerald-300">${localState.albumDeckIndex + 1} / ${deckAlbums.length}</span>
-                        <button type="button" id="btn-deck-next" data-story-interactive="true" class="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-black">다음 앨범 ›</button>
+                        <button type="button" id="btn-deck-prev" data-story-interactive="true" class="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 keep-white text-white text-xs font-black">‹ 이전</button>
+                        <span class="text-xs font-black text-lime-300">${curA.rank}위 (${localState.albumDeckIndex + 1}/${ordered.length})</span>
+                        <button type="button" id="btn-deck-next" data-story-interactive="true" class="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 keep-white text-white text-xs font-black">다음 ›</button>
                     </div>
-                    <p class="text-[11px] text-slate-400">대표곡: ${escapeHTML((curA && curA.topTrack) || '')}</p>
+                    <p class="text-[11px] text-slate-300">대표곡: ${escapeHTML((curA && curA.topTrack) || '')} (${curA.trackCount || 1}곡 감상)</p>
                 </div>
             `;
-        } else if (slide.kind === 'w_album_spotlight') {
-            const al = albums[0];
+        } else if (slide.kind === 'w_quiz_artist') {
+            const opts = localState.artistQuizOptions || [];
+            const answered = localState.artistQuizAnswered;
+            const picked = localState.artistQuizPicked;
+            const isCorrect = answered && opts[picked] && opts[picked].isAnswer;
             bodyHTML = `
-                <div class="relative z-10 h-full flex flex-col items-center justify-center px-6 pt-14 pb-4 text-center gap-5 wrapped-zoom-in">
-                    <span class="wrapped-neon-badge px-4 py-1 rounded-full text-xs font-black">💿 최애 앨범 1위</span>
-                    <div class="wrapped-glass rounded-3xl p-5 w-full max-w-[290px] space-y-3.5">
-                        <div class="w-full aspect-square rounded-2xl overflow-hidden shadow-2xl">
-                            ${artThumb(al.artwork, al.album, 'w-full h-full rounded-2xl')}
-                        </div>
-                        <div class="space-y-1">
-                            <p class="text-xl font-black text-white leading-snug line-clamp-2">${escapeHTML(al.album)}</p>
-                            <p class="text-xs font-bold text-slate-300 truncate">${escapeHTML(al.artist)}</p>
-                        </div>
-                        <div class="grid grid-cols-2 gap-2 pt-1 text-xs">
-                            <div class="bg-white/5 rounded-xl py-2">
-                                <p class="text-[10px] text-slate-400">재생 횟수</p>
-                                <p class="font-black text-emerald-400">${al.plays}회</p>
-                            </div>
-                            <div class="bg-white/5 rounded-xl py-2">
-                                <p class="text-[10px] text-slate-400">감상한 수록곡</p>
-                                <p class="font-black text-cyan-300">${al.trackCount || 1}곡</p>
-                            </div>
-                        </div>
+                <div class="relative z-10 h-full flex flex-col justify-center px-6 pt-16 pb-4 gap-3.5 text-center wrapped-zoom-in">
+                    <div class="space-y-1">
+                        <span class="px-3.5 py-1 rounded-full bg-cyan-400 text-black text-[10px] font-black tracking-widest">🎤 ROUND 2 · ARTIST QUIZ</span>
+                        <h3 class="text-2xl font-black keep-white text-white">${escapeHTML(recap.label)} 1위 아티스트는?</h3>
+                        <p class="text-xs font-bold ${answered ? (isCorrect ? 'text-lime-300' : 'text-rose-300') : 'text-slate-300'}">
+                            ${answered
+                                ? (isCorrect ? '👑 완벽한 정답! 찐팬 인증 완료 (+1점)' : '🫢 반전 결과! 실제로는 다른 가수가 1위였어요')
+                                : '플레이리스트의 진짜 지배자를 맞혀보세요!'}
+                        </p>
                     </div>
+                    <div class="space-y-2.5" data-story-interactive="true">
+                        ${opts.map((opt, oi) => {
+                            let cls = 'wrapped-glass border border-white/20 hover:border-cyan-400/60 keep-white text-white';
+                            let badge = `<span class="text-[11px] font-black text-slate-400">${String.fromCharCode(65 + oi)}</span>`;
+                            if (answered) {
+                                if (opt.isAnswer) {
+                                    cls = 'bg-cyan-400 text-black border-2 border-white scale-[1.02] shadow-[0_0_24px_rgba(34,211,238,0.5)]';
+                                    badge = `<span class="text-xs font-black">👑 ${opt.plays}회</span>`;
+                                } else if (oi === picked) {
+                                    cls = 'bg-rose-500/25 border-2 border-rose-400 text-rose-100';
+                                    badge = `<span class="text-xs font-black">✕ ${opt.plays}회</span>`;
+                                } else {
+                                    cls = 'bg-white/5 border border-white/10 text-slate-400 opacity-65';
+                                    badge = `<span class="text-[11px] font-bold">${opt.plays}회</span>`;
+                                }
+                            }
+                            return `
+                                <button type="button" data-wq-artist="${oi}" data-story-interactive="true"
+                                    class="wrapped-quiz-artist-opt w-full rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2.5 text-left transition active:scale-[0.98] ${cls}">
+                                    <div class="flex items-center gap-2.5 min-w-0">
+                                        ${artThumb(opt.artwork, opt.artist, 'w-10 h-10 rounded-full')}
+                                        <div class="min-w-0">
+                                            <p class="text-sm font-black truncate">${escapeHTML(opt.artist)}</p>
+                                            ${answered ? `<p class="text-[11px] opacity-75">${opt.minutes}분 · 점유율 ${opt.sharePct || 0}%</p>` : ''}
+                                        </div>
+                                    </div>
+                                    <div class="shrink-0">${badge}</div>
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+                    ${answered ? `
+                        <div class="pt-1">
+                            <button type="button" id="btn-wq-artist-next" data-story-interactive="true"
+                                class="px-5 py-2.5 rounded-full bg-white text-black hover:bg-cyan-300 text-xs font-black shadow-xl active:scale-95 transition">
+                                1위 쟁탈 레이스 보기 →
+                            </button>
+                        </div>
+                    ` : ''}
                 </div>
             `;
-        } else if (slide.kind === 'w_genres_wave') {
-            const gs = (recap.topGenres || []).slice(0, 5);
+        } else if (slide.kind === 'w_monthly_race') {
+            const race = resolveMonthlyRace(recap);
+            localState.raceStepIndex = 0;
+            const curStep = race.steps[0];
+            const headline = race.comebackArtist
+                ? `🔥 대역전극! ${race.comebackArtist} 최종 1위 (선두 교체 ${race.leadChanges}회)`
+                : (race.leadChanges > 0
+                    ? `🏁 치열한 접전 속 선두 교체 ${race.leadChanges}회!`
+                    : `👑 ${race.dominantWinner}, 처음부터 끝까지 압도적 독주!`);
             bodyHTML = `
-                <div class="relative z-10 h-full flex flex-col justify-center px-6 pt-16 pb-4 gap-4 wrapped-zoom-in">
+                <div class="relative z-10 h-full flex flex-col justify-between px-5 pt-20 pb-4 gap-3 wrapped-zoom-in">
                     <div class="text-center space-y-1">
-                        <p class="text-[11px] font-black tracking-[0.2em] text-cyan-400">GENRE SPECTRUM</p>
-                        <h3 class="text-2xl font-black text-white">당신의 사운드 스펙트럼</h3>
+                        <p class="text-[10px] font-black tracking-[0.2em] text-lime-300">TOP 5 BAR CHART RACE</p>
+                        <h3 class="text-xl font-black keep-white text-white">🏁 아티스트 1위 쟁탈 레이스</h3>
+                        <p class="text-[11px] font-bold text-amber-300">${escapeHTML(headline)}</p>
                     </div>
-                    <div class="space-y-2.5">
-                        ${gs.map((g, i) => `
-                            <div class="wrapped-glass rounded-2xl p-3.5 space-y-1.5">
-                                <div class="flex items-center justify-between text-xs">
-                                    <span class="font-black text-white">${i + 1}. ${escapeHTML(g.genre)}</span>
-                                    <span class="font-black text-emerald-400">${g.pct}%</span>
-                                </div>
-                                <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden">
-                                    <div class="h-full rounded-full bg-gradient-to-r from-emerald-400 via-cyan-400 to-purple-400" style="width:${Math.max(10, g.pct)}%"></div>
-                                </div>
-                            </div>
-                        `).join('')}
+                    <div class="wrapped-glass rounded-3xl p-4 space-y-3 border border-lime-300/35">
+                        <div class="flex items-center justify-between border-b border-white/10 pb-2">
+                            <span id="wrapped-race-step-badge" class="px-3 py-0.5 rounded-full bg-lime-300 text-black text-xs font-black">${escapeHTML(curStep.label)}</span>
+                            <span id="wrapped-race-leader" class="text-xs font-black text-amber-300 truncate max-w-[60%]">선두: ${escapeHTML(curStep.leader)}</span>
+                        </div>
+                        <div id="wrapped-race-bars" class="space-y-2.5">
+                            ${renderRaceBarsHTML(race, 0)}
+                        </div>
+                        ${curStep.topTrack ? `<p id="wrapped-race-track" class="text-[10px] text-slate-400 truncate pt-1 border-t border-white/10">🎵 이 구간 1위곡: ${escapeHTML(curStep.topTrack)}</p>` : '<p id="wrapped-race-track" class="text-[10px] text-slate-400 truncate pt-1 border-t border-white/10"></p>'}
                     </div>
-                </div>
-            `;
-        } else if (slide.kind === 'w_artist_top5') {
-            bodyHTML = `
-                <div class="relative z-10 h-full flex flex-col justify-center px-6 pt-16 pb-4 gap-4 wrapped-zoom-in">
-                    <div class="text-center space-y-1">
-                        <p class="text-[11px] font-black tracking-[0.2em] text-emerald-400">TOP ARTISTS</p>
-                        <h3 class="text-2xl font-black text-white">가장 자주 만난 아티스트</h3>
-                    </div>
-                    <div class="space-y-2.5">
-                        ${artists.slice(0, 5).map((a, i) => `
-                            <div class="wrapped-glass rounded-2xl p-3 flex items-center gap-3 ${i === 0 ? 'border border-emerald-400/50' : ''}">
-                                <span class="w-7 h-7 rounded-full ${i === 0 ? 'bg-emerald-400 text-black' : 'bg-white/10 text-white'} text-xs font-black flex items-center justify-center shrink-0">${i + 1}</span>
-                                ${artThumb(a.artwork, a.artist, 'w-11 h-11 rounded-full')}
-                                <div class="min-w-0 flex-1 text-left">
-                                    <p class="text-sm font-black text-white truncate">${escapeHTML(a.artist)}</p>
-                                    <p class="text-[11px] text-slate-400 truncate">${a.minutes.toLocaleString()}분 · 점유율 ${a.sharePct}%</p>
-                                </div>
-                                <span class="text-xs font-black text-emerald-300 shrink-0">${a.plays}회</span>
-                            </div>
-                        `).join('')}
+                    <div class="space-y-2" data-story-interactive="true">
+                        <div class="flex items-center justify-center gap-2">
+                            <button type="button" id="btn-race-replay" data-story-interactive="true"
+                                class="px-3.5 py-1 rounded-full bg-white/15 hover:bg-white/25 keep-white text-white text-[11px] font-black">↻ 처음부터</button>
+                            <button type="button" id="btn-race-toggle" data-story-interactive="true"
+                                class="px-3.5 py-1 rounded-full bg-lime-400/20 border border-lime-300/40 text-lime-200 text-[11px] font-black">⏸ 일시정지</button>
+                        </div>
+                        <div id="wrapped-race-chips" class="flex flex-wrap items-center justify-center gap-1">
+                            ${race.steps.map((st, si) => `
+                                <button type="button" data-race-idx="${si}" data-story-interactive="true"
+                                    class="wrapped-race-chip px-2 py-0.5 rounded-full text-[10px] font-black transition ${si === 0 ? 'bg-lime-300 text-black scale-105' : 'bg-white/10 text-slate-300 hover:bg-white/20'}">
+                                    ${escapeHTML(st.label)}
+                                </button>
+                            `).join('')}
+                        </div>
                     </div>
                 </div>
             `;
         } else if (slide.kind === 'w_artist_pack') {
-            const a1 = artists[0];
             bodyHTML = `
                 <div class="relative z-10 h-full flex flex-col items-center justify-center px-6 pt-14 pb-4 text-center gap-5 wrapped-zoom-in">
                     <div class="space-y-1">
-                        <p class="text-[11px] font-black tracking-[0.2em] text-amber-300">COLLECTIBLE ARTIST PACK</p>
-                        <h3 class="text-2xl font-black text-white">최애 아티스트 카드 팩 도착!</h3>
+                        <p class="text-[11px] font-black tracking-[0.2em] text-cyan-300">아티스트 ${(recap.uniqueArtists || artists.length).toLocaleString()}명 중 TOP 5 봉인</p>
+                        <h3 class="text-2xl font-black keep-white text-white">트레이딩 카드 팩 도착!</h3>
                     </div>
                     <button type="button" id="btn-tear-holo-pack" data-story-interactive="true"
-                        class="wrapped-pack-float relative w-56 h-72 rounded-3xl border-2 border-white/30 bg-gradient-to-br from-indigo-900 via-purple-900 to-emerald-900 shadow-[0_0_45px_rgba(168,85,247,0.45)] overflow-hidden flex flex-col items-center justify-center gap-3 p-5 active:scale-95 transition">
-                        <div class="absolute inset-0 wrapped-holo-sheen"></div>
-                        <div class="relative z-10 text-5xl">✨</div>
-                        <p class="relative z-10 text-xs font-black tracking-[0.25em] text-amber-300">SPECIAL EDITION</p>
-                        <p class="relative z-10 text-xl font-black text-white">${escapeHTML(recap.label)}<br>ARTIST PACK</p>
-                        <span class="relative z-10 mt-2 px-4 py-1.5 rounded-full bg-white text-black text-xs font-black">탭해서 팩 개봉하기</span>
+                        class="wrapped-pack-float relative w-60 h-80 rounded-3xl border-2 border-white/45 wrapped-holo-foil shadow-[0_0_50px_rgba(168,85,247,0.48)] overflow-hidden flex flex-col justify-between p-5 text-left active:scale-95 transition">
+                        <div class="absolute inset-0 bg-gradient-to-tr from-white/55 via-transparent to-cyan-200/45 pointer-events-none"></div>
+                        <div class="relative z-10 flex items-start justify-between">
+                            <div class="space-y-0.5">
+                                <p class="text-2xl font-black text-zinc-900 leading-tight">나의<br>최애<br>아티스트</p>
+                            </div>
+                            <span class="wrapped-vertical-tag text-[10px] font-black tracking-widest text-zinc-800">${escapeHTML(recap.label)} WRAPPED</span>
+                        </div>
+                        <div class="relative z-10 space-y-2">
+                            <div class="flex items-center justify-between text-[11px] font-black text-zinc-900 border-t border-zinc-900/25 pt-2">
+                                <span>트레이딩 카드 팩</span>
+                                <span>1~${Math.min(5, artists.length)}</span>
+                            </div>
+                            <div class="w-full py-2 rounded-full bg-zinc-950 text-lime-300 text-xs font-black text-center shadow-lg">✨ 탭해서 팩 찢기</div>
+                        </div>
                     </button>
-                    <p class="text-xs text-slate-400">카드를 뜯어 ${escapeHTML((a1 && a1.artist) || '최애')} 카드를 확인해 보세요</p>
                 </div>
             `;
-        } else if (slide.kind === 'w_artist_card') {
-            const ai = slide.artistIdx || 0;
-            const a = artists[ai] || artists[0];
-            const cardKey = `${recap.key}_a_${ai}`;
+        } else if (slide.kind === 'w_artist_card_deck') {
+            // 2026 스포티파이 랩드 핵심: 5위 -> 4위 -> 3위 -> 2위 -> 1위 3D 플립 트레이딩 카드 덱!
+            const deckArtists = artists.slice(0, slide.cardLimit || 5).map((a, idx) => ({ ...a, rank: idx + 1 })).reverse();
+            localState.artistDeckPos = Math.min(localState.artistDeckPos, Math.max(0, deckArtists.length - 1));
+            const cur = deckArtists[localState.artistDeckPos] || deckArtists[0];
+            const cardKey = `${recap.key}_deck_${cur.rank}`;
             const isFlipped = localState.flippedCards.has(cardKey);
-            const rankBadge = ai === 0 ? '👑 #1 최애 아티스트' : `⭐ TOP #${ai + 1} 아티스트`;
+            const listenerPower = Math.min(999, Math.max(320, Math.round(360 + (cur.sharePct || 10) * 6.2 + Math.min(200, (cur.activeDays || 5) * 4))));
+            const isNo1 = cur.rank === 1;
+            const rankTitle = isNo1 ? '👑 나의 최애 아티스트 1위' : `${cur.rank}위 아티스트`;
             bodyHTML = `
-                <div class="relative z-10 h-full flex flex-col items-center justify-center px-6 pt-14 pb-4 text-center gap-4 wrapped-zoom-in">
-                    <span class="px-4 py-1 rounded-full ${ai === 0 ? 'bg-amber-400 text-black' : 'bg-white/15 text-white'} text-xs font-black">${rankBadge}</span>
-                    <div class="wrapped-flip-scene w-[276px] h-[356px]" data-story-interactive="true">
+                <div class="relative z-10 h-full flex flex-col items-center justify-center px-5 pt-16 pb-4 text-center gap-3.5 wrapped-zoom-in">
+                    <div class="space-y-0.5">
+                        <span class="px-3.5 py-0.5 rounded-full ${isNo1 ? 'bg-lime-300 text-black' : 'bg-white/15 keep-white text-white'} text-xs font-black">${rankTitle}</span>
+                        ${isNo1 ? `<p class="text-[11px] text-lime-200 font-bold pt-0.5">이 아티스트의 노래를 ${cur.minutes.toLocaleString()}분 동안 들었어요!</p>` : ''}
+                    </div>
+                    <div class="wrapped-flip-scene w-[282px] h-[358px]" data-story-interactive="true">
                         <div id="wrapped-3d-card" data-card-key="${escapeHTML(cardKey)}" data-story-interactive="true"
                             class="wrapped-flip-card ${isFlipped ? 'is-flipped' : ''}">
-                            <!-- 앞면: 홀로그램 트레이딩 카드 -->
-                            <div class="wrapped-flip-face wrapped-glass border-2 ${ai === 0 ? 'border-amber-300/60' : 'border-white/25'} p-4 flex flex-col justify-between bg-gradient-to-b from-slate-900/95 via-zinc-900/95 to-black">
-                                <div class="absolute inset-0 wrapped-holo-sheen"></div>
-                                <div class="relative z-10 flex items-center justify-between text-[10px] font-black tracking-widest text-amber-300">
-                                    <span>M-LOG HOLO CARD</span>
-                                    <span>#${ai + 1}</span>
+                            <!-- 앞면: 2026 홀로그램 트레이딩 카드 -->
+                            <div class="wrapped-flip-face border-2 ${isNo1 ? 'border-lime-300/80 shadow-[0_0_38px_rgba(190,242,100,0.3)]' : 'border-white/30'} flex bg-[#0d0f16]">
+                                <div class="flex-1 p-4 flex flex-col justify-between bg-gradient-to-b ${isNo1 ? 'from-indigo-950/90 via-zinc-900 to-black' : 'from-slate-900 via-zinc-900 to-black'}">
+                                    <div class="w-40 h-40 mx-auto rounded-full overflow-hidden border-4 ${isNo1 ? 'border-lime-300/70' : 'border-white/25'} shadow-2xl mt-2">
+                                        ${artThumb(cur.artwork, cur.artist, 'w-full h-full rounded-full')}
+                                    </div>
+                                    <div class="text-left space-y-2">
+                                        <p class="text-2xl font-black keep-white text-white truncate">${escapeHTML(cur.artist)}</p>
+                                        <div class="grid grid-cols-2 gap-2 pt-1.5 border-t border-white/15">
+                                            <div>
+                                                <p class="text-[9px] text-slate-400 font-bold">청취 지분</p>
+                                                <p class="text-base font-black text-lime-300">${cur.sharePct || 0}%</p>
+                                            </div>
+                                            <div>
+                                                <p class="text-[9px] text-slate-400 font-bold">누적 재생</p>
+                                                <p class="text-base font-black keep-white text-white">${cur.plays}회</p>
+                                            </div>
+                                        </div>
+                                        <p class="text-[10px] text-slate-400">🔄 카드를 탭해 뒷면 스탯 뒤집기</p>
+                                    </div>
                                 </div>
-                                <div class="relative z-10 w-44 h-44 mx-auto rounded-full overflow-hidden border-4 border-white/25 shadow-2xl">
-                                    ${artThumb(a.artwork, a.artist, 'w-full h-full rounded-full')}
-                                </div>
-                                <div class="relative z-10 space-y-1">
-                                    <p class="text-xl font-black text-white truncate">${escapeHTML(a.artist)}</p>
-                                    <p class="text-xs font-extrabold text-emerald-400">내 청취의 ${a.sharePct || 0}% · ${a.minutes.toLocaleString()}분</p>
-                                    <p class="text-[10px] text-slate-400 pt-1">🔄 카드를 탭해 뒷면 스탯 확인</p>
+                                <div class="w-9 shrink-0 wrapped-holo-foil border-l border-white/25 flex flex-col items-center justify-between py-3 text-zinc-950">
+                                    <span class="wrapped-vertical-tag text-[9px] font-black tracking-widest">${escapeHTML(recap.label)} WRAPPED</span>
+                                    <span class="text-[10px] font-black">#${cur.rank}</span>
                                 </div>
                             </div>
-                            <!-- 뒷면: 세부 스탯 -->
-                            <div class="wrapped-flip-face wrapped-flip-back wrapped-glass border-2 border-emerald-400/50 p-5 flex flex-col justify-between bg-gradient-to-br from-[#0b131e] via-[#0f172a] to-[#052e16] text-left">
-                                <div class="space-y-0.5">
-                                    <p class="text-[10px] font-black tracking-widest text-emerald-400">ARTIST STATS</p>
-                                    <p class="text-lg font-black text-white truncate">${escapeHTML(a.artist)}</p>
+                            <!-- 뒷면: 스포티파이 2026 카드 뒷면 스탯 -->
+                            <div class="wrapped-flip-face wrapped-flip-back border-2 border-cyan-300/60 flex bg-[#0a0f1c] text-left">
+                                <div class="w-9 shrink-0 wrapped-holo-foil border-r border-white/25 flex flex-col items-center justify-between py-3 text-zinc-950">
+                                    <span class="wrapped-vertical-tag text-[9px] font-black tracking-widest">LISTENER CARD</span>
+                                    <span class="text-[10px] font-black">${listenerPower}</span>
                                 </div>
-                                <div class="space-y-2.5 text-xs">
-                                    <div class="flex justify-between items-center bg-white/5 rounded-xl px-3 py-2">
-                                        <span class="text-slate-400 font-bold">첫 감상일</span>
-                                        <span class="text-white font-black">${escapeHTML(a.firstListenDate || recap.subLabel || '-')}</span>
+                                <div class="flex-1 p-4 flex flex-col justify-between">
+                                    <p class="text-xl font-black keep-white text-white truncate">${escapeHTML(cur.artist)}</p>
+                                    <div class="grid grid-cols-2 gap-2 text-xs">
+                                        <div class="bg-white/5 rounded-xl p-2">
+                                            <p class="text-[9px] text-slate-400 font-bold">첫 스트리밍</p>
+                                            <p class="text-xs font-black keep-white text-white mt-0.5">${escapeHTML(cur.firstListenDate || recap.subLabel || '-')}</p>
+                                        </div>
+                                        <div class="bg-white/5 rounded-xl p-2">
+                                            <p class="text-[9px] text-slate-400 font-bold">재생한 트랙</p>
+                                            <p class="text-xs font-black text-cyan-300 mt-0.5">${cur.uniqueTracks || '-'}곡</p>
+                                        </div>
+                                        <div class="bg-white/5 rounded-xl p-2">
+                                            <p class="text-[9px] text-slate-400 font-bold">청취 일수</p>
+                                            <p class="text-xs font-black text-amber-300 mt-0.5">${cur.activeDays || '-'}일</p>
+                                        </div>
+                                        <div class="bg-white/5 rounded-xl p-2">
+                                            <p class="text-[9px] text-slate-400 font-bold">리스너 파워</p>
+                                            <p class="text-xs font-black text-lime-300 mt-0.5">${listenerPower}/1000</p>
+                                        </div>
                                     </div>
-                                    <div class="flex justify-between items-center bg-white/5 rounded-xl px-3 py-2">
-                                        <span class="text-slate-400 font-bold">재생한 트랙 수</span>
-                                        <span class="text-cyan-300 font-black">${a.uniqueTracks || '-'}곡</span>
+                                    <div class="bg-white/5 rounded-xl p-2.5 flex items-center gap-2.5 border border-white/10">
+                                        ${artThumb(cur.artwork, cur.topTrack || cur.artist, 'w-10 h-10 rounded-lg')}
+                                        <div class="min-w-0 flex-1">
+                                            <p class="text-[9px] text-slate-400 font-bold">최애 곡</p>
+                                            <p class="text-xs font-black keep-white text-white truncate">${escapeHTML(cur.topTrack || '-')}</p>
+                                        </div>
                                     </div>
-                                    <div class="flex justify-between items-center bg-white/5 rounded-xl px-3 py-2">
-                                        <span class="text-slate-400 font-bold">함께한 청취 일수</span>
-                                        <span class="text-amber-300 font-black">${a.activeDays || '-'}일</span>
-                                    </div>
-                                    <div class="flex justify-between items-center bg-white/5 rounded-xl px-3 py-2">
-                                        <span class="text-slate-400 font-bold">총 재생 / 시간</span>
-                                        <span class="text-emerald-300 font-black">${a.plays}회 · ${a.minutes}분</span>
-                                    </div>
-                                </div>
-                                <div class="pt-2 border-t border-white/10">
-                                    <p class="text-[10px] text-slate-400 font-bold">대표곡</p>
-                                    <p class="text-xs font-black text-white truncate mt-0.5">🎵 ${escapeHTML(a.topTrack || '-')}</p>
                                 </div>
                             </div>
                         </div>
+                    </div>
+                    <div class="flex items-center gap-2.5" data-story-interactive="true">
+                        <button type="button" id="btn-adeck-prev" data-story-interactive="true" class="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 keep-white text-white text-xs font-black">‹ 이전 카드</button>
+                        <span class="text-xs font-black text-lime-300">${cur.rank}위 (${localState.artistDeckPos + 1}/${deckArtists.length})</span>
+                        <button type="button" id="btn-adeck-next" data-story-interactive="true" class="px-3.5 py-1.5 rounded-full ${isNo1 ? 'bg-lime-300 text-black' : 'bg-white/15 hover:bg-white/25 keep-white text-white'} text-xs font-black">${isNo1 ? '처음으로 ↻' : '다음 순위 ›'}</button>
                     </div>
                 </div>
             `;
-        } else if (slide.kind === 'w_busiest_week') {
-            const bw = recap.busiestWeek;
+        } else if (slide.kind === 'w_artist_bubbles') {
+            const top5A = artists.slice(0, 5);
             bodyHTML = `
-                <div class="relative z-10 h-full flex flex-col items-center justify-center px-6 pt-14 pb-4 text-center gap-5 wrapped-zoom-in">
-                    <div class="space-y-1">
-                        <p class="text-[11px] font-black tracking-[0.2em] text-orange-400">PEAK WEEK REPORT</p>
-                        <h3 class="text-2xl font-black text-white">가장 뜨거웠던 주간</h3>
+                <div class="relative z-10 h-full flex flex-col justify-center px-5 pt-16 pb-4 gap-4 wrapped-zoom-in">
+                    <div class="text-center space-y-0.5">
+                        <p class="text-[10px] font-black tracking-[0.2em] text-purple-300">TOP ARTISTS COLLAGE</p>
+                        <h3 class="text-2xl font-black keep-white text-white">나의 최애 아티스트 TOP 5</h3>
                     </div>
-                    <div class="wrapped-glass rounded-3xl p-5 w-full max-w-xs space-y-4 border border-orange-400/35">
-                        <div>
-                            <p class="text-3xl font-black text-orange-300">${escapeHTML(bw.label)}</p>
-                            <p class="text-xs font-bold text-slate-300 mt-0.5">${escapeHTML(bw.subLabel)}</p>
+                    <div class="wrapped-glass rounded-3xl p-4 space-y-4 border border-purple-400/30">
+                        <div class="flex items-center justify-center flex-wrap gap-2">
+                            ${top5A.map((a, i) => {
+                                const sz = i === 0 ? 'w-24 h-24 ring-4 ring-lime-300/70' : (i === 1 ? 'w-20 h-20 ring-2 ring-cyan-300/60' : 'w-14 h-14 ring-2 ring-white/25');
+                                return `<div class="rounded-full overflow-hidden shadow-xl ${sz}">${artThumb(a.artwork, a.artist, 'w-full h-full rounded-full')}</div>`;
+                            }).join('')}
                         </div>
-                        <div class="grid grid-cols-2 gap-2">
-                            <div class="bg-white/5 rounded-2xl p-3">
-                                <p class="text-[10px] text-slate-400">주간 재생</p>
-                                <p class="text-xl font-black text-white">${bw.plays}곡</p>
-                            </div>
-                            <div class="bg-white/5 rounded-2xl p-3">
-                                <p class="text-[10px] text-slate-400">청취 시간</p>
-                                <p class="text-xl font-black text-emerald-400">${bw.minutes}분</p>
-                            </div>
+                        <div class="space-y-1.5" data-story-interactive="true">
+                            ${top5A.map((a, i) => `
+                                <button type="button" data-wbub-idx="${i}" data-story-interactive="true"
+                                    class="wrapped-bub-btn w-full flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl hover:bg-white/10 transition text-left">
+                                    <div class="flex items-center gap-2.5 min-w-0">
+                                        <span class="w-5 text-center text-xs font-black ${i === 0 ? 'text-lime-300' : 'text-slate-400'}">${i + 1}</span>
+                                        <span class="text-sm font-black keep-white text-white truncate">${escapeHTML(a.artist)}</span>
+                                    </div>
+                                    <span class="text-xs font-bold text-slate-300 shrink-0">${a.plays}회 · ${a.minutes}분</span>
+                                </button>
+                            `).join('')}
                         </div>
-                        <div class="flex items-center gap-3 bg-white/5 rounded-2xl p-3 text-left">
-                            ${artThumb(bw.artwork, bw.topTrack, 'w-12 h-12 rounded-xl')}
-                            <div class="min-w-0 flex-1">
-                                <p class="text-[10px] text-orange-300 font-black">그 주의 1위곡</p>
-                                <p class="text-xs font-black text-white truncate">${escapeHTML(bw.topTrack)}</p>
-                                <p class="text-[11px] text-slate-400 truncate">${escapeHTML(bw.topArtist)}</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            `;
-        } else if (slide.kind === 'w_prev_compare') {
-            const prev = recap.prev;
-            bodyHTML = `
-                <div class="relative z-10 h-full flex flex-col justify-center px-6 pt-16 pb-4 gap-3.5 wrapped-zoom-in">
-                    <div class="text-center space-y-1">
-                        <p class="text-[11px] font-black tracking-[0.2em] text-indigo-300">TASTE EVOLUTION</p>
-                        <h3 class="text-2xl font-black text-white">취향은 이렇게 변했어요</h3>
-                    </div>
-                    <div class="wrapped-glass rounded-2xl p-3.5 space-y-2 border border-emerald-400/30">
-                        <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-400 text-black text-[10px] font-black">${escapeHTML(recap.label)}</span>
-                        ${artists.slice(0, 5).map((a, i) => `
-                            <div class="flex items-center justify-between text-xs">
-                                <span class="font-extrabold text-white truncate">${i + 1}. ${escapeHTML(a.artist)}</span>
-                                <span class="text-emerald-300 font-bold shrink-0">${a.plays}회</span>
-                            </div>
-                        `).join('')}
-                    </div>
-                    <div class="wrapped-glass rounded-2xl p-3.5 space-y-2 opacity-80">
-                        <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/15 text-slate-200 text-[10px] font-black">${escapeHTML(prev.label)}</span>
-                        ${(prev.topArtists || []).slice(0, 5).map((a, i) => `
-                            <div class="flex items-center justify-between text-xs">
-                                <span class="font-bold text-slate-300 truncate">${i + 1}. ${escapeHTML(a.artist)}</span>
-                                <span class="text-slate-400 shrink-0">${a.plays}회</span>
-                            </div>
-                        `).join('')}
                     </div>
                 </div>
             `;
         } else if (slide.kind === 'w_timemachine') {
             localState.tmIndex = Math.min(localState.tmIndex, Math.max(0, tmItems.length - 1));
             const cur = tmItems[localState.tmIndex] || tmItems[0];
+            extraBgHTML = `<div class="wrapped-warp-bg"></div>`;
             bodyHTML = `
                 <div class="relative z-10 h-full flex flex-col justify-between px-5 pt-20 pb-4 gap-3 wrapped-zoom-in">
                     <div class="text-center space-y-0.5">
-                        <p class="text-[10px] font-black tracking-[0.2em] text-emerald-400">SOUNDTRACK TIME MACHINE</p>
-                        <h3 class="text-xl font-black text-white">${escapeHTML(recap.label)} 대표곡 타임머신</h3>
+                        <p class="text-[10px] font-black tracking-[0.22em] text-lime-300">WARP TIME MACHINE</p>
+                        <h3 class="text-xl font-black keep-white text-white">🌌 ${escapeHTML(recap.label)} 타임머신</h3>
                     </div>
-                    <div id="wrapped-tm-card" class="wrapped-glass rounded-3xl p-4 w-full max-w-[285px] mx-auto text-center space-y-3 border border-emerald-400/35">
+                    <div id="wrapped-tm-card" class="wrapped-glass rounded-3xl p-4 w-full max-w-[285px] mx-auto text-center space-y-3 border border-lime-300/40">
                         <div class="flex items-center justify-between">
-                            <span id="wrapped-tm-badge" class="px-3 py-0.5 rounded-full bg-emerald-400 text-black text-xs font-black">${escapeHTML(cur.label)} 1위</span>
+                            <span id="wrapped-tm-badge" class="px-3 py-0.5 rounded-full bg-lime-300 text-black text-xs font-black">${escapeHTML(cur.label)} 1위</span>
                             <span id="wrapped-tm-plays" class="text-xs font-bold text-slate-300">${cur.plays}회 · ${cur.minutes}분</span>
                         </div>
                         <div id="wrapped-tm-art" class="w-44 h-44 mx-auto rounded-2xl overflow-hidden shadow-2xl">
                             ${artThumb(cur.artwork, cur.track, 'w-full h-full rounded-2xl')}
                         </div>
                         <div class="space-y-0.5">
-                            <p id="wrapped-tm-track" class="text-base font-black text-white line-clamp-1">${escapeHTML(cur.track)}</p>
+                            <p id="wrapped-tm-track" class="text-base font-black keep-white text-white line-clamp-1">${escapeHTML(cur.track)}</p>
                             <p id="wrapped-tm-artist" class="text-xs font-bold text-slate-300 truncate">${escapeHTML(cur.artist)}</p>
                         </div>
                     </div>
                     <div class="space-y-1.5" data-story-interactive="true">
-                        <p class="text-center text-[10px] text-slate-400">월을 탭하면 해당 달의 1위곡 30초 미리듣기가 바로 재생됩니다</p>
+                        <p class="text-center text-[10px] text-slate-300">월을 탭하면 워프 이동과 함께 30초 미리듣기가 재생됩니다</p>
                         <div id="wrapped-tm-chips" class="flex flex-wrap items-center justify-center gap-1.5">
                             ${tmItems.map((it, idx) => `
                                 <button type="button" data-tm-idx="${idx}" data-story-interactive="true"
-                                    class="wrapped-tm-chip px-2.5 py-1 rounded-full text-[11px] font-black transition ${idx === localState.tmIndex ? 'bg-emerald-400 text-black scale-105 shadow-lg' : 'bg-white/10 text-slate-300 hover:bg-white/20'}">
+                                    class="wrapped-tm-chip px-2.5 py-1 rounded-full text-[11px] font-black transition ${idx === localState.tmIndex ? 'bg-lime-300 text-black scale-105 shadow-lg' : 'bg-white/10 text-slate-300 hover:bg-white/20'}">
                                     ${escapeHTML(it.label)}
                                 </button>
                             `).join('')}
@@ -1358,35 +1919,51 @@ const WrappedEngine = (() => {
             `;
         } else if (slide.kind === 'w_summary') {
             const lt = getLoveType(recap.repeatRatePct !== undefined ? recap.repeatRatePct : 50);
-            const user = getActiveUsername() || 'user';
+            const binge = resolveBingeDay(recap);
+            const g1 = (recap.topGenres && recap.topGenres[0]) ? recap.topGenres[0].genre : lt.badge;
+            const quizBadge = localState.quizTotal > 0
+                ? `🎯 퀴즈 ${localState.quizScore}/${localState.quizTotal}`
+                : `${lt.emoji} ${lt.badge}`;
             bodyHTML = `
                 <div class="relative z-10 h-full flex flex-col justify-center px-5 pt-16 pb-4 gap-3 wrapped-zoom-in">
-                    <div class="wrapped-glass rounded-3xl p-4 space-y-3.5 border border-emerald-400/40 bg-gradient-to-b from-[#0f172a]/90 to-black/95">
+                    <div class="wrapped-glass rounded-3xl p-4 space-y-3 border border-lime-300/45 bg-gradient-to-b from-[#131520]/95 to-black/95">
                         <div class="flex items-center justify-between">
-                            <span class="px-3 py-0.5 rounded-full bg-emerald-400 text-black text-[10px] font-black tracking-wider">WRAPPED · ${escapeHTML(recap.label)}</span>
-                            <span class="text-[10px] font-bold text-slate-400">@${escapeHTML(user)}</span>
+                            <span class="px-3 py-0.5 rounded-full bg-lime-300 text-black text-[10px] font-black tracking-wider">✨ WRAPPED · ${escapeHTML(recap.label)}</span>
+                            <span class="text-[10px] font-black text-amber-300">${escapeHTML(quizBadge)}</span>
                         </div>
-                        <div class="flex items-center gap-3 bg-white/5 rounded-2xl p-2.5">
-                            ${artThumb(tracks[0] && tracks[0].artwork, tracks[0] && tracks[0].track, 'w-14 h-14 rounded-xl')}
-                            <div class="min-w-0 flex-1 text-left">
-                                <p class="text-[10px] font-black text-emerald-400">총 청취 시간</p>
-                                <p class="text-2xl font-black text-white leading-tight">${(recap.totalMinutes || 0).toLocaleString()}분</p>
-                                <p class="text-[10px] text-slate-300 truncate">${lt.emoji} ${escapeHTML(lt.badge)} · 스트릭 ${recap.longestStreak || 0}일</p>
+                        <div class="relative h-32 rounded-2xl overflow-hidden border border-white/15">
+                            ${artThumb((artists[0] && artists[0].artwork) || (tracks[0] && tracks[0].artwork), (artists[0] && artists[0].artist) || 'wrapped', 'w-full h-full')}
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent flex items-end p-3">
+                                <div class="text-left">
+                                    <p class="text-[10px] font-black text-lime-300">HEADLINER</p>
+                                    <p class="text-lg font-black keep-white text-white leading-tight truncate">${escapeHTML((artists[0] && artists[0].artist) || '-')}</p>
+                                </div>
                             </div>
                         </div>
                         <div class="grid grid-cols-2 gap-3 text-left">
                             <div class="space-y-1">
-                                <p class="text-[10px] font-black text-emerald-400 tracking-wider">TOP TRACKS</p>
-                                ${tracks.slice(0, 5).map((t, i) => `<p class="text-[11px] font-bold text-white truncate"><span class="text-slate-400">${i + 1}.</span> ${escapeHTML(t.track)}</p>`).join('')}
+                                <p class="text-[10px] font-black text-rose-400 tracking-wider">최애 아티스트</p>
+                                ${artists.slice(0, 5).map((a, i) => `<p class="text-[11px] font-bold keep-white text-white truncate"><span class="text-rose-400 font-black">${i + 1}</span> ${escapeHTML(a.artist)}</p>`).join('')}
                             </div>
                             <div class="space-y-1">
-                                <p class="text-[10px] font-black text-cyan-400 tracking-wider">TOP ARTISTS</p>
-                                ${artists.slice(0, 5).map((a, i) => `<p class="text-[11px] font-bold text-white truncate"><span class="text-slate-400">${i + 1}.</span> ${escapeHTML(a.artist)}</p>`).join('')}
+                                <p class="text-[10px] font-black text-rose-400 tracking-wider">최애 곡</p>
+                                ${tracks.slice(0, 5).map((t, i) => `<p class="text-[11px] font-bold keep-white text-white truncate"><span class="text-rose-400 font-black">${i + 1}</span> ${escapeHTML(t.track)}</p>`).join('')}
                             </div>
                         </div>
-                        <div class="pt-2 border-t border-white/10 flex items-center justify-between text-[10px] font-bold text-slate-400">
-                            <span>🎵 ${(recap.totalPlays || 0).toLocaleString()}회 재생</span>
-                            <span>하단 ↓ 버튼으로 PNG 저장</span>
+                        <div class="grid grid-cols-2 gap-3 pt-2 border-t border-white/15 text-left">
+                            <div>
+                                <p class="text-[10px] font-bold text-slate-400">총 청취 시간(분)</p>
+                                <p class="text-2xl font-black text-lime-300 leading-tight">${(recap.totalMinutes || 0).toLocaleString()}</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-bold text-slate-400">최애 장르 / 폭주</p>
+                                <p class="text-sm font-black keep-white text-white truncate">${escapeHTML(g1)}</p>
+                                ${binge ? `<p class="text-[10px] text-rose-300 font-bold">🚨 폭주일 ${binge.plays}곡</p>` : ''}
+                            </div>
+                        </div>
+                        <div class="pt-1.5 border-t border-white/10 flex items-center justify-between text-[10px] font-bold text-slate-400">
+                            <span>MUSIC-LOG / WRAPPED · @${escapeHTML(user)}</span>
+                            <span>↓ PNG 저장</span>
                         </div>
                     </div>
                 </div>
@@ -1394,7 +1971,8 @@ const WrappedEngine = (() => {
         }
 
         stage.innerHTML = `
-            <div class="wrapped-aurora-layer" style="background:${auroraBg};"></div>
+            <div class="wrapped-thermal-layer" style="background:${auroraBg};"></div>
+            ${extraBgHTML}
             <div class="wrapped-noise-overlay"></div>
             ${bodyHTML}
         `;
@@ -1406,7 +1984,76 @@ const WrappedEngine = (() => {
             animateStoryCountUps(stage);
         }
 
-        // 이벤트 바인딩
+        // 장르 주크박스 탭 재생
+        stage.querySelectorAll('.wrapped-genre-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const gi = Number(btn.dataset.wgenreIdx);
+                localState.activeGenreIdx = gi;
+                const gObj = (recap.topGenres || [])[gi];
+                const sample = getGenrePreviewTrack(gObj, gi, tracks);
+                if (sample) {
+                    RecapBGMEngine.playForTrack(sample, tracks, { chapterKey: `wgen_${gi}`, forceRestart: true });
+                }
+                renderSlide(recap, slide, slideIdx, totalSlides);
+            });
+        });
+
+        // 1라운드 곡 퀴즈
+        stage.querySelectorAll('.wrapped-quiz-track-opt').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (localState.trackQuizAnswered) return;
+                const chosen = Number(btn.dataset.wqTrack);
+                localState.trackQuizAnswered = true;
+                localState.trackQuizPicked = chosen;
+                localState.quizTotal += 1;
+                const opt = (localState.trackQuizOptions || [])[chosen];
+                if (opt && opt.isAnswer) {
+                    localState.quizScore += 1;
+                    if (typeof fireStoryConfetti === 'function') fireStoryConfetti();
+                }
+                if (typeof renderStorySlide === 'function') renderStorySlide();
+            });
+        });
+        const wqTrackNext = document.getElementById('btn-wq-track-next');
+        if (wqTrackNext) wqTrackNext.addEventListener('click', (e) => { e.stopPropagation(); if (typeof stepRecapStory === 'function') stepRecapStory(1); });
+
+        // 2라운드 아티스트 퀴즈
+        stage.querySelectorAll('.wrapped-quiz-artist-opt').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (localState.artistQuizAnswered) return;
+                const chosen = Number(btn.dataset.wqArtist);
+                localState.artistQuizAnswered = true;
+                localState.artistQuizPicked = chosen;
+                localState.quizTotal += 1;
+                const opt = (localState.artistQuizOptions || [])[chosen];
+                if (opt && opt.isAnswer) {
+                    localState.quizScore += 1;
+                    if (typeof fireStoryConfetti === 'function') fireStoryConfetti();
+                }
+                if (typeof renderStorySlide === 'function') renderStorySlide();
+            });
+        });
+        const wqArtistNext = document.getElementById('btn-wq-artist-next');
+        if (wqArtistNext) wqArtistNext.addEventListener('click', (e) => { e.stopPropagation(); if (typeof stepRecapStory === 'function') stepRecapStory(1); });
+
+        // TOP 5 트랙 탭 재생
+        stage.querySelectorAll('.wrapped-top5-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const ti = Number(btn.dataset.wtop5Idx);
+                localState.activeTop5TrackIdx = ti;
+                const chosen = tracks[ti];
+                if (chosen) {
+                    RecapBGMEngine.playForTrack(chosen, tracks, { chapterKey: `wtop5_${ti}`, forceRestart: true });
+                }
+                renderSlide(recap, slide, slideIdx, totalSlides);
+            });
+        });
+
+        // TOP 20 바텀시트
         const openTop20Btn = document.getElementById('btn-wrapped-open-top20');
         if (openTop20Btn) {
             openTop20Btn.addEventListener('click', (e) => {
@@ -1415,18 +2062,102 @@ const WrappedEngine = (() => {
             });
         }
 
+        // 월별/주차별 1위 쟁탈 레이스 게임
+        if (slide.kind === 'w_monthly_race') {
+            const race = resolveMonthlyRace(recap);
+            if (race && race.steps.length > 0) {
+                const applyRaceStep = (si) => {
+                    localState.raceStepIndex = si;
+                    const st = race.steps[si];
+                    if (!st) return;
+                    const badgeEl = document.getElementById('wrapped-race-step-badge');
+                    const leadEl = document.getElementById('wrapped-race-leader');
+                    const barsEl = document.getElementById('wrapped-race-bars');
+                    const trEl = document.getElementById('wrapped-race-track');
+                    if (badgeEl) badgeEl.textContent = st.label;
+                    if (leadEl) leadEl.textContent = `선두: ${st.leader} (${st.leaderPlays}회)`;
+                    if (barsEl) barsEl.innerHTML = renderRaceBarsHTML(race, si);
+                    if (trEl) trEl.textContent = st.topTrack ? `🎵 이 구간 1위곡: ${st.topTrack} — ${st.topTrackArtist || ''}` : '';
+                    stage.querySelectorAll('.wrapped-race-chip').forEach(ch => {
+                        const act = Number(ch.dataset.raceIdx) === si;
+                        ch.className = act
+                            ? 'wrapped-race-chip px-2 py-0.5 rounded-full text-[10px] font-black transition bg-lime-300 text-black scale-105'
+                            : 'wrapped-race-chip px-2 py-0.5 rounded-full text-[10px] font-black transition bg-white/10 text-slate-300 hover:bg-white/20';
+                    });
+                };
+
+                const stepInterval = Math.max(950, Math.min(1800, Math.floor((Number(slide.durMs) - 1800) / Math.max(1, race.steps.length))));
+                const startRaceLoop = () => {
+                    if (localState.raceTimer) clearInterval(localState.raceTimer);
+                    localState.racePaused = false;
+                    const tglBtn = document.getElementById('btn-race-toggle');
+                    if (tglBtn) tglBtn.textContent = '⏸ 일시정지';
+                    localState.raceTimer = setInterval(() => {
+                        if (typeof recapArchiveState !== 'undefined' && recapArchiveState.paused) return;
+                        if (localState.racePaused) return;
+                        if (localState.raceStepIndex < race.steps.length - 1) {
+                            applyRaceStep(localState.raceStepIndex + 1);
+                            if (localState.raceStepIndex === race.steps.length - 1 && typeof fireStoryConfetti === 'function') {
+                                fireStoryConfetti();
+                            }
+                        } else {
+                            clearInterval(localState.raceTimer);
+                            localState.raceTimer = null;
+                        }
+                    }, stepInterval);
+                };
+
+                stage.querySelectorAll('.wrapped-race-chip').forEach(ch => {
+                    ch.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        localState.racePaused = true;
+                        if (localState.raceTimer) { clearInterval(localState.raceTimer); localState.raceTimer = null; }
+                        const tglBtn = document.getElementById('btn-race-toggle');
+                        if (tglBtn) tglBtn.textContent = '▶ 이어서 뛰기';
+                        applyRaceStep(Number(ch.dataset.raceIdx));
+                    });
+                });
+
+                const replayBtn = document.getElementById('btn-race-replay');
+                if (replayBtn) {
+                    replayBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        applyRaceStep(0);
+                        startRaceLoop();
+                    });
+                }
+
+                const toggleBtn = document.getElementById('btn-race-toggle');
+                if (toggleBtn) {
+                    toggleBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        if (localState.racePaused || !localState.raceTimer) {
+                            if (localState.raceStepIndex >= race.steps.length - 1) applyRaceStep(0);
+                            startRaceLoop();
+                        } else {
+                            localState.racePaused = true;
+                            toggleBtn.textContent = '▶ 이어서 뛰기';
+                        }
+                    });
+                }
+
+                startRaceLoop();
+            }
+        }
+
+        // 앨범 스와이프 덱 (5위→1위)
         const deckPrev = document.getElementById('btn-deck-prev');
         const deckNext = document.getElementById('btn-deck-next');
-        const deckAlbums = albums.slice(0, slide.albumLimit || 5);
+        const orderedAlbums = albums.slice(0, slide.albumLimit || 5).map((al, i) => ({ ...al, rank: i + 1 })).reverse();
         const moveDeck = (delta) => {
-            if (deckAlbums.length <= 1) return;
-            localState.albumDeckIndex = (localState.albumDeckIndex + delta + deckAlbums.length) % deckAlbums.length;
-            const picked = deckAlbums[localState.albumDeckIndex];
+            if (orderedAlbums.length <= 1) return;
+            localState.albumDeckIndex = (localState.albumDeckIndex + delta + orderedAlbums.length) % orderedAlbums.length;
+            const picked = orderedAlbums[localState.albumDeckIndex];
             if (picked) {
                 RecapBGMEngine.playForTrack(
                     { artist: picked.artist, track: picked.topTrack, previewUrl: picked.previewUrl || '' },
                     tracks,
-                    { chapterKey: `deck_${localState.albumDeckIndex}`, forceRestart: true }
+                    { chapterKey: `deck_${picked.rank}`, forceRestart: true }
                 );
             }
             renderSlide(recap, slide, slideIdx, totalSlides);
@@ -1436,16 +2167,19 @@ const WrappedEngine = (() => {
         const deckStage = document.getElementById('wrapped-album-deck-stage');
         if (deckStage) deckStage.addEventListener('click', (e) => { e.stopPropagation(); moveDeck(1); });
 
+        // 홀로그램 팩 개봉
         const packBtn = document.getElementById('btn-tear-holo-pack');
         if (packBtn) {
             packBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 localState.packOpened = true;
+                localState.artistDeckPos = 0;
                 if (typeof fireStoryConfetti === 'function') fireStoryConfetti();
-                if (typeof stepRecapStory === 'function') setTimeout(() => stepRecapStory(1), 420);
+                if (typeof stepRecapStory === 'function') setTimeout(() => stepRecapStory(1), 380);
             });
         }
 
+        // 3D 플립 트레이딩 카드 덱 (5위→1위)
         const card3d = document.getElementById('wrapped-3d-card');
         if (card3d) {
             card3d.addEventListener('click', (e) => {
@@ -1456,8 +2190,39 @@ const WrappedEngine = (() => {
                 card3d.classList.toggle('is-flipped');
             });
         }
+        const deckArtists = artists.slice(0, slide.cardLimit || 5).map((a, i) => ({ ...a, rank: i + 1 })).reverse();
+        const moveArtistDeck = (delta) => {
+            if (deckArtists.length <= 1) return;
+            localState.artistDeckPos = (localState.artistDeckPos + delta + deckArtists.length) % deckArtists.length;
+            const picked = deckArtists[localState.artistDeckPos];
+            if (picked) {
+                if (picked.rank === 1 && typeof fireStoryConfetti === 'function') fireStoryConfetti();
+                RecapBGMEngine.playForTrack(
+                    getArtistTrackFallback(picked, tracks),
+                    tracks,
+                    { chapterKey: `adeck_${picked.rank}`, forceRestart: true }
+                );
+            }
+            renderSlide(recap, slide, slideIdx, totalSlides);
+        };
+        const aDeckPrev = document.getElementById('btn-adeck-prev');
+        const aDeckNext = document.getElementById('btn-adeck-next');
+        if (aDeckPrev) aDeckPrev.addEventListener('click', (e) => { e.stopPropagation(); moveArtistDeck(-1); });
+        if (aDeckNext) aDeckNext.addEventListener('click', (e) => { e.stopPropagation(); moveArtistDeck(1); });
 
-        // 타임머신: 자동 2.8초 순회 + 12곡 프리로딩 + 직접 탭 즉시 전환
+        // 아티스트 버블 콜라주 탭 재생
+        stage.querySelectorAll('.wrapped-bub-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const ai = Number(btn.dataset.wbubIdx);
+                const a = artists[ai];
+                if (a) {
+                    RecapBGMEngine.playForTrack(getArtistTrackFallback(a, tracks), tracks, { chapterKey: `wbub_${ai}`, forceRestart: true });
+                }
+            });
+        });
+
+        // 워프 타임머신
         if (slide.kind === 'w_timemachine' && tmItems.length > 0) {
             RecapBGMEngine.preloadTracks(tmItems);
             const switchTmTo = (newIdx, manual = false) => {
@@ -1484,7 +2249,7 @@ const WrappedEngine = (() => {
                 stage.querySelectorAll('.wrapped-tm-chip').forEach(btn => {
                     const active = Number(btn.dataset.tmIdx) === newIdx;
                     btn.className = active
-                        ? 'wrapped-tm-chip px-2.5 py-1 rounded-full text-[11px] font-black transition bg-emerald-400 text-black scale-105 shadow-lg'
+                        ? 'wrapped-tm-chip px-2.5 py-1 rounded-full text-[11px] font-black transition bg-lime-300 text-black scale-105 shadow-lg'
                         : 'wrapped-tm-chip px-2.5 py-1 rounded-full text-[11px] font-black transition bg-white/10 text-slate-300 hover:bg-white/20';
                 });
                 RecapBGMEngine.playForTrack(item, tracks, { chapterKey: `tm_${newIdx}`, forceRestart: true });
@@ -1502,7 +2267,7 @@ const WrappedEngine = (() => {
                     if (typeof recapArchiveState !== 'undefined' && recapArchiveState.paused) return;
                     const nextIdx = (localState.tmIndex + 1) % tmItems.length;
                     switchTmTo(nextIdx, false);
-                }, 2800);
+                }, 2900);
             }
         }
     }
@@ -1519,8 +2284,9 @@ const WrappedEngine = (() => {
         const tracks = (recap.topTracks20 && recap.topTracks20.length > 0) ? recap.topTracks20 : (recap.topTracks || []);
         const artists = recap.topArtists || [];
         const lt = getLoveType(recap.repeatRatePct !== undefined ? recap.repeatRatePct : 50);
+        const binge = resolveBingeDay(recap);
+        const rep = resolveRepeatStreak(recap);
 
-        // 다크 배경 + 네온 오로라 글로우
         ctx.fillStyle = '#05060a';
         ctx.fillRect(0, 0, W, H);
 
@@ -1542,7 +2308,7 @@ const WrappedEngine = (() => {
         ctx.fillStyle = g3;
         ctx.fillRect(0, 0, W, H);
 
-        drawRoundedRect(ctx, 64, 72, 290, 52, 26);
+        drawRoundedRect(ctx, 64, 72, 310, 52, 26);
         ctx.fillStyle = pal.accent;
         ctx.fill();
         ctx.fillStyle = '#05060a';
@@ -1556,35 +2322,37 @@ const WrappedEngine = (() => {
         ctx.font = '700 25px "Noto Sans KR", sans-serif';
         ctx.fillText(`@${user}  ·  ${recap.subLabel || ''}`, 64, 268);
 
-        // 메인 글래스 카드
         drawRoundedRect(ctx, 56, 315, W - 112, 1135, 42);
-        ctx.fillStyle = 'rgba(15, 18, 28, 0.78)';
+        ctx.fillStyle = 'rgba(15, 18, 28, 0.82)';
         ctx.fill();
         ctx.strokeStyle = 'rgba(255,255,255,0.16)';
         ctx.lineWidth = 3;
         ctx.stroke();
 
-        // 총 청취 시간 박스
         drawRoundedRect(ctx, 96, 360, W - 192, 175, 28);
         ctx.fillStyle = 'rgba(255,255,255,0.06)';
         ctx.fill();
         ctx.fillStyle = pal.accent;
         ctx.font = '800 22px "Noto Sans KR", sans-serif';
         ctx.fillText('TOTAL LISTENING TIME', 130, 408);
-        ctx.fillStyle = '#ffffff';
+        ctx.fillStyle = pal.accent;
         ctx.font = '900 68px "Noto Sans KR", sans-serif';
         ctx.fillText(`${(recap.totalMinutes || 0).toLocaleString()}분`, 130, 486);
         ctx.fillStyle = '#cbd5e1';
         ctx.font = '700 22px "Noto Sans KR", sans-serif';
-        ctx.fillText(`총 ${(recap.totalPlays || 0).toLocaleString()}회 재생 · 최장 ${recap.longestStreak || 0}일 연속`, 130, 520);
+        const subMeta = [
+            `총 ${(recap.totalPlays || 0).toLocaleString()}회`,
+            binge ? `폭주일 ${binge.plays}곡` : `최장 ${recap.longestStreak || 0}일 연속`,
+            rep.consecutive ? `${rep.consecutive.count}회 연속반복` : '',
+        ].filter(Boolean).join(' · ');
+        ctx.fillText(truncateCanvasText(ctx, subMeta, W - 260), 130, 520);
 
-        // TOP 5 TRACKS
-        ctx.fillStyle = pal.accent;
+        ctx.fillStyle = pal.accent2;
         ctx.font = '900 26px "Noto Sans KR", sans-serif';
         ctx.fillText('TOP 5 TRACKS', 96, 600);
         tracks.slice(0, 5).forEach((t, i) => {
             const y = 652 + i * 50;
-            ctx.fillStyle = i === 0 ? pal.accent : '#94a3b8';
+            ctx.fillStyle = i === 0 ? pal.accent2 : '#94a3b8';
             ctx.font = '900 24px Inter, sans-serif';
             ctx.fillText(`${i + 1}`, 100, y);
             ctx.fillStyle = '#ffffff';
@@ -1600,7 +2368,6 @@ const WrappedEngine = (() => {
         ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(96, 915); ctx.lineTo(W - 96, 915); ctx.stroke();
 
-        // TOP 5 ARTISTS
         ctx.fillStyle = pal.accent3;
         ctx.font = '900 26px "Noto Sans KR", sans-serif';
         ctx.fillText('TOP 5 ARTISTS', 96, 972);
@@ -1618,7 +2385,6 @@ const WrappedEngine = (() => {
             ctx.textAlign = 'left';
         });
 
-        // 청취 유형 배지
         drawRoundedRect(ctx, 96, 1280, W - 192, 126, 26);
         ctx.fillStyle = 'rgba(255,255,255,0.07)';
         ctx.fill();
@@ -1646,5 +2412,6 @@ const WrappedEngine = (() => {
         closeBottomSheet,
         exportWrappedPNG,
         isSheetOpen: () => localState.sheetOpen,
+        isWaitingInteraction,
     };
 })();
