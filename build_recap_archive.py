@@ -372,31 +372,76 @@ def build_monthly_race(asc_listens, top_artists, period_type):
     contender_names = [a["artist"] for a in contenders]
     name_to_idx = {name.lower(): idx for idx, name in enumerate(contender_names)}
 
+    dts = [datetime.fromtimestamp(row["ts"], tz=KST) for row in asc_listens]
+    unique_days = sorted({dt.date() for dt in dts})
+    unique_weeks = sorted({dt.isocalendar()[:2] for dt in dts})
+    unique_months = sorted({(dt.year, dt.month) for dt in dts})
+
+    first_date = unique_days[0]
+    last_date = unique_days[-1]
+    span_days = (last_date - first_date).days + 1
+
+    # 실제 데이터 기간에 맞춰 자동으로 세밀한 시간 단위 선택 (초반~후반 흐름 보존)
     if period_type == "weekly":
-        unit = "day"
+        unit = "date" if len(unique_days) >= 2 else "hour_block"
     elif period_type == "monthly":
-        unit = "week"
+        if len(unique_days) >= 2 and len(unique_days) <= 14:
+            unit = "date"
+        elif len(unique_days) > 14:
+            unit = "3day"
+        else:
+            unit = "hour_block"
     else:
-        unit = "month"
+        if len(unique_months) >= 5:
+            unit = "month"
+        elif len(unique_weeks) >= 4:
+            unit = "iso_week"
+        elif len(unique_days) >= 2:
+            unit = "date" if len(unique_days) <= 16 else "3day"
+        else:
+            unit = "hour_block"
 
     step_counts = defaultdict(lambda: [0] * len(contenders))
     step_tracks = defaultdict(lambda: defaultdict(int))
     step_order_labels = {}
+    step_short_labels = {}
 
-    for row in asc_listens:
-        dt = datetime.fromtimestamp(row["ts"], tz=KST)
-        if unit == "day":
-            sk = f"{dt.weekday():02d}"
-            slbl = f"{WEEKDAY_KR[dt.weekday()]}요일"
-        elif unit == "week":
-            w_idx = min(5, (dt.day - 1) // 7 + 1)
-            sk = f"{w_idx:02d}"
-            slbl = f"{w_idx}주차"
-        else:
+    for row, dt in zip(asc_listens, dts):
+        if unit == "month":
             sk = f"{dt.year}-{dt.month:02d}"
             slbl = f"{dt.month}월"
+            short_lbl = f"{dt.month}월"
+        elif unit == "iso_week":
+            iso_y, iso_w, _ = dt.isocalendar()
+            mon = datetime.fromisocalendar(iso_y, iso_w, 1).date()
+            sun = mon + timedelta(days=6)
+            sk = f"{iso_y}-W{iso_w:02d}"
+            slbl = f"{mon.month}/{mon.day}~{sun.month}/{sun.day}"
+            short_lbl = f"{mon.month}.{mon.day}"
+        elif unit == "3day":
+            bin_idx = (dt.date() - first_date).days // 3
+            b_start = first_date + timedelta(days=bin_idx * 3)
+            b_end = min(last_date, b_start + timedelta(days=2))
+            sk = b_start.strftime("%Y-%m-%d")
+            if b_start == b_end:
+                slbl = f"{b_start.month}/{b_start.day}"
+            elif b_start.month == b_end.month:
+                slbl = f"{b_start.month}/{b_start.day}~{b_end.day}"
+            else:
+                slbl = f"{b_start.month}/{b_start.day}~{b_end.month}/{b_end.day}"
+            short_lbl = f"{b_start.month}.{b_start.day}"
+        elif unit == "date":
+            sk = dt.strftime("%Y-%m-%d")
+            slbl = f"{dt.month}/{dt.day}({WEEKDAY_KR[dt.weekday()]})"
+            short_lbl = f"{dt.month}.{dt.day}"
+        else:
+            hb = (dt.hour // 3) * 3
+            sk = f"{dt.strftime('%Y-%m-%d')}T{hb:02d}"
+            slbl = f"{hb:02d}~{hb + 3:02d}시"
+            short_lbl = f"{hb:02d}시"
 
         step_order_labels[sk] = slbl
+        step_short_labels[sk] = short_lbl
         idx = name_to_idx.get(row["a"].lower())
         if idx is not None:
             step_counts[sk][idx] += 1
@@ -429,6 +474,7 @@ def build_monthly_race(asc_listens, top_artists, period_type):
         steps.append({
             "key": sk,
             "label": step_order_labels[sk],
+            "shortLabel": step_short_labels[sk],
             "leader": leader_name,
             "leaderIdx": best_i,
             "leaderPlays": best_val,
@@ -444,6 +490,9 @@ def build_monthly_race(asc_listens, top_artists, period_type):
 
     return {
         "unit": unit,
+        "startDate": f"{first_date.month}.{first_date.day}",
+        "endDate": f"{last_date.month}.{last_date.day}",
+        "spanDays": span_days,
         "contenders": [
             {
                 "artist": a["artist"],
