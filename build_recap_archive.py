@@ -587,6 +587,7 @@ def build_monthly_race(
     cum = [0] * n_contenders
     steps = []
     prev_leader = None
+    prev_leader_idx = None
     lead_changes = 0
     leader_step_counts = defaultdict(int)
 
@@ -598,20 +599,53 @@ def build_monthly_race(
                 sc[ci] += cnt
         for i in range(n_contenders):
             cum[i] += sc[i]
-        best_val = max(cum)
-        best_i = cum.index(best_val) if best_val > 0 else 0
+        best_val = max(cum) if cum else 0
+        if best_val > 0:
+            tied_indices = [i for i, v in enumerate(cum) if v == best_val]
+            # 동률일 때는 기존 선두를 유지해 불필요한 가짜 선두 교체 카운트를 방지
+            if prev_leader_idx is not None and prev_leader_idx in tied_indices:
+                best_i = prev_leader_idx
+            else:
+                best_i = tied_indices[0]
+        else:
+            best_i = 0
         leader_name = contender_names[best_i]
         if prev_leader is not None and leader_name != prev_leader and best_val > 0:
             lead_changes += 1
         if best_val > 0:
             prev_leader = leader_name
+            prev_leader_idx = best_i
             leader_step_counts[leader_name] += 1
 
-        top_tk = max(step_tracks[sk].items(), key=lambda kv: kv[1])[0] if step_tracks[sk] else ("", "")
+        # 날짜 단위일 때는 key(YYYY-MM-DD)에서 날짜·요일 라벨을 엄격히 재검증해 불일치 방지
+        step_lbl = step_order_labels[sk]
+        step_short = step_short_labels[sk]
+        if unit == "date":
+            try:
+                sk_dt = datetime.strptime(sk, "%Y-%m-%d").date()
+                step_lbl = f"{sk_dt.month}/{sk_dt.day}({WEEKDAY_KR[sk_dt.weekday()]})"
+                step_short = f"{sk_dt.month}.{sk_dt.day}"
+            except Exception:
+                pass
+
+        # 동률 시 후보군 소속·총 재생수·곡명 순으로 결정론적 1위곡 선택
+        if step_tracks[sk]:
+            top_tk = max(
+                step_tracks[sk].items(),
+                key=lambda kv: (
+                    kv[1],
+                    1 if kv[0][0].lower() in low_to_idx else 0,
+                    artist_total_plays.get(kv[0][0].lower(), 0),
+                    kv[0][1],
+                ),
+            )[0]
+        else:
+            top_tk = ("", "")
+
         steps.append({
             "key": sk,
-            "label": step_order_labels[sk],
-            "shortLabel": step_short_labels[sk],
+            "label": step_lbl,
+            "shortLabel": step_short,
             "leader": leader_name,
             "leaderIdx": best_i,
             "leaderPlays": best_val,
